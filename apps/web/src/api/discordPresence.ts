@@ -68,13 +68,16 @@ class DiscordPresenceManager {
 
       const trackChanged = state.currentTrack?.id !== prevState.currentTrack?.id;
       const playStateChanged = state.isPlaying !== prevState.isPlaying;
+      const speedChanged = state.playbackSpeed !== prevState.playbackSpeed;
       const seeked =
         state.isPlaying &&
         prevState.isPlaying &&
         Math.abs(state.currentTime - prevState.currentTime) > 2.5;
 
-      if (trackChanged || playStateChanged || seeked) {
-        this.schedulePublish(trackChanged || seeked || (!prevState.isPlaying && state.isPlaying));
+      if (trackChanged || playStateChanged || seeked || speedChanged) {
+        this.schedulePublish(
+          trackChanged || seeked || speedChanged || (!prevState.isPlaying && state.isPlaying)
+        );
       }
     });
 
@@ -221,7 +224,7 @@ class DiscordPresenceManager {
   }
 
   private publishPresence(force: boolean = false) {
-    const { currentTrack, isPlaying, currentTime, duration } = usePlayerStore.getState();
+    const { currentTrack, isPlaying, currentTime, duration, playbackSpeed } = usePlayerStore.getState();
     const settings = useSettingsStore.getState();
 
     if (!settings.discordRpcEnabled || settings.discordIncognito || !isPlaying || !currentTrack) {
@@ -239,12 +242,12 @@ class DiscordPresenceManager {
         artworkUrl: currentTrack.thumbnailUrl ? sizedArtwork(currentTrack.thumbnailUrl, 480) : null,
         positionMs: Math.round(currentTime * 1000),
         durationMs: Math.round((duration || 210) * 1000),
-        playbackRate: 1
+        playbackRate: playbackSpeed || 1
       },
       options
     };
 
-    const key = `${currentTrack.id}_${isPlaying}_${JSON.stringify(options)}`;
+    const key = `${currentTrack.id}_${isPlaying}_${playbackSpeed || 1}_${JSON.stringify(options)}`;
     if (!force && this.lastSentKey === key) return;
     this.lastSentKey = key;
 

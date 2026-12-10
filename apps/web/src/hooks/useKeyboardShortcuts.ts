@@ -26,9 +26,28 @@ export function useKeyboardShortcuts(options?: KeyboardShortcutsOptions) {
         return;
       }
 
+      // 3. Do not double-trigger Space/Enter when focus is on an interactive control
+      if (
+        (e.key === ' ' || e.key === 'Enter') &&
+        target &&
+        (target.tagName === 'BUTTON' ||
+          target.tagName === 'A' ||
+          target.closest('button, a, [role="button"], [role="slider"]'))
+      ) {
+        return;
+      }
+
       const key = e.key;
       const lower = key.toLowerCase();
       const player = usePlayerStore.getState();
+
+      // VideoWatchOverlay manages its own viewport-aware shortcuts (with ripples/controls) while open
+      if (
+        player.isVideoWatchOpen &&
+        [' ', 'k', 'j', 'l', 'm', 'f', 't'].includes(lower)
+      ) {
+        return;
+      }
 
       switch (lower) {
         // Play / Pause toggle

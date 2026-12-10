@@ -488,9 +488,9 @@ export const YourMixHero: React.FC<YourMixHeroProps> = ({
                     width: '18px'
                   }}
                 >
-                  <span style={{ width: '3px', height: '100%', backgroundColor: 'currentColor', borderRadius: '99px', animation: 'm3EqualizerBar1 0.7s ease-in-out infinite' }} />
-                  <span style={{ width: '3px', height: '100%', backgroundColor: 'currentColor', borderRadius: '99px', animation: 'm3EqualizerBar2 0.55s ease-in-out infinite 0.1s' }} />
-                  <span style={{ width: '3px', height: '100%', backgroundColor: 'currentColor', borderRadius: '99px', animation: 'm3EqualizerBar3 0.8s ease-in-out infinite 0.2s' }} />
+                  <span style={{ width: '3px', height: '100%', transformOrigin: 'bottom', backgroundColor: 'currentColor', borderRadius: '99px', animation: 'm3EqualizerBar1 0.7s ease-in-out infinite' }} />
+                  <span style={{ width: '3px', height: '100%', transformOrigin: 'bottom', backgroundColor: 'currentColor', borderRadius: '99px', animation: 'm3EqualizerBar2 0.55s ease-in-out infinite 0.1s' }} />
+                  <span style={{ width: '3px', height: '100%', transformOrigin: 'bottom', backgroundColor: 'currentColor', borderRadius: '99px', animation: 'm3EqualizerBar3 0.8s ease-in-out infinite 0.2s' }} />
                 </div>
               ) : (
                 <span className="material-symbols-rounded filled" style={{ fontSize: '24px' }}>

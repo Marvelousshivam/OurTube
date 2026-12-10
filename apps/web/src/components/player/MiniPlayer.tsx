@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { usePlayerStore } from '../../store/playerStore';
 import { useTasteStore } from '../../store/tasteStore';
+import { useSettingsStore } from '../../store/settingsStore';
+import { getLivePlayheadSnapshot } from '../../hooks/useSmoothPlayhead';
 import { sizedArtwork, handleArtworkError } from '../../api/artworkService';
 import { SHAPES } from '../../design-system/tokens';
 import { M3LoadingIndicator } from '../common/M3LoadingIndicator';
@@ -33,7 +35,15 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ isDockHidden = false, on
   } = usePlayerStore();
 
   const { isLiked, toggleLikeTrack } = useTasteStore();
+  const reduceMotion = useSettingsStore((s) => s.reduceMotion);
   const scrubberRef = useRef<HTMLDivElement | null>(null);
+  const miniBarRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const miniPlayheadRef = useRef<HTMLDivElement | null>(null);
+  const miniPillFillRef = useRef<HTMLDivElement | null>(null);
+  const miniTimeRef = useRef<HTMLSpanElement | null>(null);
+  const miniPhaseRef = useRef(0);
+  const miniEnergyRef = useRef(isPlaying && !reduceMotion ? 1 : 0);
+
   const [isVolumeHovered, setIsVolumeHovered] = useState(false);
   const [isCardHovered, setIsCardHovered] = useState(false);
   const [isArtworkHovered, setIsArtworkHovered] = useState(false);
@@ -44,7 +54,8 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ isDockHidden = false, on
   const [isSkippingPrev, setIsSkippingPrev] = useState(false);
   const [isPressingCard, setIsPressingCard] = useState(false);
   const [hoverSeekFrac, setHoverSeekFrac] = useState<number | null>(null);
-  const [waveTick, setWaveTick] = useState(0);
+  const hoverSeekRef = useRef<number | null>(null);
+  hoverSeekRef.current = hoverSeekFrac;
   const [isWideMini, setIsWideMini] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 720 : true
   );
@@ -62,15 +73,6 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ isDockHidden = false, on
     }
   }, [currentTrack?.id, loadLyricsForTrack]);
 
-  // Subtle harmonic animation tick for the center micro-waveform while playing
-  useEffect(() => {
-    if (!isPlaying) return;
-    const id = window.setInterval(() => {
-      setWaveTick((t) => (t + 1) % 360);
-    }, 90);
-    return () => window.clearInterval(id);
-  }, [isPlaying]);
-
   // Deterministic 26-bar acoustic profile per track
   const bars = useMemo(() => {
     const seedStr = currentTrack?.id || 'default';
@@ -85,6 +87,84 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ isDockHidden = false, on
       return Math.max(0.24, Math.min(1, 0.25 + rand * 0.55 + env * 0.2));
     });
   }, [currentTrack?.id]);
+
+  const barsRef = useRef(bars);
+  barsRef.current = bars;
+
+  // Imperative 60fps micro-waveform & playhead sync (no 11Hz setInterval, no 360 wrap snap)
+  useEffect(() => {
+    if (!currentTrack || playbackMode === 'video') return;
+    let rafId = 0;
+    let lastNow = performance.now();
+
+    const formatSecs = (secs: number) => {
+      if (isNaN(secs) || secs < 0) return '0:00';
+      const m = Math.floor(secs / 60);
+      const s = Math.floor(secs % 60);
+      return `${m}:${s.toString().padStart(2, '0')}`;
+    };
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
+      lastNow = now;
+
+      const snap = getLivePlayheadSnapshot(now);
+      const liveFrac = snap.progress;
+
+      const targetEnergy = snap.moving && !reduceMotion ? 1 : 0;
+      miniEnergyRef.current += (targetEnergy - miniEnergyRef.current) * Math.min(1, dt * 10);
+      if (Math.abs(miniEnergyRef.current - targetEnergy) < 0.004) {
+        miniEnergyRef.current = targetEnergy;
+      }
+
+      if (snap.moving && !reduceMotion) {
+        miniPhaseRef.current = (miniPhaseRef.current + dt * 5.0) % (Math.PI * 200);
+      }
+
+      if (miniPillFillRef.current) {
+        miniPillFillRef.current.style.width = `${liveFrac * 100}%`;
+      }
+      if (miniPlayheadRef.current) {
+        miniPlayheadRef.current.style.left = `${liveFrac * 100}%`;
+      }
+      if (miniTimeRef.current) {
+        miniTimeRef.current.textContent = formatSecs(snap.time);
+      }
+
+      const barList = barsRef.current;
+      const hoverF = hoverSeekRef.current;
+      for (let i = 0; i < barList.length; i++) {
+        const el = miniBarRefs.current[i];
+        if (!el) continue;
+        const barFrac = i / (barList.length - 1);
+        const isPlayed = barFrac <= liveFrac;
+        const isHoveredPreview = hoverF !== null && barFrac > liveFrac && barFrac <= hoverF;
+        const distFromPlayhead = Math.abs(barFrac - liveFrac);
+        const liveBounce =
+          miniEnergyRef.current > 0.005 && distFromPlayhead < 0.16
+            ? Math.sin(miniPhaseRef.current + i * 1.1) * 4.5 * miniEnergyRef.current
+            : 0;
+        const px = Math.max(4, Math.min(22, barList[i] * 17 + liveBounce));
+        el.style.transform = `scaleY(${(px / 22).toFixed(4)})`;
+        el.style.backgroundColor = isPlayed
+          ? 'var(--md-sys-color-primary)'
+          : isHoveredPreview
+            ? 'color-mix(in srgb, var(--md-sys-color-primary) 50%, transparent)'
+            : 'rgba(255, 255, 255, 0.2)';
+      }
+
+      if (snap.moving || miniEnergyRef.current > 0.005) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        rafId = 0;
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [currentTrack?.id, playbackMode, isPlaying, reduceMotion, currentTime, duration, isWideMini]);
 
   // Compute current active synced lyric line for live micro-pill
   const currentLyricLine = useMemo(() => {
@@ -226,8 +306,9 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ isDockHidden = false, on
           zIndex: 0
         }}
       >
-        {/* Soft Tonal Pill Fill (No harsh vertical line) */}
+        {/* Soft Tonal Pill Fill (60fps synced to live playhead) */}
         <div
+          ref={miniPillFillRef}
           style={{
             position: 'absolute',
             left: 0,
@@ -237,8 +318,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ isDockHidden = false, on
             borderRadius: '9999px',
             background:
               'linear-gradient(90deg, color-mix(in srgb, var(--md-sys-color-primary) 16%, transparent) 0%, color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent) 85%, transparent 100%)',
-            pointerEvents: 'none',
-            transition: 'width 250ms linear'
+            pointerEvents: 'none'
           }}
         />
       </div>
@@ -509,6 +589,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ isDockHidden = false, on
               )}
 
               <span
+                ref={miniTimeRef}
                 style={{
                   fontSize: '10.5px',
                   fontWeight: 800,
@@ -548,30 +629,27 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ isDockHidden = false, on
                     hoverSeekFrac !== null &&
                     barFrac > progressFrac &&
                     barFrac <= hoverSeekFrac;
-                  const distFromPlayhead = Math.abs(barFrac - progressFrac);
-                  const liveBounce =
-                    isPlaying && distFromPlayhead < 0.16
-                      ? Math.sin(waveTick * 0.45 + idx * 1.1) * 4.5
-                      : 0;
-                  const h = Math.max(
-                    4,
-                    Math.min(22, Math.round(amp * 17 + liveBounce))
-                  );
+                  const baseScaleY = Math.max(4, Math.min(22, amp * 17)) / 22;
 
                   return (
                     <div
                       key={idx}
+                      ref={(el) => {
+                        miniBarRefs.current[idx] = el;
+                      }}
                       style={{
                         flex: 1,
                         maxWidth: '3px',
-                        height: `${h}px`,
+                        height: '22px',
                         borderRadius: '9999px',
+                        transformOrigin: 'center',
+                        transform: `scaleY(${baseScaleY.toFixed(4)})`,
                         backgroundColor: isPlayed
                           ? 'var(--md-sys-color-primary)'
                           : isHoveredPreview
                           ? 'color-mix(in srgb, var(--md-sys-color-primary) 50%, transparent)'
                           : 'rgba(255, 255, 255, 0.2)',
-                        transition: 'height 110ms ease, background-color 120ms ease'
+                        willChange: 'transform'
                       }}
                     />
                   );
@@ -579,6 +657,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ isDockHidden = false, on
 
                 {/* Crisp Playhead Pill Indicator */}
                 <div
+                  ref={miniPlayheadRef}
                   style={{
                     position: 'absolute',
                     left: `${progressFrac * 100}%`,

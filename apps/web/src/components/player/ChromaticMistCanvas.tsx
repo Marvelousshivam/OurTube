@@ -4,6 +4,7 @@ import { extractPaletteFromImage, ExtractedAlbumColors } from '../../theme/dynam
 interface ChromaticMistCanvasProps {
   artworkUrl?: string | null;
   enabled?: boolean;
+  isPlaying?: boolean;
   opacity?: number;
   className?: string;
   style?: React.CSSProperties;
@@ -22,6 +23,7 @@ interface Cloud {
 export const ChromaticMistCanvas: React.FC<ChromaticMistCanvasProps> = ({
   artworkUrl,
   enabled = true,
+  isPlaying = true,
   opacity = 0.55,
   className,
   style
@@ -35,6 +37,7 @@ export const ChromaticMistCanvas: React.FC<ChromaticMistCanvasProps> = ({
     surface: '#111318'
   });
   const animFrameRef = useRef<number | null>(null);
+  const elapsedRef = useRef<number>(0);
 
   useEffect(() => {
     if (!artworkUrl) return;
@@ -61,14 +64,6 @@ export const ChromaticMistCanvas: React.FC<ChromaticMistCanvasProps> = ({
     let width = (canvas.width = canvas.offsetWidth || window.innerWidth);
     let height = (canvas.height = canvas.offsetHeight || window.innerHeight);
 
-    const handleResize = () => {
-      if (!canvas) return;
-      width = canvas.width = canvas.offsetWidth || window.innerWidth;
-      height = canvas.height = canvas.offsetHeight || window.innerHeight;
-    };
-
-    window.addEventListener('resize', handleResize);
-
     const clouds: Cloud[] = [
       { color: 'dominant', baseX: 0.22, baseY: 0.18, radiusFactor: 0.85, phase: 0, speed: 0.00045, alpha: 0.65 },
       { color: 'secondary', baseX: 0.82, baseY: 0.82, radiusFactor: 0.8, phase: Math.PI * 0.5, speed: 0.00035, alpha: 0.55 },
@@ -76,10 +71,7 @@ export const ChromaticMistCanvas: React.FC<ChromaticMistCanvasProps> = ({
       { color: 'tertiary', baseX: 0.18, baseY: 0.72, radiusFactor: 0.65, phase: Math.PI * 1.5, speed: 0.0004, alpha: 0.4 }
     ];
 
-    let startTime = performance.now();
-
-    const render = (now: number) => {
-      const elapsed = now - startTime;
+    const drawFrame = (elapsed: number) => {
       ctx.clearRect(0, 0, width, height);
 
       // Deep dark base
@@ -102,19 +94,55 @@ export const ChromaticMistCanvas: React.FC<ChromaticMistCanvasProps> = ({
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, width, height);
       }
+    };
 
+    const handleResize = () => {
+      if (!canvas) return;
+      width = canvas.width = canvas.offsetWidth || window.innerWidth;
+      height = canvas.height = canvas.offsetHeight || window.innerHeight;
+      drawFrame(elapsedRef.current);
+    };
+
+    window.addEventListener('resize', handleResize);
+
+    // Draw initial frame immediately (even if paused)
+    drawFrame(elapsedRef.current);
+
+    let lastNow = performance.now();
+    const render = (now: number) => {
+      if (!isPlaying || document.hidden) {
+        animFrameRef.current = null;
+        return;
+      }
+      const dt = Math.min(100, Math.max(0, now - lastNow));
+      lastNow = now;
+      elapsedRef.current += dt;
+      drawFrame(elapsedRef.current);
       animFrameRef.current = requestAnimationFrame(render);
     };
 
-    animFrameRef.current = requestAnimationFrame(render);
+    const handleVisibilityChange = () => {
+      if (!document.hidden && isPlaying && animFrameRef.current === null) {
+        lastNow = performance.now();
+        animFrameRef.current = requestAnimationFrame(render);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    if (isPlaying && !document.hidden) {
+      animFrameRef.current = requestAnimationFrame(render);
+    }
 
     return () => {
       window.removeEventListener('resize', handleResize);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       if (animFrameRef.current) {
         cancelAnimationFrame(animFrameRef.current);
+        animFrameRef.current = null;
       }
     };
-  }, [enabled, opacity]);
+  }, [enabled, isPlaying, opacity, artworkUrl]);
 
   return (
     <canvas

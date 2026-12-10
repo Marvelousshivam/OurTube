@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { usePlayerStore } from '../../store/playerStore';
+import { getLivePlayheadSnapshot } from '../../hooks/useSmoothPlayhead';
 import { LyricClock } from '../../lyrics/clock';
 import { writeLrc, writeTtml } from '../../lyrics/ttml';
 import { line } from '../../lyrics/model';
@@ -283,34 +284,33 @@ export const LyricsSheet: React.FC<LyricsSheetProps> = ({ isEmbedded = false }) 
     };
   }, []);
 
-  // Direct hardware <audio>/<video> playhead sync loop (runs rAF ONLY while playing!)
+  // Direct playhead sync loop (supports both HTML5 <audio>/<video> AND Desktop DAC Bit-Perfect engine)
   useEffect(() => {
     const getActiveMediaElement = (): HTMLMediaElement | null => {
       if (playbackMode === 'video') {
-        const videoEl = document.querySelector('video');
-        if (videoEl) return videoEl;
+        const videoEl = document.querySelector<HTMLVideoElement>('video');
+        if (videoEl && videoEl.src) return videoEl;
+        return null;
       }
-      return document.querySelector('audio') || document.querySelector('video');
+      const primaryAudio = document.querySelector<HTMLAudioElement>('audio[data-ourtube-primary-audio="true"]');
+      if (primaryAudio && primaryAudio.src) return primaryAudio;
+      return null;
     };
 
     const media = getActiveMediaElement();
     const clock = clockRef.current;
     let rafId = 0;
 
-    const readPlayheadMs = () => {
-      const activeMedia = getActiveMediaElement();
-      const rawMs = activeMedia
-        ? activeMedia.currentTime * 1000
-        : usePlayerStore.getState().currentTime * 1000;
-      return Math.max(0, rawMs + offsetRef.current);
+    const readPlayheadMs = (nowMs: number = performance.now()) => {
+      const snap = getLivePlayheadSnapshot(nowMs);
+      return Math.max(0, snap.time * 1000 + offsetRef.current);
     };
 
     const step = (frameNow: number) => {
       rafId = 0;
-      const activeMedia = getActiveMediaElement();
-      const playing = activeMedia ? !activeMedia.paused && !activeMedia.ended : isPlaying;
-      const reportedMs = readPlayheadMs();
-      if (playing) {
+      const snap = getLivePlayheadSnapshot(frameNow);
+      const reportedMs = Math.max(0, snap.time * 1000 + offsetRef.current);
+      if (snap.moving) {
         const at = clock.frame(frameNow, reportedMs, frameNow, discontinuityRef.current);
         if (amElementRef.current) {
           amElementRef.current.currentTime = at;
@@ -333,8 +333,9 @@ export const LyricsSheet: React.FC<LyricsSheetProps> = ({ isEmbedded = false }) 
         cancelAnimationFrame(rafId);
         rafId = 0;
       }
-      const reportedMs = readPlayheadMs();
-      clock.hold(reportedMs, performance.now());
+      const now = performance.now();
+      const reportedMs = readPlayheadMs(now);
+      clock.hold(reportedMs, now);
       if (amElementRef.current) {
         amElementRef.current.currentTime = reportedMs;
       }
@@ -342,8 +343,9 @@ export const LyricsSheet: React.FC<LyricsSheetProps> = ({ isEmbedded = false }) 
 
     const jump = () => {
       discontinuityRef.current += 1;
-      const reportedMs = readPlayheadMs();
-      clock.hold(reportedMs, performance.now());
+      const now = performance.now();
+      const reportedMs = readPlayheadMs(now);
+      clock.hold(reportedMs, now);
       if (amElementRef.current) {
         amElementRef.current.currentTime = reportedMs;
       }
@@ -351,6 +353,20 @@ export const LyricsSheet: React.FC<LyricsSheetProps> = ({ isEmbedded = false }) 
 
     jump();
     if (isPlaying) start();
+
+    // Subscribe to store seekTarget & play state changes (essential when DAC owns audio and <audio> has no src)
+    const unsubStore = usePlayerStore.subscribe((state, prevState) => {
+      if (state.seekTarget?.nonce !== prevState.seekTarget?.nonce) {
+        jump();
+      }
+      if (state.isPlaying && !prevState.isPlaying) {
+        start();
+      } else if (!state.isPlaying && prevState.isPlaying) {
+        stop();
+      } else if (state.isPlaying && !state.isBuffering && prevState.isBuffering) {
+        start();
+      }
+    });
 
     if (media) {
       media.addEventListener('play', start);
@@ -363,6 +379,7 @@ export const LyricsSheet: React.FC<LyricsSheetProps> = ({ isEmbedded = false }) 
 
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
+      unsubStore();
       if (media) {
         media.removeEventListener('play', start);
         media.removeEventListener('playing', start);

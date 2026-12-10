@@ -107,7 +107,7 @@ export interface StreamSpec {
   bitDepth?: number;
   bitrateKbps?: number;
   sourceName: string;
-  outputMode: 'WASAPI Exclusive (Bit-Perfect)' | 'Standard Shared Mixer';
+  outputMode: 'WASAPI Exclusive (Bit-Perfect)' | 'WASAPI Shared' | 'Standard Shared Mixer';
   dacDeviceName?: string;
 }
 
@@ -116,6 +116,7 @@ interface PlayerState {
   isPlaying: boolean;
   playbackMode: PlaybackMode;
   currentTime: number;
+  lastProgressAt: number;
   bufferedTime: number;
   seekTarget: { time: number; nonce: number } | null;
   duration: number;
@@ -133,7 +134,9 @@ interface PlayerState {
   streamVideoUrl: string | null;
   activeStreamSpec: StreamSpec | null;
   fallbackAudioUrl: string | null;
+  dacFailedForTrack: boolean;
   setActiveStreamSpec: (spec: StreamSpec | null) => void;
+  downgradeDacToStandardFallback: () => void;
   isExpanded: boolean;
   isLyricsOpen: boolean;
   isQueueOpen: boolean;
@@ -224,6 +227,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   isPlaying: false,
   playbackMode: 'music',
   currentTime: 0,
+  lastProgressAt: typeof performance !== 'undefined' ? performance.now() : 0,
   bufferedTime: 0,
   seekTarget: null,
   duration: 0,
@@ -241,7 +245,45 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   streamVideoUrl: null,
   activeStreamSpec: null,
   fallbackAudioUrl: null,
+  dacFailedForTrack: false,
   setActiveStreamSpec: (spec) => set({ activeStreamSpec: spec }),
+  downgradeDacToStandardFallback: () => {
+    const state = get();
+    const fallback = state.fallbackAudioUrl;
+    if (fallback) {
+      set({
+        streamAudioUrl: fallback,
+        fallbackAudioUrl: null,
+        dacFailedForTrack: true,
+        activeStreamSpec: {
+          isLossless: false,
+          badgeText: '256k AAC • STUDIO',
+          shortBadgeText: '256k AAC',
+          codec: 'AAC',
+          bitrateKbps: 256,
+          sourceName: 'YouTube Music',
+          outputMode: 'Standard Shared Mixer'
+        }
+      });
+    } else if (state.activeStreamSpec) {
+      const sr = state.activeStreamSpec.sampleRate || 44100;
+      const bd = state.activeStreamSpec.bitDepth || 16;
+      const codec = state.activeStreamSpec.codec || 'FLAC';
+      const rateKhz = (sr / 1000).toFixed(sr % 1000 === 0 ? 0 : 1);
+      set({
+        dacFailedForTrack: true,
+        activeStreamSpec: {
+          ...state.activeStreamSpec,
+          outputMode: 'Standard Shared Mixer',
+          dacDeviceName: undefined,
+          badgeText: `${bd}-BIT / ${rateKhz}KHZ ${codec} • ${bd >= 24 ? 'HI-RES' : 'LOSSLESS'}`,
+          shortBadgeText: `${bd}-BIT ${codec}`
+        }
+      });
+    } else {
+      set({ dacFailedForTrack: true });
+    }
+  },
   isExpanded: false,
   isLyricsOpen: false,
   isQueueOpen: false,
@@ -766,20 +808,25 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       highResThumbnailUrl: highRes
     };
 
-    // Synchronously clear previous track's audio & lyrics so they never leak into the new track
+    // Synchronously clear previous track's audio & lyrics and mark play intent immediately
+    // (so if the user clicks Pause while buffering, we honor isPlaying === false upon resolve)
     set({
       currentTrack: resolvedTrack,
       streamAudioUrl: null,
       streamVideoUrl: null,
       activeStreamSpec: null,
       fallbackAudioUrl: null,
+      dacFailedForTrack: false,
       lyricsData: null,
       isLyricsLoading: true,
       lyricsSourceStates: {},
       selectedLyricsSource: null,
       lyricsTimingOffsetMs: 0,
+      isPlaying: true,
       isBuffering: true,
       currentTime: 0,
+      lastProgressAt: typeof performance !== 'undefined' ? performance.now() : 0,
+      seekTarget: null,
       duration: track.duration || 0
     });
 
@@ -835,6 +882,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
         console.log(`[OurTube Stream] Playing lossless FLAC stream via ${losslessRes.addonName}: ${losslessRes.badgeText}`);
         const isDacBitPerfect =
           settings.dacBitPerfectExclusive &&
+          get().playbackSpeed === 1 &&
           typeof window !== 'undefined' &&
           Boolean((window as any).__TAURI_INTERNALS__);
 
@@ -854,7 +902,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
           streamAudioUrl: losslessRes.url,
           fallbackAudioUrl: res?.audioUrl || null,
           streamVideoUrl: null,
-          isPlaying: true,
+          isPlaying: get().isPlaying,
           isBuffering: false,
           activeStreamSpec: {
             isLossless: true,
@@ -883,7 +931,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
           streamAudioUrl: res.audioUrl,
           fallbackAudioUrl: null,
           streamVideoUrl: res.videoUrl || null,
-          isPlaying: true,
+          isPlaying: get().isPlaying,
           isBuffering: false,
           activeStreamSpec: {
             isLossless: false,
@@ -981,13 +1029,17 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 
   togglePlay: () => {
     const isPlaying = !get().isPlaying;
-    set({ isPlaying });
+    set({
+      isPlaying,
+      lastProgressAt: typeof performance !== 'undefined' ? performance.now() : 0
+    });
   },
 
   seek: (time: number) => {
     const clamped = Math.max(0, time);
     set({
       currentTime: clamped,
+      lastProgressAt: typeof performance !== 'undefined' ? performance.now() : 0,
       seekTarget: { time: clamped, nonce: ++seekNonceCounter }
     });
   },
@@ -1213,6 +1265,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   updatePlaybackProgress: (currentTime: number, duration: number, bufferedTime?: number) => {
     set({
       currentTime,
+      lastProgressAt: typeof performance !== 'undefined' ? performance.now() : 0,
       duration: duration || get().duration,
       ...(bufferedTime !== undefined ? { bufferedTime } : {})
     });

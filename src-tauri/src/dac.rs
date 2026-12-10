@@ -8,8 +8,8 @@
 #![allow(unused_imports)]
 
 use serde::Serialize;
-use std::io::Cursor;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::io::{Cursor, Read};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -42,6 +42,7 @@ pub struct DacDeviceInfo {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DacState {
+    pub session_id: u64,
     pub playing: bool,
     pub paused: bool,
     pub stopped: bool,
@@ -59,6 +60,7 @@ pub struct DacState {
 impl Default for DacState {
     fn default() -> Self {
         Self {
+            session_id: 0,
             playing: false,
             paused: false,
             stopped: true,
@@ -84,7 +86,12 @@ enum DacCommand {
 
 static COMMAND_TX: OnceLock<Mutex<Option<Sender<DacCommand>>>> = OnceLock::new();
 static CURRENT_STATE: OnceLock<Mutex<DacState>> = OnceLock::new();
-static PLAYBACK_RUNNING: AtomicBool = AtomicBool::new(false);
+static SESSION_COUNTER: AtomicU64 = AtomicU64::new(0);
+static ACTIVE_SESSION: AtomicU64 = AtomicU64::new(0);
+
+fn is_session_active(session_id: u64) -> bool {
+    session_id != 0 && ACTIVE_SESSION.load(Ordering::SeqCst) == session_id
+}
 
 fn command_tx() -> &'static Mutex<Option<Sender<DacCommand>>> {
     COMMAND_TX.get_or_init(|| Mutex::new(None))
@@ -207,12 +214,12 @@ pub fn dac_seek(position_sec: f64) -> Result<(), String> {
 
 #[tauri::command]
 pub fn dac_stop() -> Result<(), String> {
-    if let Ok(guard) = command_tx().lock() {
-        if let Some(tx) = guard.as_ref() {
+    ACTIVE_SESSION.store(0, Ordering::SeqCst);
+    if let Ok(mut guard) = command_tx().lock() {
+        if let Some(tx) = guard.take() {
             let _ = tx.send(DacCommand::Stop);
         }
     }
-    PLAYBACK_RUNNING.store(false, Ordering::SeqCst);
     if let Ok(mut state) = current_state().lock() {
         state.playing = false;
         state.paused = false;
@@ -222,27 +229,35 @@ pub fn dac_stop() -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn dac_play(app: tauri::AppHandle, url: String, exclusive: bool) -> Result<(), String> {
-    // Stop any existing session
+pub fn dac_play(
+    app: tauri::AppHandle,
+    url: String,
+    exclusive: bool,
+    start_paused: Option<bool>,
+) -> Result<u64, String> {
+    // Invalidate any previous session immediately before spawning
     let _ = dac_stop();
-    // Wait briefly for previous thread to wind down
-    std::thread::sleep(Duration::from_millis(60));
 
+    let session_id = SESSION_COUNTER.fetch_add(1, Ordering::SeqCst) + 1;
     let (tx, rx) = channel::<DacCommand>();
     if let Ok(mut guard) = command_tx().lock() {
         *guard = Some(tx);
     }
 
-    PLAYBACK_RUNNING.store(true, Ordering::SeqCst);
+    ACTIVE_SESSION.store(session_id, Ordering::SeqCst);
+    let initial_paused = start_paused.unwrap_or(false);
 
     std::thread::spawn(move || {
-        run_dac_playback(app, url, exclusive, rx);
+        run_dac_playback(app, session_id, url, exclusive, initial_paused, rx);
     });
 
-    Ok(())
+    Ok(session_id)
 }
 
 fn emit_state(app: &tauri::AppHandle, state: &DacState) {
+    if !is_session_active(state.session_id) && !state.stopped && state.error.is_none() {
+        return;
+    }
     if let Ok(mut cur) = current_state().lock() {
         *cur = state.clone();
     }
@@ -251,13 +266,17 @@ fn emit_state(app: &tauri::AppHandle, state: &DacState) {
 
 fn run_dac_playback(
     app: tauri::AppHandle,
+    session_id: u64,
     url: String,
     exclusive: bool,
+    initial_paused: bool,
     rx: Receiver<DacCommand>,
 ) {
+    let mut is_paused = initial_paused;
     let mut state = DacState {
-        playing: true,
-        paused: false,
+        session_id,
+        playing: !is_paused,
+        paused: is_paused,
         stopped: false,
         position_sec: 0.0,
         duration_sec: 0.0,
@@ -275,27 +294,44 @@ fn run_dac_playback(
     };
     emit_state(&app, &state);
 
-    // Initialize COM on this thread
-    let _ = wasapi::initialize_mta();
+    if !is_session_active(session_id) {
+        return;
+    }
 
-    // 1. Fetch audio stream into memory
+    // Initialize COM with RAII guard so every return path cleans up safely
+    struct ComGuard;
+    impl Drop for ComGuard {
+        fn drop(&mut self) {
+            wasapi::deinitialize();
+        }
+    }
+    let _ = wasapi::initialize_mta();
+    let _com_guard = ComGuard;
+
+    // 1. Fetch audio stream into memory with cooperative cancellation between chunks
     let client = crate::proxy::http_client();
-    let resp = match client
+    let mut resp = match client
         .get(&url)
         .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36")
         .header("Accept", "*/*")
-        .timeout(Duration::from_secs(30))
+        .timeout(Duration::from_secs(120))
         .send()
     {
         Ok(r) => r,
         Err(e) => {
-            state.error = Some(format!("Fetch error: {e}"));
-            state.playing = false;
-            state.stopped = true;
-            emit_state(&app, &state);
+            if is_session_active(session_id) {
+                state.error = Some(format!("Fetch error: {e}"));
+                state.playing = false;
+                state.stopped = true;
+                emit_state(&app, &state);
+            }
             return;
         }
     };
+
+    if !is_session_active(session_id) {
+        return;
+    }
 
     if !resp.status().is_success() {
         state.error = Some(format!("HTTP error {}", resp.status()));
@@ -305,16 +341,57 @@ fn run_dac_playback(
         return;
     }
 
-    let audio_bytes = match resp.bytes() {
-        Ok(b) => b.to_vec(),
-        Err(e) => {
-            state.error = Some(format!("Read error: {e}"));
-            state.playing = false;
-            state.stopped = true;
-            emit_state(&app, &state);
+    let mut audio_bytes = Vec::with_capacity(
+        resp.content_length()
+            .and_then(|l| usize::try_from(l).ok())
+            .unwrap_or(1024 * 1024)
+            .min(128 * 1024 * 1024),
+    );
+    let mut dl_buf = [0u8; 65536];
+    loop {
+        if !is_session_active(session_id) {
             return;
         }
-    };
+        while let Ok(cmd) = rx.try_recv() {
+            match cmd {
+                DacCommand::Pause => {
+                    is_paused = true;
+                    state.paused = true;
+                    state.playing = false;
+                    emit_state(&app, &state);
+                }
+                DacCommand::Resume => {
+                    is_paused = false;
+                    state.paused = false;
+                    state.playing = true;
+                    emit_state(&app, &state);
+                }
+                DacCommand::Seek(pos) => {
+                    state.position_sec = pos.max(0.0);
+                }
+                DacCommand::Stop => {
+                    return;
+                }
+            }
+        }
+        match resp.read(&mut dl_buf) {
+            Ok(0) => break,
+            Ok(n) => audio_bytes.extend_from_slice(&dl_buf[..n]),
+            Err(e) => {
+                if is_session_active(session_id) {
+                    state.error = Some(format!("Read error: {e}"));
+                    state.playing = false;
+                    state.stopped = true;
+                    emit_state(&app, &state);
+                }
+                return;
+            }
+        }
+    }
+
+    if !is_session_active(session_id) {
+        return;
+    }
 
     // 2. Symphonia probe and decode
     let cursor = Cursor::new(audio_bytes);
@@ -453,21 +530,19 @@ fn run_dac_playback(
         state.mode = "WASAPI Exclusive (Bit-Perfect)".into();
         (fmt, StreamMode::EventsExclusive { period_hns: desired_period })
     } else {
-        // Fallback to shared mode
-        let mix_fmt = match audio_client.get_mixformat() {
-            Ok(f) => f,
-            Err(e) => {
-                state.error = Some(format!("WASAPI MixFormat error: {e}"));
-                state.playing = false;
-                state.stopped = true;
-                emit_state(&app, &state);
-                return;
-            }
-        };
+        // Fallback to shared mode using autoconvert so source sample rate/channels match natively
+        let shared_fmt = WaveFormat::new(
+            32,
+            32,
+            SampleType::Float,
+            sample_rate as usize,
+            channels as usize,
+            None,
+        );
         let (def_period, _) = audio_client.get_device_period().unwrap_or((100000, 30000));
         state.mode = "WASAPI Shared".into();
         (
-            mix_fmt,
+            shared_fmt,
             StreamMode::EventsShared {
                 autoconvert: true,
                 buffer_duration_hns: def_period,
@@ -475,13 +550,62 @@ fn run_dac_playback(
         )
     };
 
-    if let Err(e) = audio_client.initialize_client(&active_format, Direction::Render, stream_mode, None) {
-        state.error = Some(format!("WASAPI Init error: {e}"));
-        state.playing = false;
-        state.stopped = true;
-        emit_state(&app, &state);
-        return;
-    }
+    let active_format = match audio_client.initialize_client(
+        &active_format,
+        Direction::Render,
+        stream_mode,
+        None,
+    ) {
+        Ok(_) => active_format,
+        Err(orig_err) => {
+            if actual_exclusive {
+                // Device may be busy or rejecting exclusive lock; retry cleanly in WASAPI Shared mode
+                let fallback_client = match device.get_iaudioclient() {
+                    Ok(c) => c,
+                    Err(e) => {
+                        state.error = Some(format!("WASAPI Init error: {orig_err} / {e}"));
+                        state.playing = false;
+                        state.stopped = true;
+                        emit_state(&app, &state);
+                        return;
+                    }
+                };
+                audio_client = fallback_client;
+                let shared_fmt = WaveFormat::new(
+                    32,
+                    32,
+                    SampleType::Float,
+                    sample_rate as usize,
+                    channels as usize,
+                    None,
+                );
+                let (def_period, _) = audio_client.get_device_period().unwrap_or((100000, 30000));
+                if let Err(shared_err) = audio_client.initialize_client(
+                    &shared_fmt,
+                    Direction::Render,
+                    StreamMode::EventsShared {
+                        autoconvert: true,
+                        buffer_duration_hns: def_period,
+                    },
+                    None,
+                ) {
+                    state.error = Some(format!("WASAPI Init error: {orig_err} / {shared_err}"));
+                    state.playing = false;
+                    state.stopped = true;
+                    emit_state(&app, &state);
+                    return;
+                }
+                state.mode = "WASAPI Shared".into();
+                shared_fmt
+            } else {
+                state.error = Some(format!("WASAPI Init error: {orig_err}"));
+                state.playing = false;
+                state.stopped = true;
+                emit_state(&app, &state);
+                return;
+            }
+        }
+    };
 
     let h_event = match audio_client.set_get_eventhandle() {
         Ok(h) => h,
@@ -505,12 +629,64 @@ fn run_dac_playback(
         }
     };
 
-    if let Err(e) = audio_client.start_stream() {
-        state.error = Some(format!("WASAPI Start error: {e}"));
-        state.playing = false;
-        state.stopped = true;
-        emit_state(&app, &state);
+    if !is_session_active(session_id) {
         return;
+    }
+
+    // Drain any commands received while downloading/initializing BEFORE starting the hardware clock
+    let mut current_frame: u64 = 0;
+    if state.position_sec > 0.0 {
+        let secs = state.position_sec as u64;
+        let frac = state.position_sec - secs as f64;
+        let seek_to = SeekTo::Time {
+            time: Time::new(secs, frac),
+            track_id: Some(track_id),
+        };
+        if format_reader.seek(SeekMode::Accurate, seek_to).is_ok() {
+            decoder.reset();
+            current_frame = (state.position_sec * sample_rate as f64).round() as u64;
+        }
+    }
+
+    while let Ok(cmd) = rx.try_recv() {
+        match cmd {
+            DacCommand::Pause => {
+                is_paused = true;
+            }
+            DacCommand::Resume => {
+                is_paused = false;
+            }
+            DacCommand::Seek(pos) => {
+                let p = pos.max(0.0);
+                let secs = p as u64;
+                let frac = p - secs as f64;
+                let seek_to = SeekTo::Time {
+                    time: Time::new(secs, frac),
+                    track_id: Some(track_id),
+                };
+                if format_reader.seek(SeekMode::Accurate, seek_to).is_ok() {
+                    decoder.reset();
+                    current_frame = (p * sample_rate as f64).round() as u64;
+                    state.position_sec = p;
+                }
+            }
+            DacCommand::Stop => {
+                return;
+            }
+        }
+    }
+
+    state.paused = is_paused;
+    state.playing = !is_paused;
+
+    if !is_paused {
+        if let Err(e) = audio_client.start_stream() {
+            state.error = Some(format!("WASAPI Start error: {e}"));
+            state.playing = false;
+            state.stopped = true;
+            emit_state(&app, &state);
+            return;
+        }
     }
 
     emit_state(&app, &state);
@@ -519,34 +695,37 @@ fn run_dac_playback(
     let store_bits = active_format.get_bitspersample();
     let valid_bits = active_format.get_validbitspersample();
     let is_float = matches!(active_format.get_subformat(), Ok(SampleType::Float));
-    let frame_bytes = (active_format.get_blockalign()) as usize;
+    let frame_bytes = (active_format.get_blockalign() as usize).max(1);
 
     let mut pcm_buffer: Vec<u8> = Vec::with_capacity(65536);
     let mut last_emit = Instant::now();
-    let mut current_frame: u64 = 0;
-    let mut is_paused = false;
 
-    while PLAYBACK_RUNNING.load(Ordering::SeqCst) {
+    while is_session_active(session_id) {
         // Handle incoming commands
         while let Ok(cmd) = rx.try_recv() {
             match cmd {
                 DacCommand::Pause => {
-                    is_paused = true;
-                    let _ = audio_client.stop_stream();
+                    if !is_paused {
+                        is_paused = true;
+                        let _ = audio_client.stop_stream();
+                    }
                     state.paused = true;
                     state.playing = false;
                     emit_state(&app, &state);
                 }
                 DacCommand::Resume => {
-                    is_paused = false;
-                    let _ = audio_client.start_stream();
+                    if is_paused {
+                        is_paused = false;
+                        let _ = audio_client.start_stream();
+                    }
                     state.paused = false;
                     state.playing = true;
                     emit_state(&app, &state);
                 }
                 DacCommand::Seek(pos) => {
-                    let secs = pos.max(0.0) as u64;
-                    let frac = pos.max(0.0) - secs as f64;
+                    let p = pos.max(0.0);
+                    let secs = p as u64;
+                    let frac = p - secs as f64;
                     let seek_to = SeekTo::Time {
                         time: Time::new(secs, frac),
                         track_id: Some(track_id),
@@ -554,25 +733,33 @@ fn run_dac_playback(
                     if format_reader.seek(SeekMode::Accurate, seek_to).is_ok() {
                         decoder.reset();
                         pcm_buffer.clear();
+                        if !is_paused {
+                            let _ = audio_client.stop_stream();
+                        }
                         let _ = audio_client.reset_stream();
-                        current_frame = (pos * sample_rate as f64).round() as u64;
-                        state.position_sec = pos;
+                        if !is_paused {
+                            let _ = audio_client.start_stream();
+                        }
+                        current_frame = (p * sample_rate as f64).round() as u64;
+                        state.position_sec = p;
                         emit_state(&app, &state);
                     }
                 }
                 DacCommand::Stop => {
-                    PLAYBACK_RUNNING.store(false, Ordering::SeqCst);
-                    break;
+                    let _ = audio_client.stop_stream();
+                    state.playing = false;
+                    state.stopped = true;
+                    return;
                 }
             }
         }
 
-        if !PLAYBACK_RUNNING.load(Ordering::SeqCst) {
+        if !is_session_active(session_id) {
             break;
         }
 
         if is_paused {
-            std::thread::sleep(Duration::from_millis(40));
+            std::thread::sleep(Duration::from_millis(35));
             continue;
         }
 
@@ -653,11 +840,14 @@ fn run_dac_playback(
         }
 
         if pcm_buffer.is_empty() {
-            // Audio track complete
-            state.playing = false;
-            state.ended = true;
-            state.position_sec = state.duration_sec;
-            emit_state(&app, &state);
+            // Allow hardware buffer tail (~60ms) to finish before signaling track completion
+            std::thread::sleep(Duration::from_millis(60));
+            if is_session_active(session_id) && !is_paused {
+                state.playing = false;
+                state.ended = true;
+                state.position_sec = state.duration_sec;
+                emit_state(&app, &state);
+            }
             break;
         }
 
@@ -681,8 +871,7 @@ fn run_dac_playback(
     }
 
     let _ = audio_client.stop_stream();
-    PLAYBACK_RUNNING.store(false, Ordering::SeqCst);
     state.playing = false;
+    state.stopped = true;
     emit_state(&app, &state);
-    wasapi::deinitialize();
 }

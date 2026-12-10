@@ -1,7 +1,9 @@
-import React, { useRef, useMemo, useState, useEffect, useId } from 'react';
+import React, { useRef, useMemo, useEffect, useId } from 'react';
 import { TrackMetadata, RepeatMode } from '../../../types';
-import { sizedArtwork, handleArtworkError } from '../../../api/artworkService';
+import { sizedArtwork } from '../../../api/artworkService';
 import { BottomEqualizerWave } from '../BottomEqualizerWave';
+import { getLivePlayheadSnapshot } from '../../../hooks/useSmoothPlayhead';
+import { useSettingsStore } from '../../../store/settingsStore';
 
 interface DialPlayerProps {
   track: TrackMetadata;
@@ -41,6 +43,11 @@ export const DialPlayer: React.FC<DialPlayerProps> = ({
   onOpenQueue
 }) => {
   const dialSvgRef = useRef<SVGSVGElement | null>(null);
+  const puckClipPathRef = useRef<SVGPathElement | null>(null);
+  const puckBorderPathRef = useRef<SVGPathElement | null>(null);
+  const tickRefs = useRef<(SVGLineElement | null)[]>([]);
+  const dialTimeRef = useRef<HTMLSpanElement | null>(null);
+  const reduceMotion = useSettingsStore((s) => s.reduceMotion);
 
   const formatTime = (secs: number) => {
     if (isNaN(secs) || secs < 0) return '0:00';
@@ -105,67 +112,116 @@ export const DialPlayer: React.FC<DialPlayerProps> = ({
 
   const puckClipId = `dial-puck-clip-${useId().replace(/:/g, '')}`;
 
-  // 48-point spline for dial puck centered at (150, 150) inside the 300x300 dial SVG
+  // 48-point spline for dial puck centered at (150, 150) inside the 300x300 dial SVG (imperative 0-re-render loop)
   const puckPointsRef = useRef<number[]>(new Array(48).fill(64));
-  const [puckPathD, setPuckPathD] = useState<string>('');
+  const initialPuckPathD = useMemo(() => {
+    const cx = 150, cy = 150;
+    const pts: { x: number; y: number }[] = [];
+    for (let i = 0; i < 48; i++) {
+      const theta = (i * 2 * Math.PI) / 48 - Math.PI / 2;
+      const r = isPlaying && !reduceMotion ? 61 + 8.5 * Math.cos(12 * theta) + 1.8 * Math.cos(24 * theta) : 63;
+      pts.push({ x: cx + r * Math.cos(theta), y: cy + r * Math.sin(theta) });
+    }
+    let d = `M ${pts[0].x.toFixed(2)} ${pts[0].y.toFixed(2)}`;
+    for (let i = 0; i < 48; i++) {
+      const pPrev = pts[(i - 1 + 48) % 48];
+      const pCurr = pts[i];
+      const pNext = pts[(i + 1) % 48];
+      const pNextNext = pts[(i + 2) % 48];
+      const cp1x = pCurr.x + (pNext.x - pPrev.x) / 6;
+      const cp1y = pCurr.y + (pNext.y - pPrev.y) / 6;
+      const cp2x = pNext.x - (pNextNext.x - pCurr.x) / 6;
+      const cp2y = pNext.y - (pNextNext.y - pCurr.y) / 6;
+      d += ` C ${cp1x.toFixed(2)} ${cp1y.toFixed(2)}, ${cp2x.toFixed(2)} ${cp2y.toFixed(2)}, ${pNext.x.toFixed(2)} ${pNext.y.toFixed(2)}`;
+    }
+    return d + ' Z';
+  }, []);
 
   useEffect(() => {
-    let animId: number;
+    let animId = 0;
     const start = performance.now();
-    const duration = 650;
+    const morphDur = 650;
     const fromRadii = [...puckPointsRef.current];
     const targetRadii = new Array(48);
 
     for (let i = 0; i < 48; i++) {
       const theta = (i * 2 * Math.PI) / 48;
-      targetRadii[i] = isPlaying
-        ? 61 + 8.5 * Math.cos(12 * theta) + 1.8 * Math.cos(24 * theta)
-        : 63;
+      targetRadii[i] =
+        isPlaying && !reduceMotion
+          ? 61 + 8.5 * Math.cos(12 * theta) + 1.8 * Math.cos(24 * theta)
+          : 63;
     }
 
     const tick = (now: number) => {
-      const progress = Math.min(1, (now - start) / duration);
-      // FastOutSlowIn Easing
-      const p1 = 0.4, p2 = 0.2, u = 1 - progress;
-      const eased = 3 * u * u * progress * p1 + 3 * u * progress * progress * (1 - p2) + progress * progress * progress;
-
-      const current = puckPointsRef.current;
-      for (let i = 0; i < 48; i++) {
-        current[i] = fromRadii[i] + (targetRadii[i] - fromRadii[i]) * eased;
+      const snap = getLivePlayheadSnapshot(now);
+      const angleDeg = snap.progress * 360;
+      for (let i = 0; i < ticks.length; i++) {
+        const line = tickRefs.current[i];
+        if (!line) continue;
+        const t = ticks[i];
+        const isActive = t.angleDeg <= angleDeg;
+        line.setAttribute(
+          'stroke',
+          isActive
+            ? 'var(--md-sys-color-primary, #3b82f6)'
+            : 'var(--md-sys-color-surface-container-highest, rgba(255, 255, 255, 0.22))'
+        );
+        line.setAttribute(
+          'stroke-width',
+          String(t.isMajor ? (isActive ? 3.5 : 2.5) : (isActive ? 2.5 : 1.5))
+        );
+      }
+      if (dialTimeRef.current) {
+        dialTimeRef.current.textContent = formatTime(snap.time);
       }
 
-      // Generate SVG path centered at (150, 150)
-      const cx = 150, cy = 150;
-      const pts: { x: number; y: number }[] = [];
-      for (let i = 0; i < 48; i++) {
-        const theta = (i * 2 * Math.PI) / 48 - Math.PI / 2;
-        const r = current[i];
-        pts.push({ x: cx + r * Math.cos(theta), y: cy + r * Math.sin(theta) });
+      const morphProg = Math.min(1, (now - start) / morphDur);
+      if (morphProg < 1 || now === start) {
+        const p1 = 0.4, p2 = 0.2, u = 1 - morphProg;
+        const eased = 3 * u * u * morphProg * p1 + 3 * u * morphProg * morphProg * (1 - p2) + morphProg * morphProg * morphProg;
+
+        const current = puckPointsRef.current;
+        for (let i = 0; i < 48; i++) {
+          current[i] = fromRadii[i] + (targetRadii[i] - fromRadii[i]) * eased;
+        }
+
+        const cx = 150, cy = 150;
+        const pts: { x: number; y: number }[] = [];
+        for (let i = 0; i < 48; i++) {
+          const theta = (i * 2 * Math.PI) / 48 - Math.PI / 2;
+          const r = current[i];
+          pts.push({ x: cx + r * Math.cos(theta), y: cy + r * Math.sin(theta) });
+        }
+
+        let d = `M ${pts[0].x.toFixed(2)} ${pts[0].y.toFixed(2)}`;
+        for (let i = 0; i < 48; i++) {
+          const pPrev = pts[(i - 1 + 48) % 48];
+          const pCurr = pts[i];
+          const pNext = pts[(i + 1) % 48];
+          const pNextNext = pts[(i + 2) % 48];
+          const cp1x = pCurr.x + (pNext.x - pPrev.x) / 6;
+          const cp1y = pCurr.y + (pNext.y - pPrev.y) / 6;
+          const cp2x = pNext.x - (pNextNext.x - pCurr.x) / 6;
+          const cp2y = pNext.y - (pNextNext.y - pCurr.y) / 6;
+          d += ` C ${cp1x.toFixed(2)} ${cp1y.toFixed(2)}, ${cp2x.toFixed(2)} ${cp2y.toFixed(2)}, ${pNext.x.toFixed(2)} ${pNext.y.toFixed(2)}`;
+        }
+        d += ' Z';
+        puckClipPathRef.current?.setAttribute('d', d);
+        puckBorderPathRef.current?.setAttribute('d', d);
       }
 
-      let d = `M ${pts[0].x.toFixed(2)} ${pts[0].y.toFixed(2)}`;
-      for (let i = 0; i < 48; i++) {
-        const pPrev = pts[(i - 1 + 48) % 48];
-        const pCurr = pts[i];
-        const pNext = pts[(i + 1) % 48];
-        const pNextNext = pts[(i + 2) % 48];
-        const cp1x = pCurr.x + (pNext.x - pPrev.x) / 6;
-        const cp1y = pCurr.y + (pNext.y - pPrev.y) / 6;
-        const cp2x = pNext.x - (pNextNext.x - pCurr.x) / 6;
-        const cp2y = pNext.y - (pNextNext.y - pCurr.y) / 6;
-        d += ` C ${cp1x.toFixed(2)} ${cp1y.toFixed(2)}, ${cp2x.toFixed(2)} ${cp2y.toFixed(2)}, ${pNext.x.toFixed(2)} ${pNext.y.toFixed(2)}`;
-      }
-      d += ' Z';
-      setPuckPathD(d);
-
-      if (progress < 1) {
+      if (morphProg < 1 || snap.moving) {
         animId = requestAnimationFrame(tick);
+      } else {
+        animId = 0;
       }
     };
 
     animId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(animId);
-  }, [isPlaying]);
+    return () => {
+      if (animId) cancelAnimationFrame(animId);
+    };
+  }, [isPlaying, reduceMotion, ticks, currentTime, duration]);
 
   return (
     <div
@@ -226,11 +282,12 @@ export const DialPlayer: React.FC<DialPlayerProps> = ({
             height: '100%',
             cursor: 'grab',
             touchAction: 'none',
-            userSelect: 'none'
+            userSelect: 'none',
+            filter: 'drop-shadow(0 10px 22px rgba(0, 0, 0, 0.45))'
           }}
         >
           {/* Radial Ticks */}
-          {ticks.map((t) => {
+          {ticks.map((t, idx) => {
             const isActive = t.angleDeg <= currentAngleDeg;
             const strokeColor = isActive
               ? 'var(--md-sys-color-primary, #3b82f6)'
@@ -240,6 +297,9 @@ export const DialPlayer: React.FC<DialPlayerProps> = ({
             return (
               <line
                 key={t.index}
+                ref={(el) => {
+                  tickRefs.current[idx] = el;
+                }}
                 x1={t.x1}
                 y1={t.y1}
                 x2={t.x2}
@@ -247,21 +307,15 @@ export const DialPlayer: React.FC<DialPlayerProps> = ({
                 stroke={strokeColor}
                 strokeWidth={strokeWidth}
                 strokeLinecap="round"
-                style={{
-                  transition: 'stroke 120ms ease, stroke-width 120ms ease'
-                }}
               />
             );
           })}
 
-          {/* Defs for Die-Cut Puck ClipPath & Drop Shadow */}
+          {/* Defs for Die-Cut Puck ClipPath */}
           <defs>
             <clipPath id={puckClipId}>
-              <path d={puckPathD} />
+              <path ref={puckClipPathRef} d={initialPuckPathD} />
             </clipPath>
-            <filter id={`${puckClipId}-shadow`} x="-20%" y="-20%" width="140%" height="140%">
-              <feDropShadow dx="0" dy="10" stdDeviation="14" floodColor="#000000" floodOpacity="0.45" />
-            </filter>
           </defs>
 
           {/* 12 o'clock Reference Notch */}
@@ -276,19 +330,18 @@ export const DialPlayer: React.FC<DialPlayerProps> = ({
             opacity="0.8"
           />
 
-          {/* Center Die-Cut Scallop Puck (Direct SVG - 100% Repaint Safe & Never Cropped) */}
+          {/* Center Die-Cut Scallop Puck */}
           <g
             style={{
               transformOrigin: '150px 150px',
-              cursor: 'pointer',
-              filter: `url(#${puckClipId}-shadow)`
+              cursor: 'pointer'
             }}
             onClick={onTogglePlay}
           >
             <g
               style={{
                 transformOrigin: '150px 150px',
-                animation: isPlaying ? 'dialPuckBreathLive 3.6s ease-in-out infinite' : 'none',
+                animation: isPlaying && !reduceMotion ? 'dialPuckBreathLive 3.6s ease-in-out infinite' : 'none',
                 transition: 'transform 400ms ease'
               }}
             >
@@ -306,7 +359,8 @@ export const DialPlayer: React.FC<DialPlayerProps> = ({
 
               {/* Scallop Silhouette Outline */}
               <path
-                d={puckPathD}
+                ref={puckBorderPathRef}
+                d={initialPuckPathD}
                 fill="none"
                 stroke="var(--md-sys-color-surface-container-highest, rgba(255,255,255,0.3))"
                 strokeWidth="1.5"
@@ -333,7 +387,7 @@ export const DialPlayer: React.FC<DialPlayerProps> = ({
           margin: '0 0 10px 0'
         }}
       >
-        <span style={{ color: 'var(--md-sys-color-on-surface)', fontWeight: 800 }}>
+        <span ref={dialTimeRef} style={{ color: 'var(--md-sys-color-on-surface)', fontWeight: 800 }}>
           {formatTime(currentTime)}
         </span>
         <span style={{ opacity: 0.4 }}>/</span>

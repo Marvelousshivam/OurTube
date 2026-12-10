@@ -124,59 +124,20 @@ export const ExpandedPlayer: React.FC = () => {
     }
   }, [isLyricsOpen, isQueueOpen, isWideScreen, isExpanded]);
 
-  // Global keyboard shortcuts while ExpandedPlayer is open
+  // Global keyboard shortcuts (Space, ArrowLeft/Right, M, Escape) are handled
+  // centrally by `useKeyboardShortcuts` so listeners never fire twice.
   useEffect(() => {
-    if (!isExpanded || !currentTrack) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
-
-      if (e.code === 'Space') {
+    if (!isStylePickerOpen) return;
+    const onEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
         e.preventDefault();
-        togglePlay();
-      } else if (e.code === 'ArrowRight') {
-        e.preventDefault();
-        seek(Math.min(duration, currentTime + 5));
-      } else if (e.code === 'ArrowLeft') {
-        e.preventDefault();
-        seek(Math.max(0, currentTime - 5));
-      } else if (e.key === 'm' || e.key === 'M') {
-        e.preventDefault();
-        toggleMute();
-      } else if (e.key === 'Escape') {
-        if (isStylePickerOpen) {
-          setIsStylePickerOpen(false);
-        } else {
-          setExpanded(false);
-          setLyricsOpen(false);
-          setQueueOpen(false);
-        }
+        e.stopPropagation();
+        setIsStylePickerOpen(false);
       }
     };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [
-    isExpanded,
-    currentTrack,
-    duration,
-    currentTime,
-    isStylePickerOpen,
-    togglePlay,
-    seek,
-    toggleMute,
-    setExpanded,
-    setLyricsOpen,
-    setQueueOpen
-  ]);
+    window.addEventListener('keydown', onEscape, true);
+    return () => window.removeEventListener('keydown', onEscape, true);
+  }, [isStylePickerOpen]);
 
   // Compute current active synced lyric line for inline preview pill
   const currentLyricLine = useMemo(() => {
@@ -511,6 +472,7 @@ export const ExpandedPlayer: React.FC = () => {
       <ChromaticMistCanvas
         artworkUrl={currentTrack.highResThumbnailUrl || currentTrack.thumbnailUrl}
         enabled={ambientBackground && !reduceMotion}
+        isPlaying={isPlaying}
         opacity={Math.max(0.15, Math.min(0.95, ambientIntensity * 0.75))}
       />
 

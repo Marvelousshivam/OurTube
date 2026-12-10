@@ -17,6 +17,11 @@ pub fn run() {
             stream::start();
             Ok(())
         })
+        .on_window_event(|_window, event| {
+            if matches!(event, tauri::WindowEvent::CloseRequested { .. } | tauri::WindowEvent::Destroyed) {
+                let _ = dac::dac_stop();
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             auth::auth_signed_in,
             auth::auth_open_login,

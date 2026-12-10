@@ -329,23 +329,38 @@ html.amoled-mode body {
 }
 
 @keyframes m3EqualizerBar1 {
-  0%, 100% { height: 26%; }
-  50% { height: 96%; }
+  0%, 100% { transform: scaleY(0.28); }
+  50% { transform: scaleY(0.96); }
 }
 
 @keyframes m3EqualizerBar2 {
-  0%, 100% { height: 86%; }
-  50% { height: 22%; }
+  0%, 100% { transform: scaleY(0.86); }
+  50% { transform: scaleY(0.24); }
 }
 
 @keyframes m3EqualizerBar3 {
-  0%, 100% { height: 40%; }
-  50% { height: 100%; }
+  0%, 100% { transform: scaleY(0.40); }
+  50% { transform: scaleY(1.0); }
 }
 
 @keyframes m3EqualizerBar4 {
-  0%, 100% { height: 92%; }
-  50% { height: 32%; }
+  0%, 100% { transform: scaleY(0.92); }
+  50% { transform: scaleY(0.32); }
+}
+
+@keyframes m3EqBar1 {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1.0); }
+}
+
+@keyframes m3EqBar2 {
+  0%, 100% { transform: scaleY(0.95); }
+  50% { transform: scaleY(0.3); }
+}
+
+@keyframes m3EqBar3 {
+  0%, 100% { transform: scaleY(0.45); }
+  50% { transform: scaleY(0.92); }
 }
 
 @keyframes m3ModalSpringIn {
@@ -411,6 +426,15 @@ html.amoled-mode body {
 }
 
 @keyframes m3HaloRotate {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes m3OrbitSpin {
   0% {
     transform: rotate(0deg);
   }

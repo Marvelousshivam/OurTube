@@ -11,17 +11,24 @@ export const AudioMediaElement: React.FC = () => {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const preloadAudioRef = useRef<HTMLAudioElement | null>(null);
   const isAdvancingRef = useRef<boolean>(false);
+  const isSwitchingAudioRef = useRef<boolean>(false);
   const lastDacUrlRef = useRef<string | null>(null);
+  const activeDacSessionRef = useRef<number>(0);
+  const lastAppliedSeekNonceRef = useRef<number>(0);
+  const pendingHtmlSeekRef = useRef<number | null>(null);
+  const fadeInTimerRef = useRef<number | null>(null);
 
   const {
     currentTrack,
     streamAudioUrl,
     fallbackAudioUrl,
     activeStreamSpec,
+    dacFailedForTrack,
     isPlaying,
     volume,
     isMuted,
-    currentTime,
+    seekTarget,
+    playbackSpeed,
     playbackMode,
     repeatMode,
     queue,
@@ -29,19 +36,28 @@ export const AudioMediaElement: React.FC = () => {
     updatePlaybackProgress,
     setBuffering,
     nextTrack,
-    setActiveStreamSpec
+    prevTrack,
+    seek,
+    setActiveStreamSpec,
+    downgradeDacToStandardFallback
   } = usePlayerStore();
 
   const { audioNormalization, crossfadeEnabled, crossfadeDuration, dacBitPerfectExclusive } =
     useSettingsStore();
-  const fadeInTimerRef = useRef<number | null>(null);
 
-  const isDacActive =
+  // Hardware DAC mode only runs in Music mode at 1.0x speed when enabled & not failed
+  const isDacActive = Boolean(
     isTauri &&
-    dacBitPerfectExclusive &&
-    activeStreamSpec?.isLossless &&
-    playbackMode === 'music' &&
-    Boolean(streamAudioUrl);
+      dacBitPerfectExclusive &&
+      activeStreamSpec?.isLossless &&
+      !dacFailedForTrack &&
+      playbackMode === 'music' &&
+      playbackSpeed === 1 &&
+      streamAudioUrl
+  );
+
+  const isDacActiveRef = useRef(isDacActive);
+  isDacActiveRef.current = isDacActive;
 
   const getNormalizedTargetVolume = (rawVol: number, muted: boolean) => {
     if (muted) return 0;
@@ -51,40 +67,100 @@ export const AudioMediaElement: React.FC = () => {
     return Math.min(0.92, Math.pow(clamped, 0.85) * 0.92);
   };
 
-  // 1. Native DAC Bit-Perfect Engine Listener & Driver
+  // Track completion handler (reads latest store state so single-mount listeners stay fresh)
+  const handleEndedRef = useRef<() => void>(() => {});
+  handleEndedRef.current = () => {
+    const store = usePlayerStore.getState();
+    const activeDac = isDacActiveRef.current;
+
+    if (store.repeatMode === 'one') {
+      if (activeDac) {
+        invoke('dac_seek', { positionSec: 0 }).catch(() => {});
+        invoke('dac_resume').catch(() => {});
+      } else {
+        const audio = audioRef.current;
+        if (audio) {
+          audio.currentTime = 0;
+          audio.volume = getNormalizedTargetVolume(store.volume, store.isMuted);
+          audio.play().catch(() => {});
+        }
+      }
+      return;
+    }
+
+    // Record 1.0 completion rate when track finishes naturally
+    if (store.currentTrack) {
+      import('../../store/tasteStore')
+        .then(({ useTasteStore }) => {
+          if (store.currentTrack) {
+            useTasteStore.getState().recordPlayback(store.currentTrack, 1.0);
+          }
+        })
+        .catch(() => {});
+    }
+
+    if (isAdvancingRef.current) return;
+    isAdvancingRef.current = true;
+
+    store.nextTrack().finally(() => {
+      setTimeout(() => {
+        isAdvancingRef.current = false;
+      }, 800);
+    });
+  };
+
+  // 1. Single-mount Native DAC Bit-Perfect Engine Listener
   useEffect(() => {
     if (!isTauri) return;
 
+    let cancelled = false;
     let unlistenFn: (() => void) | null = null;
+
     listen<any>('dac-state', (event) => {
       const state = event.payload;
       if (!state) return;
 
-      if (activeStreamSpec && (state.deviceName || state.sampleRate || state.bitDepth)) {
-        const sr = state.sampleRate || activeStreamSpec.sampleRate || 44100;
-        const bd = state.bitDepth || activeStreamSpec.bitDepth || 16;
+      // Discard events belonging to old/stopped playback threads
+      if (
+        typeof state.sessionId === 'number' &&
+        activeDacSessionRef.current !== 0 &&
+        state.sessionId !== activeDacSessionRef.current
+      ) {
+        return;
+      }
+
+      const store = usePlayerStore.getState();
+      const exclusivePref = useSettingsStore.getState().dacBitPerfectExclusive;
+
+      if (store.activeStreamSpec && (state.deviceName || state.sampleRate || state.bitDepth)) {
+        const sr = state.sampleRate || store.activeStreamSpec.sampleRate || 44100;
+        const bd = state.bitDepth || store.activeStreamSpec.bitDepth || 16;
         const rateKhz = (sr / 1000).toFixed(sr % 1000 === 0 ? 0 : 1);
         const isHiRes = bd >= 24 || sr >= 88200;
-        const isDacBitPerfect = dacBitPerfectExclusive && (state.mode ? state.mode.includes('Exclusive') : true);
-        const badgeText = isDacBitPerfect
+        const isExclusive =
+          exclusivePref && (state.mode ? String(state.mode).includes('Exclusive') : true);
+        const outputMode: 'WASAPI Exclusive (Bit-Perfect)' | 'WASAPI Shared' = isExclusive
+          ? 'WASAPI Exclusive (Bit-Perfect)'
+          : 'WASAPI Shared';
+        const badgeText = isExclusive
           ? `${bd}-BIT / ${rateKhz}KHZ FLAC • BIT-PERFECT`
           : `${bd}-BIT / ${rateKhz}KHZ FLAC • ${isHiRes ? 'HI-RES' : 'LOSSLESS'}`;
-        const shortBadgeText = isDacBitPerfect
+        const shortBadgeText = isExclusive
           ? `${bd}-BIT FLAC • BIT-PERFECT`
           : `${bd}-BIT FLAC`;
 
         if (
-          activeStreamSpec.sampleRate !== sr ||
-          activeStreamSpec.bitDepth !== bd ||
-          activeStreamSpec.dacDeviceName !== state.deviceName ||
-          activeStreamSpec.outputMode !== state.mode
+          store.activeStreamSpec.sampleRate !== sr ||
+          store.activeStreamSpec.bitDepth !== bd ||
+          store.activeStreamSpec.dacDeviceName !== state.deviceName ||
+          store.activeStreamSpec.outputMode !== outputMode
         ) {
-          setActiveStreamSpec({
-            ...activeStreamSpec,
+          store.setActiveStreamSpec({
+            ...store.activeStreamSpec,
             sampleRate: sr,
             bitDepth: bd,
-            dacDeviceName: state.deviceName || activeStreamSpec.dacDeviceName,
-            outputMode: state.mode || activeStreamSpec.outputMode,
+            dacDeviceName: state.deviceName || store.activeStreamSpec.dacDeviceName,
+            outputMode,
             badgeText,
             shortBadgeText
           });
@@ -92,42 +168,43 @@ export const AudioMediaElement: React.FC = () => {
       }
 
       if (state.error) {
-        console.warn('[OurTube DAC] Engine error:', state.error);
-        setBuffering(false);
-        // If exclusive mode failed, fall back to standard HTML5 audio with fallbackAudioUrl if available
-        if (fallbackAudioUrl && audioRef.current) {
-          console.warn('[OurTube DAC] Falling back to standard studio stream');
-          audioRef.current.src = fallbackAudioUrl;
-          audioRef.current.load();
-          if (isPlaying) {
-            audioRef.current.play().catch(() => {});
-          }
-        }
+        console.warn('[OurTube DAC] Engine error, downgrading cleanly to standard audio:', state.error);
+        activeDacSessionRef.current = 0;
+        lastDacUrlRef.current = null;
+        store.setBuffering(false);
+        store.downgradeDacToStandardFallback();
         return;
       }
 
       if (state.playing || state.paused) {
         const cur = Number(state.positionSec) || 0;
-        const dur = Number(state.durationSec) || currentTrack?.duration || 0;
-        updatePlaybackProgress(cur, dur);
-        setBuffering(false);
+        const dur = Number(state.durationSec) || store.currentTrack?.duration || 0;
+        store.updatePlaybackProgress(cur, dur);
+        store.setBuffering(false);
       }
 
       if (state.ended) {
-        handleEnded();
+        handleEndedRef.current();
       }
-    }).then((unlisten) => {
-      unlistenFn = unlisten;
-    }).catch((err) => {
-      console.warn('[OurTube DAC] Listen error:', err);
-    });
+    })
+      .then((unlisten) => {
+        if (cancelled) {
+          unlisten();
+        } else {
+          unlistenFn = unlisten;
+        }
+      })
+      .catch((err) => {
+        console.warn('[OurTube DAC] Listen error:', err);
+      });
 
     return () => {
+      cancelled = true;
       if (unlistenFn) unlistenFn();
     };
-  }, [activeStreamSpec, fallbackAudioUrl, isPlaying, currentTrack]);
+  }, []);
 
-  // 2. Playback activation: Handoff between Native DAC engine and HTML5 <audio>
+  // 2. Playback activation: Clean handoff between Native DAC engine and HTML5 <audio>
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
@@ -138,58 +215,108 @@ export const AudioMediaElement: React.FC = () => {
     }
 
     if (!streamAudioUrl || playbackMode !== 'music') {
-      if (isTauri && lastDacUrlRef.current) {
-        invoke('dac_stop').catch(() => {});
+      if (isTauri && (lastDacUrlRef.current || activeDacSessionRef.current !== 0)) {
+        activeDacSessionRef.current = 0;
         lastDacUrlRef.current = null;
+        invoke('dac_stop').catch(() => {});
       }
       if (audio.src) {
+        isSwitchingAudioRef.current = true;
         audio.pause();
         audio.removeAttribute('src');
         audio.load();
+        window.setTimeout(() => {
+          isSwitchingAudioRef.current = false;
+        }, 0);
       }
       return;
     }
 
     if (isDacActive) {
-      // In Native DAC mode: Pause and clear HTML5 audio element
+      // Switching into Native DAC mode: pause & strip HTML5 <audio> without triggering onPause store sync
       if (audio.src) {
+        const htmlResume = audio.currentTime;
+        if (htmlResume > 0.5 && usePlayerStore.getState().currentTime <= 0.5) {
+          pendingHtmlSeekRef.current = htmlResume;
+        }
+        isSwitchingAudioRef.current = true;
         audio.pause();
         audio.removeAttribute('src');
         audio.load();
+        window.setTimeout(() => {
+          isSwitchingAudioRef.current = false;
+        }, 0);
       }
 
       if (lastDacUrlRef.current !== streamAudioUrl) {
+        const wantPaused = !usePlayerStore.getState().isPlaying;
+        const resumeAt = usePlayerStore.getState().currentTime;
         lastDacUrlRef.current = streamAudioUrl;
         setBuffering(true);
         console.log('[OurTube DAC] Starting bit-perfect WASAPI exclusive stream:', streamAudioUrl);
-        invoke('dac_play', { url: streamAudioUrl, exclusive: true }).catch((err) => {
-          console.warn('[OurTube DAC] Play error:', err);
-          // Fallback to normal audio
-          if (audioRef.current) {
-            const fallback = fallbackAudioUrl || streamAudioUrl;
-            audioRef.current.src = fallback;
-            audioRef.current.load();
-            if (isPlaying) audioRef.current.play().catch(() => {});
-          }
-        });
+        invoke<number>('dac_play', {
+          url: streamAudioUrl,
+          exclusive: true,
+          startPaused: wantPaused
+        })
+          .then((sessionId) => {
+            if (lastDacUrlRef.current !== streamAudioUrl) {
+              // Superseded before start
+              invoke('dac_stop').catch(() => {});
+              return;
+            }
+            activeDacSessionRef.current = sessionId;
+            if (resumeAt > 0.5) {
+              invoke('dac_seek', { positionSec: resumeAt }).catch(() => {});
+            }
+            // Re-sync pause state in case user toggled while invoke was in-flight
+            if (!usePlayerStore.getState().isPlaying) {
+              invoke('dac_pause').catch(() => {});
+            }
+          })
+          .catch((err) => {
+            console.warn('[OurTube DAC] Play error, downgrading cleanly:', err);
+            activeDacSessionRef.current = 0;
+            lastDacUrlRef.current = null;
+            setBuffering(false);
+            downgradeDacToStandardFallback();
+          });
       }
       return;
     }
 
-    // Standard HTML5 <audio> mode: stop any DAC engine
-    if (isTauri && lastDacUrlRef.current) {
-      invoke('dac_stop').catch(() => {});
+    // Standard HTML5 <audio> mode: stop any active Rust DAC engine cleanly
+    let resumeFromDac = 0;
+    if (isTauri && (lastDacUrlRef.current || activeDacSessionRef.current !== 0)) {
+      resumeFromDac = usePlayerStore.getState().currentTime;
+      activeDacSessionRef.current = 0;
       lastDacUrlRef.current = null;
+      invoke('dac_stop').catch(() => {});
     }
 
-    const targetVol = getNormalizedTargetVolume(volume, isMuted);
+    const storeNow = usePlayerStore.getState();
+    const targetVol = getNormalizedTargetVolume(storeNow.volume, storeNow.isMuted);
 
     if (audio.src !== streamAudioUrl) {
+      isSwitchingAudioRef.current = true;
+      if (resumeFromDac > 0.5) {
+        pendingHtmlSeekRef.current = resumeFromDac;
+      }
       audio.src = streamAudioUrl;
+      audio.playbackRate = storeNow.playbackSpeed || 1;
       audio.load();
+      window.setTimeout(() => {
+        isSwitchingAudioRef.current = false;
+      }, 0);
 
-      // Always reset volume on track switch; apply smooth fade-in if crossfade is enabled
-      if (crossfadeEnabled && crossfadeDuration > 0 && !isMuted && targetVol > 0) {
+      // Reset volume cleanly; apply smooth fade-in only if crossfade enabled and starting fresh
+      if (
+        crossfadeEnabled &&
+        crossfadeDuration > 0 &&
+        !storeNow.isMuted &&
+        targetVol > 0 &&
+        resumeFromDac <= 0.5
+      ) {
         const steps = 12;
         const stepMs = Math.min(150, (crossfadeDuration * 1000) / (steps * 2));
         let step = 1;
@@ -223,10 +350,14 @@ export const AudioMediaElement: React.FC = () => {
       }
     }
 
-    if (isPlaying) {
+    if (storeNow.isPlaying) {
       audio.play().catch((err) => {
-        console.warn('[OurTube Audio] Playback autoplay interrupted:', err);
+        if (err?.name !== 'AbortError') {
+          console.warn('[OurTube Audio] Playback autoplay interrupted:', err);
+        }
       });
+    } else if (!audio.paused) {
+      audio.pause();
     }
 
     return () => {
@@ -237,26 +368,30 @@ export const AudioMediaElement: React.FC = () => {
     };
   }, [streamAudioUrl, playbackMode, isDacActive]);
 
-  // 3. Handle Play/Pause transitions
+  // 3. Handle Play/Pause transitions strictly
   useEffect(() => {
     if (!streamAudioUrl || playbackMode !== 'music') return;
 
     if (isDacActive) {
-      if (isPlaying) {
-        invoke('dac_resume').catch(() => {});
-      } else {
-        invoke('dac_pause').catch(() => {});
+      if (activeDacSessionRef.current !== 0) {
+        if (isPlaying) {
+          invoke('dac_resume').catch(() => {});
+        } else {
+          invoke('dac_pause').catch(() => {});
+        }
       }
       return;
     }
 
     const audio = audioRef.current;
-    if (!audio) return;
+    if (!audio || !audio.src) return;
 
     if (isPlaying) {
       if (audio.paused) {
         audio.play().catch((err) => {
-          console.warn('[OurTube Audio] Play error:', err);
+          if (err?.name !== 'AbortError') {
+            console.warn('[OurTube Audio] Play error:', err);
+          }
         });
       }
     } else {
@@ -274,30 +409,86 @@ export const AudioMediaElement: React.FC = () => {
     }
   }, [volume, isMuted, audioNormalization]);
 
-  // 5. Sync native loop attribute for Repeat-One mode
+  // 5. Sync Playback Speed in HTML5 Music Mode + Loop Attribute
   useEffect(() => {
     const audio = audioRef.current;
     if (audio) {
+      audio.playbackRate = playbackSpeed || 1;
       audio.loop = repeatMode === 'one';
     }
-  }, [repeatMode]);
+  }, [playbackSpeed, repeatMode]);
 
-  // 6. Handle Programmatic Seek
+  // 6. Handle Explicit Programmatic Seek via `seekTarget.nonce` (ZERO seek-storm loop!)
   useEffect(() => {
+    if (!seekTarget || seekTarget.nonce === lastAppliedSeekNonceRef.current) return;
     if (playbackMode !== 'music') return;
 
+    lastAppliedSeekNonceRef.current = seekTarget.nonce;
+    const targetTime = Math.max(0, seekTarget.time);
+
     if (isDacActive) {
-      invoke('dac_seek', { positionSec: currentTime }).catch(() => {});
+      if (activeDacSessionRef.current !== 0) {
+        invoke('dac_seek', { positionSec: targetTime }).catch(() => {});
+      }
       return;
     }
 
     const audio = audioRef.current;
-    if (audio && streamAudioUrl && audio.src && Math.abs(audio.currentTime - currentTime) > 1.5) {
-      audio.currentTime = currentTime;
+    if (!audio || !streamAudioUrl || !audio.src) {
+      pendingHtmlSeekRef.current = targetTime;
+      return;
     }
-  }, [currentTime, isDacActive, streamAudioUrl, playbackMode]);
 
-  // 7. Gapless Audio Preloader for upcoming tracks
+    if (audio.readyState === 0) {
+      pendingHtmlSeekRef.current = targetTime;
+      return;
+    }
+
+    if (Math.abs(audio.currentTime - targetTime) > 0.15) {
+      audio.currentTime = targetTime;
+    }
+  }, [seekTarget, isDacActive, streamAudioUrl, playbackMode]);
+
+  // 7. Wire OS / Hardware Media Session Controls for Music Mode
+  useEffect(() => {
+    if (playbackMode !== 'music' || !currentTrack || !('mediaSession' in navigator)) return;
+    try {
+      navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
+      navigator.mediaSession.setActionHandler('play', () => {
+        if (!usePlayerStore.getState().isPlaying) {
+          usePlayerStore.getState().togglePlay();
+        }
+      });
+      navigator.mediaSession.setActionHandler('pause', () => {
+        if (usePlayerStore.getState().isPlaying) {
+          usePlayerStore.getState().togglePlay();
+        }
+      });
+      navigator.mediaSession.setActionHandler('previoustrack', () => {
+        prevTrack();
+      });
+      navigator.mediaSession.setActionHandler('nexttrack', () => {
+        nextTrack();
+      });
+      navigator.mediaSession.setActionHandler('seekbackward', (details) => {
+        const s = usePlayerStore.getState();
+        seek(Math.max(0, s.currentTime - (details.seekOffset || 10)));
+      });
+      navigator.mediaSession.setActionHandler('seekforward', (details) => {
+        const s = usePlayerStore.getState();
+        seek(Math.min(s.duration || s.currentTime + 10, s.currentTime + (details.seekOffset || 10)));
+      });
+      navigator.mediaSession.setActionHandler('seekto', (details) => {
+        if (typeof details.seekTime === 'number') {
+          seek(details.seekTime);
+        }
+      });
+    } catch {
+      // Ignore unsupported MediaSession actions
+    }
+  }, [playbackMode, currentTrack?.id, isPlaying, nextTrack, prevTrack, seek]);
+
+  // 8. Gapless Audio Preloader for upcoming tracks
   useEffect(() => {
     const nextEntry = queue[queueIndex + 1];
     if (!nextEntry?.track?.id || playbackMode !== 'music') return;
@@ -311,54 +502,16 @@ export const AudioMediaElement: React.FC = () => {
     }
   }, [queue, queueIndex, streamAudioUrl, playbackMode]);
 
-  // 8. Track completion handler
-  const handleEnded = () => {
-    if (repeatMode === 'one') {
-      if (isDacActive) {
-        invoke('dac_seek', { positionSec: 0 }).catch(() => {});
-        invoke('dac_resume').catch(() => {});
-      } else {
-        const audio = audioRef.current;
-        if (audio) {
-          audio.currentTime = 0;
-          audio.volume = getNormalizedTargetVolume(volume, isMuted);
-          audio.play().catch(() => {});
-        }
-      }
-      return;
-    }
-
-    // Record 1.0 completion rate when track finishes naturally
-    if (currentTrack) {
-      import('../../store/tasteStore')
-        .then(({ useTasteStore }) => {
-          useTasteStore.getState().recordPlayback(currentTrack, 1.0);
-        })
-        .catch(() => {});
-    }
-
-    if (isAdvancingRef.current) return;
-    isAdvancingRef.current = true;
-
-    nextTrack().finally(() => {
-      setTimeout(() => {
-        isAdvancingRef.current = false;
-      }, 800);
-    });
-  };
-
   const handleError = () => {
-    if (playbackMode !== 'music') return;
+    if (playbackMode !== 'music' || isDacActive) return;
     const audio = audioRef.current;
     console.warn('[OurTube Audio] Audio stream error encountered:', audio?.error);
     setBuffering(false);
 
-    // If lossless stream failed in HTML5 audio, try fallback YouTube audio
+    // If lossless stream failed in HTML5 audio, downgrade to fallback YouTube AAC
     if (fallbackAudioUrl && audio && audio.src !== fallbackAudioUrl) {
       console.warn('[OurTube Audio] Falling back to YouTube stream');
-      audio.src = fallbackAudioUrl;
-      audio.load();
-      if (isPlaying) audio.play().catch(() => {});
+      downgradeDacToStandardFallback();
     }
   };
 
@@ -366,6 +519,21 @@ export const AudioMediaElement: React.FC = () => {
     <>
       <audio
         ref={audioRef}
+        data-ourtube-primary-audio="true"
+        onLoadedMetadata={() => {
+          const audio = audioRef.current;
+          if (!audio) return;
+          if (pendingHtmlSeekRef.current !== null && pendingHtmlSeekRef.current > 0.5) {
+            const target = pendingHtmlSeekRef.current;
+            pendingHtmlSeekRef.current = null;
+            try {
+              audio.currentTime = target;
+            } catch {}
+          }
+          if (audio.duration && Number.isFinite(audio.duration)) {
+            updatePlaybackProgress(audio.currentTime || 0, audio.duration);
+          }
+        }}
         onTimeUpdate={() => {
           if (playbackMode === 'music' && audioRef.current && streamAudioUrl && !isDacActive) {
             const cur = audioRef.current.currentTime || 0;
@@ -393,6 +561,30 @@ export const AudioMediaElement: React.FC = () => {
             }
           }
         }}
+        onPlay={() => {
+          if (
+            !isSwitchingAudioRef.current &&
+            !isDacActive &&
+            playbackMode === 'music' &&
+            audioRef.current?.src &&
+            !usePlayerStore.getState().isPlaying
+          ) {
+            usePlayerStore.setState({ isPlaying: true });
+          }
+        }}
+        onPause={() => {
+          const audio = audioRef.current;
+          if (
+            !isSwitchingAudioRef.current &&
+            !isDacActive &&
+            playbackMode === 'music' &&
+            audio?.src &&
+            !audio.ended &&
+            usePlayerStore.getState().isPlaying
+          ) {
+            usePlayerStore.setState({ isPlaying: false });
+          }
+        }}
         onWaiting={() => {
           if (playbackMode === 'music' && !isDacActive) setBuffering(true);
         }}
@@ -402,7 +594,7 @@ export const AudioMediaElement: React.FC = () => {
         onCanPlay={() => {
           if (playbackMode === 'music' && !isDacActive) setBuffering(false);
         }}
-        onEnded={handleEnded}
+        onEnded={() => handleEndedRef.current()}
         onError={handleError}
         preload="auto"
         style={{ display: 'none' }}

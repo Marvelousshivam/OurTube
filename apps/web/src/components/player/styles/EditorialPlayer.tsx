@@ -420,28 +420,37 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
                     <span
                       style={{
                         width: '2px',
-                        height: isPlaying ? '9px' : '4px',
+                        height: '10px',
+                        transformOrigin: 'bottom',
+                        transform: isPlaying ? undefined : 'scaleY(0.4)',
                         backgroundColor: activeStreamSpec?.isLossless ? '#facc15' : 'var(--md-sys-color-primary)',
                         borderRadius: '1px',
-                        animation: isPlaying ? 'm3EqBar1 600ms ease-in-out infinite alternate' : 'none'
+                        animation: isPlaying ? 'm3EqBar1 600ms ease-in-out infinite alternate' : 'none',
+                        transition: 'transform 220ms ease'
                       }}
                     />
                     <span
                       style={{
                         width: '2px',
-                        height: isPlaying ? '10px' : '6px',
+                        height: '10px',
+                        transformOrigin: 'bottom',
+                        transform: isPlaying ? undefined : 'scaleY(0.6)',
                         backgroundColor: activeStreamSpec?.isLossless ? '#facc15' : 'var(--md-sys-color-primary)',
                         borderRadius: '1px',
-                        animation: isPlaying ? 'm3EqBar2 480ms ease-in-out infinite alternate' : 'none'
+                        animation: isPlaying ? 'm3EqBar2 480ms ease-in-out infinite alternate' : 'none',
+                        transition: 'transform 220ms ease'
                       }}
                     />
                     <span
                       style={{
                         width: '2px',
-                        height: isPlaying ? '7px' : '3px',
+                        height: '10px',
+                        transformOrigin: 'bottom',
+                        transform: isPlaying ? undefined : 'scaleY(0.3)',
                         backgroundColor: activeStreamSpec?.isLossless ? '#facc15' : 'var(--md-sys-color-primary)',
                         borderRadius: '1px',
-                        animation: isPlaying ? 'm3EqBar3 540ms ease-in-out infinite alternate' : 'none'
+                        animation: isPlaying ? 'm3EqBar3 540ms ease-in-out infinite alternate' : 'none',
+                        transition: 'transform 220ms ease'
                       }}
                     />
                   </span>

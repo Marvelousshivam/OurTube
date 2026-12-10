@@ -1,4 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { getLivePlayheadSnapshot } from '../../hooks/useSmoothPlayhead';
+import { useSettingsStore } from '../../store/settingsStore';
 
 interface ExpressiveScrubberProps {
   currentTime: number;
@@ -9,6 +11,13 @@ interface ExpressiveScrubberProps {
   className?: string;
 }
 
+const formatTime = (secs: number) => {
+  if (isNaN(secs) || secs < 0) return '0:00';
+  const m = Math.floor(secs / 60);
+  const s = Math.floor(secs % 60);
+  return `${m}:${s.toString().padStart(2, '0')}`;
+};
+
 export const ExpressiveScrubber: React.FC<ExpressiveScrubberProps> = ({
   currentTime,
   duration,
@@ -17,11 +26,26 @@ export const ExpressiveScrubber: React.FC<ExpressiveScrubberProps> = ({
   accentColor = 'var(--md-sys-color-primary)',
   className
 }) => {
+  const reduceMotion = useSettingsStore((s) => s.reduceMotion);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const wavePathRef = useRef<SVGPathElement | null>(null);
+  const unplayedLineRef = useRef<SVGLineElement | null>(null);
+  const thumbRectRef = useRef<SVGRectElement | null>(null);
+  const timeTextRef = useRef<HTMLSpanElement | null>(null);
+
   const [isDragging, setIsDragging] = useState(false);
   const [dragFraction, setDragFraction] = useState<number | null>(null);
   const [hoverFraction, setHoverFraction] = useState<number | null>(null);
-  const [waveOffset, setWaveOffset] = useState(0);
+
+  const waveOffsetRef = useRef(0);
+  const amplitudeRef = useRef(isPlaying && !reduceMotion ? 3.8 : 0);
+  const dragRef = useRef<{ active: boolean; frac: number | null }>({ active: false, frac: null });
+  const hoverRef = useRef<number | null>(null);
+  const durationRef = useRef(duration);
+
+  dragRef.current = { active: isDragging, frac: dragFraction };
+  hoverRef.current = hoverFraction;
+  durationRef.current = duration;
 
   const progress =
     duration > 0
@@ -31,21 +55,84 @@ export const ExpressiveScrubber: React.FC<ExpressiveScrubberProps> = ({
       : 0;
   const activeFraction = isDragging && dragFraction !== null ? dragFraction : hoverFraction;
 
-  // Animate sine wave traveling while playing and not dragging
+  // Imperative SVG path + playhead loop: zero React re-renders per frame, continuous phase across pause/resume
   useEffect(() => {
-    if (!isPlaying || isDragging) return;
-    let animId: number;
-    const start = performance.now();
+    let animId = 0;
+    let lastNow = performance.now();
+    const width = 1000;
+    const height = 28;
+    const centerY = height / 2;
+    const wavelength = 34;
 
-    const loop = (now: number) => {
-      const elapsed = (now - start) * 0.0065;
-      setWaveOffset(elapsed);
-      animId = requestAnimationFrame(loop);
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
+      lastNow = now;
+
+      const snap = getLivePlayheadSnapshot(now);
+      const dur = snap.duration || durationRef.current;
+      const dragging = dragRef.current;
+      const liveFrac =
+        dragging.active && dragging.frac !== null
+          ? dragging.frac
+          : dur > 0
+            ? snap.progress
+            : 0;
+      const playheadX = liveFrac * width;
+
+      const targetAmp = snap.moving && !dragging.active && !reduceMotion ? 3.8 : 0;
+      amplitudeRef.current += (targetAmp - amplitudeRef.current) * Math.min(1, dt * 11);
+      if (Math.abs(amplitudeRef.current - targetAmp) < 0.02) {
+        amplitudeRef.current = targetAmp;
+      }
+
+      if (snap.moving && !dragging.active && !reduceMotion) {
+        waveOffsetRef.current = (waveOffsetRef.current + dt * 6.5) % (Math.PI * 200);
+      }
+
+      const amp = amplitudeRef.current;
+      const offset = waveOffsetRef.current;
+
+      let d = `M 0 ${centerY}`;
+      if (amp > 0.05 && playheadX > 0) {
+        const steps = Math.max(2, Math.floor(playheadX / 4));
+        for (let i = 1; i <= steps; i++) {
+          const x = (i / steps) * playheadX;
+          const edgeTaper = Math.min(1, Math.min(x / 24, (playheadX - x) / 18));
+          const y =
+            centerY +
+            Math.sin((x / wavelength) * Math.PI * 2 - offset) * amp * Math.max(0.25, edgeTaper);
+          d += ` L ${x.toFixed(1)} ${y.toFixed(1)}`;
+        }
+      } else {
+        d += ` L ${playheadX.toFixed(1)} ${centerY}`;
+      }
+
+      if (wavePathRef.current) {
+        wavePathRef.current.setAttribute('d', d);
+      }
+      if (unplayedLineRef.current) {
+        unplayedLineRef.current.setAttribute('x1', String(Math.min(width, playheadX + 10)));
+      }
+      if (thumbRectRef.current) {
+        const halfW = dragging.active ? 5 : hoverRef.current !== null ? 4 : 3.5;
+        thumbRectRef.current.setAttribute('x', String(Math.max(0, playheadX - halfW)));
+      }
+      if (timeTextRef.current && !dragging.active) {
+        timeTextRef.current.textContent = formatTime(snap.time);
+      }
+
+      if (snap.moving || amplitudeRef.current > 0.05 || dragging.active) {
+        animId = requestAnimationFrame(tick);
+      } else {
+        animId = 0;
+      }
     };
 
-    animId = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(animId);
-  }, [isPlaying, isDragging]);
+    animId = requestAnimationFrame(tick);
+    return () => {
+      if (animId) cancelAnimationFrame(animId);
+    };
+  }, [isPlaying, isDragging, hoverFraction, reduceMotion, currentTime, duration]);
 
   const calculateFraction = useCallback((clientX: number) => {
     if (!containerRef.current) return 0;
@@ -80,42 +167,15 @@ export const ExpressiveScrubber: React.FC<ExpressiveScrubberProps> = ({
     (e.target as HTMLElement).releasePointerCapture?.(e.pointerId);
   };
 
-  const formatTime = (secs: number) => {
-    if (isNaN(secs) || secs < 0) return '0:00';
-    const m = Math.floor(secs / 60);
-    const s = Math.floor(secs % 60);
-    return `${m}:${s.toString().padStart(2, '0')}`;
-  };
-
   const displayCurrentTime =
     isDragging && dragFraction !== null ? dragFraction * duration : currentTime;
   const previewTime = activeFraction !== null && duration > 0 ? activeFraction * duration : null;
 
-  // SVG dimensions
   const width = 1000;
   const height = 28;
   const centerY = height / 2;
   const playheadX = progress * width;
-
-  // Build SVG path for M3 Expressive wavy line
-  const amplitude = isPlaying && !isDragging ? 3.8 : 0;
-  const wavelength = 34;
-
-  let wavePath = `M 0 ${centerY}`;
-  if (amplitude > 0 && playheadX > 0) {
-    const steps = Math.max(2, Math.floor(playheadX / 4));
-    for (let i = 1; i <= steps; i++) {
-      const x = (i / steps) * playheadX;
-      // Taper amplitude near 0 and near playhead for organic join
-      const edgeTaper = Math.min(1, Math.min(x / 24, (playheadX - x) / 18));
-      const y =
-        centerY +
-        Math.sin((x / wavelength) * Math.PI * 2 - waveOffset) * amplitude * Math.max(0.25, edgeTaper);
-      wavePath += ` L ${x.toFixed(1)} ${y.toFixed(1)}`;
-    }
-  } else {
-    wavePath += ` L ${playheadX} ${centerY}`;
-  }
+  const initialWavePath = `M 0 ${centerY} L ${playheadX.toFixed(1)} ${centerY}`;
 
   return (
     <div className={className} style={{ width: '100%', userSelect: 'none', position: 'relative' }}>
@@ -173,6 +233,7 @@ export const ExpressiveScrubber: React.FC<ExpressiveScrubberProps> = ({
         >
           {/* Unplayed flat track */}
           <line
+            ref={unplayedLineRef}
             x1={Math.min(width, playheadX + 10)}
             y1={centerY}
             x2={width}
@@ -198,7 +259,8 @@ export const ExpressiveScrubber: React.FC<ExpressiveScrubberProps> = ({
 
           {/* Played wavy/settled line */}
           <path
-            d={wavePath}
+            ref={wavePathRef}
+            d={initialWavePath}
             fill="none"
             stroke={accentColor}
             strokeWidth="4.5"
@@ -208,6 +270,7 @@ export const ExpressiveScrubber: React.FC<ExpressiveScrubberProps> = ({
 
           {/* M3 Expressive Vertical Pill Thumb */}
           <rect
+            ref={thumbRectRef}
             x={Math.max(0, playheadX - (isDragging ? 5 : hoverFraction !== null ? 4 : 3.5))}
             y={isDragging ? centerY - 12 : hoverFraction !== null ? centerY - 10 : centerY - 8}
             width={isDragging ? 10 : hoverFraction !== null ? 8 : 7}
@@ -238,7 +301,7 @@ export const ExpressiveScrubber: React.FC<ExpressiveScrubberProps> = ({
           letterSpacing: '0.02em'
         }}
       >
-        <span style={{ color: isDragging ? accentColor : 'inherit' }}>
+        <span ref={timeTextRef} style={{ color: isDragging ? accentColor : 'inherit' }}>
           {formatTime(displayCurrentTime)}
         </span>
         <span>{formatTime(duration)}</span>

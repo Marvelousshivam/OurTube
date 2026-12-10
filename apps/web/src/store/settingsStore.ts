@@ -158,6 +158,11 @@ function getOrCreateTracker(): string {
   return token;
 }
 
+const initialReduceMotion = getStored<boolean>('koda_reduce_motion', false);
+if (typeof document !== 'undefined') {
+  document.documentElement.setAttribute('data-reduce-motion', String(initialReduceMotion));
+}
+
 export const useSettingsStore = create<SettingsState>((set, get) => ({
   // Appearance Defaults
   themeMode: getStored<ThemeMode>('koda_theme_mode', 'dark'),
@@ -166,7 +171,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   playerStyle: (localStorage.getItem('koda_player_style') as PlayerStyle) || 'EDITORIAL',
   ambientBackground: localStorage.getItem('koda_ambient_bg') !== 'false',
   ambientIntensity: getStored<number>('koda_ambient_intensity', 0.8),
-  reduceMotion: getStored<boolean>('koda_reduce_motion', false),
+  reduceMotion: initialReduceMotion,
   bottomEqualizer: localStorage.getItem('koda_bottom_equalizer') !== 'false',
 
   // Playback Defaults

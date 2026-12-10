@@ -98,6 +98,7 @@ export const DSTrackRow: React.FC<DSTrackRowProps> = ({
                 style={{
                   width: '2.5px',
                   height: '100%',
+                  transformOrigin: 'bottom',
                   backgroundColor: COLOR_TOKENS.primary,
                   borderRadius: '9999px',
                   animation: 'm3EqualizerBar1 0.75s ease-in-out infinite'
@@ -107,6 +108,7 @@ export const DSTrackRow: React.FC<DSTrackRowProps> = ({
                 style={{
                   width: '2.5px',
                   height: '100%',
+                  transformOrigin: 'bottom',
                   backgroundColor: COLOR_TOKENS.primary,
                   borderRadius: '9999px',
                   animation: 'm3EqualizerBar2 0.55s ease-in-out infinite 0.1s'
@@ -116,6 +118,7 @@ export const DSTrackRow: React.FC<DSTrackRowProps> = ({
                 style={{
                   width: '2.5px',
                   height: '100%',
+                  transformOrigin: 'bottom',
                   backgroundColor: COLOR_TOKENS.primary,
                   borderRadius: '9999px',
                   animation: 'm3EqualizerBar3 0.85s ease-in-out infinite 0.2s'
@@ -125,6 +128,7 @@ export const DSTrackRow: React.FC<DSTrackRowProps> = ({
                 style={{
                   width: '2.5px',
                   height: '100%',
+                  transformOrigin: 'bottom',
                   backgroundColor: COLOR_TOKENS.primary,
                   borderRadius: '9999px',
                   animation: 'm3EqualizerBar4 0.65s ease-in-out infinite 0.05s'

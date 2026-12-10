@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useId } from 'react';
 import { sizedArtwork } from '../../api/artworkService';
 import { useSettingsStore } from '../../store/settingsStore';
+import { getLivePlayheadSnapshot } from '../../hooks/useSmoothPlayhead';
 
 interface M3ExpressiveMorphHeroProps {
   artworkUrl: string | null | undefined;
@@ -96,10 +97,15 @@ export const M3ExpressiveMorphHero: React.FC<M3ExpressiveMorphHeroProps> = ({
   const reduceMotion = useSettingsStore((s) => s.reduceMotion);
   const animateMorph = isPlaying && !reduceMotion;
 
-  // Radii states for smooth continuous morphing
+  const clipPathRef = useRef<SVGPathElement | null>(null);
+  const borderPathRef = useRef<SVGPathElement | null>(null);
+  const progressRingRef = useRef<SVGPathElement | null>(null);
+
+  // Radii states for smooth continuous morphing (mutated directly in SVG DOM for 0 React re-renders)
   const currentRadiiRef = useRef<number[]>([...(isPlaying ? SHAPE_SETS[0] : CIRCLE_SET)]);
-  const [morphPathD, setMorphPathD] = useState<string>(() =>
-    buildCubicSvgPath(isPlaying ? SHAPE_SETS[0] : CIRCLE_SET)
+  const initialMorphPathD = React.useMemo(
+    () => buildCubicSvgPath(isPlaying ? SHAPE_SETS[0] : CIRCLE_SET),
+    []
   );
 
   const shapeIndexRef = useRef(0);
@@ -149,13 +155,20 @@ export const M3ExpressiveMorphHero: React.FC<M3ExpressiveMorphHeroProps> = ({
     }
   }, [animateMorph]);
 
-  // High-performance animation frame loop: 2.2s morph + 1.2s showcase hold (halts cleanly when paused or reduceMotion)
+  // High-performance imperative rAF loop: 2.2s morph + 1.2s showcase hold + 60fps progress ring
   useEffect(() => {
-    let animId: number;
+    let animId = 0;
     const morphDuration = 2200; // 2.2s morph
     const holdDuration = 1200;  // 1.2s showcase hold
 
     const tick = (now: number) => {
+      const snap = getLivePlayheadSnapshot(now);
+      if (progressRingRef.current) {
+        progressRingRef.current.style.strokeDashoffset = String(
+          totalLength * (1 - Math.max(0, Math.min(1, snap.progress)))
+        );
+      }
+
       if (isHoldingRef.current) {
         if (now - holdStartRef.current >= holdDuration) {
           if (animateMorph) {
@@ -168,7 +181,7 @@ export const M3ExpressiveMorphHero: React.FC<M3ExpressiveMorphHeroProps> = ({
             return;
           }
         }
-        if (animateMorph) {
+        if (animateMorph || snap.moving) {
           animId = requestAnimationFrame(tick);
         }
         return;
@@ -186,15 +199,20 @@ export const M3ExpressiveMorphHero: React.FC<M3ExpressiveMorphHeroProps> = ({
         current[i] = from[i] + (to[i] - from[i]) * eased;
       }
 
-      setMorphPathD(buildCubicSvgPath(current));
+      const d = buildCubicSvgPath(current);
+      clipPathRef.current?.setAttribute('d', d);
+      borderPathRef.current?.setAttribute('d', d);
 
       if (rawProgress >= 1) {
         if (animateMorph) {
           isHoldingRef.current = true;
           holdStartRef.current = now;
           animId = requestAnimationFrame(tick);
+          return;
         }
-        // When paused or reduceMotion, stop rAF loop once settled back to circle!
+        if (snap.moving) {
+          animId = requestAnimationFrame(tick);
+        }
         return;
       }
 
@@ -202,8 +220,10 @@ export const M3ExpressiveMorphHero: React.FC<M3ExpressiveMorphHeroProps> = ({
     };
 
     animId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(animId);
-  }, [animateMorph]);
+    return () => {
+      if (animId) cancelAnimationFrame(animId);
+    };
+  }, [animateMorph, isPlaying, progress, totalLength]);
 
   return (
     <div
@@ -237,19 +257,15 @@ export const M3ExpressiveMorphHero: React.FC<M3ExpressiveMorphHeroProps> = ({
           width: '100%',
           height: '100%',
           overflow: 'visible',
-          display: 'block'
+          display: 'block',
+          filter: 'drop-shadow(0 14px 28px rgba(0, 0, 0, 0.45))'
         }}
       >
         <defs>
           {/* Dynamic Morphing ClipPath */}
           <clipPath id={clipId}>
-            <path d={morphPathD} />
+            <path ref={clipPathRef} d={initialMorphPathD} />
           </clipPath>
-
-          {/* Elevation Drop Shadow */}
-          <filter id={`${clipId}-drop`} x="-25%" y="-25%" width="150%" height="150%">
-            <feDropShadow dx="0" dy="14" stdDeviation="16" floodColor="#000000" floodOpacity="0.45" />
-          </filter>
         </defs>
 
         {/* 1. Inactive Orbital Guide Track */}
@@ -265,6 +281,7 @@ export const M3ExpressiveMorphHero: React.FC<M3ExpressiveMorphHeroProps> = ({
 
         {/* 2. Active Serpentine Wavy Progress Stroke */}
         <path
+          ref={progressRingRef}
           d={wavyPathD}
           fill="none"
           stroke="var(--md-sys-color-primary, #4dabf7)"
@@ -273,7 +290,6 @@ export const M3ExpressiveMorphHero: React.FC<M3ExpressiveMorphHeroProps> = ({
           strokeDasharray={totalLength}
           strokeDashoffset={totalLength * (1 - Math.max(0, Math.min(1, progress)))}
           style={{
-            transition: isPlaying ? 'stroke-dashoffset 200ms linear' : 'stroke-dashoffset 400ms ease',
             filter: 'drop-shadow(0 0 5px var(--md-sys-color-primary))'
           }}
         />
@@ -283,23 +299,21 @@ export const M3ExpressiveMorphHero: React.FC<M3ExpressiveMorphHeroProps> = ({
           onClick={onPlayPause}
           style={{
             cursor: 'pointer',
-            transformOrigin: '150px 150px',
-            filter: `url(#${clipId}-drop)`
+            transformOrigin: '150px 150px'
           }}
         >
-          {/* Kinetic Breath & Tilt Spring Layer */}
+          {/* Kinetic Breath & Tilt Spring Layer (halted cleanly when paused!) */}
           <g
             style={{
               transformOrigin: '150px 150px',
-              animation: reduceMotion
-                ? 'none'
-                : isPlaying
-                ? 'm3HeroBreathLive 3.6s ease-in-out infinite'
-                : 'm3RestingPulseLive 4s ease-in-out infinite',
-              transition: 'transform 600ms cubic-bezier(0.2, 0, 0, 1)'
+              animation:
+                !reduceMotion && isPlaying
+                  ? 'm3HeroBreathLive 3.6s ease-in-out infinite'
+                  : 'none',
+              transition: 'transform 500ms cubic-bezier(0.2, 0, 0, 1)'
             }}
           >
-            {/* Directly Clipped Image in SVG - 100% Repaint Safe & Never Cropped */}
+            {/* Directly Clipped Image in SVG */}
             <g clipPath={`url(#${clipId})`}>
               <image
                 href={sizedArtwork(artworkUrl || undefined, 800)}
@@ -313,7 +327,8 @@ export const M3ExpressiveMorphHero: React.FC<M3ExpressiveMorphHeroProps> = ({
 
             {/* Subtle Expressive Scallop Border */}
             <path
-              d={morphPathD}
+              ref={borderPathRef}
+              d={initialMorphPathD}
               fill="none"
               stroke="var(--md-sys-color-surface-container-highest, rgba(255,255,255,0.3))"
               strokeWidth="1.5"

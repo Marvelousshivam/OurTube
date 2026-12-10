@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { TrackMetadata, RepeatMode } from '../../../types';
 import { sizedArtwork, handleArtworkError } from '../../../api/artworkService';
 import { TopographicalWaveform } from '../TopographicalWaveform';
 import { usePlayerStore } from '../../../store/playerStore';
+import { getLivePlayheadSnapshot } from '../../../hooks/useSmoothPlayhead';
 
 interface BentoPlayerProps {
   track: TrackMetadata;
@@ -53,6 +54,8 @@ export const BentoPlayer: React.FC<BentoPlayerProps> = ({
   const activeStreamSpec = usePlayerStore((s) => s.activeStreamSpec);
   const badgeLabel = activeStreamSpec?.shortBadgeText || activeStreamSpec?.badgeText || '256k AAC';
   const progressPercent = duration > 0 ? Math.max(0, Math.min(100, (currentTime / duration) * 100)) : 0;
+  const pillFillRef = useRef<HTMLDivElement | null>(null);
+  const elapsedTextRef = useRef<HTMLSpanElement | null>(null);
 
   const formatTime = (secs: number) => {
     if (isNaN(secs) || secs < 0) return '0:00';
@@ -60,6 +63,28 @@ export const BentoPlayer: React.FC<BentoPlayerProps> = ({
     const s = Math.floor(secs % 60);
     return `${m}:${s.toString().padStart(2, '0')}`;
   };
+
+  useEffect(() => {
+    let rafId = 0;
+    const tick = (now: number) => {
+      const snap = getLivePlayheadSnapshot(now);
+      if (pillFillRef.current) {
+        pillFillRef.current.style.width = `${Math.max(12, snap.progress * 100)}%`;
+      }
+      if (elapsedTextRef.current) {
+        elapsedTextRef.current.textContent = formatTime(snap.time);
+      }
+      if (snap.moving) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        rafId = 0;
+      }
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [isPlaying, currentTime, duration]);
 
   const handleArtworkMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -197,6 +222,7 @@ export const BentoPlayer: React.FC<BentoPlayerProps> = ({
         }}
       >
         <div
+          ref={pillFillRef}
           style={{
             position: 'absolute',
             left: 0,
@@ -209,12 +235,13 @@ export const BentoPlayer: React.FC<BentoPlayerProps> = ({
             boxShadow: isPlaying
               ? 'inset -1px 0 12px color-mix(in srgb, var(--md-sys-color-primary) 28%, transparent)'
               : 'none',
-            transition: 'width 180ms linear, box-shadow 300ms ease'
+            transition: 'box-shadow 300ms ease'
           }}
         />
       </div>
 
       <span
+        ref={elapsedTextRef}
         style={{
           position: 'relative',
           zIndex: 2,
