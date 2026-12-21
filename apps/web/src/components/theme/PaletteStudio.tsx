@@ -4,6 +4,7 @@
  * themes as JSON files. Still exported as PaletteStudio for its callers.
  */
 import React, { useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { APP_PALETTES, PALETTE_CATEGORIES, AppPalette, PaletteStyle } from '../../theme/ColorPalettes';
 import { useSettingsStore, ThemeMode } from '../../store/settingsStore';
 import {
@@ -248,7 +249,10 @@ export const PaletteStudio: React.FC<PaletteStudioProps> = ({ onClose }) => {
 
   const materialOk = windowMaterialAvailable();
 
-  return (
+  // Rendered into <body>: opened from a page with an animated (transformed)
+  // ancestor, a fixed overlay would otherwise be placed inside that page and
+  // fall behind the floating player and dock.
+  return createPortal(
     <div
       onClick={onClose}
       style={{
@@ -256,7 +260,7 @@ export const PaletteStudio: React.FC<PaletteStudioProps> = ({ onClose }) => {
         inset: 0,
         backgroundColor: 'rgba(0, 0, 0, 0.6)',
         backdropFilter: 'blur(16px)',
-        zIndex: 300,
+        zIndex: 10000,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -597,7 +601,8 @@ export const PaletteStudio: React.FC<PaletteStudioProps> = ({ onClose }) => {
           </Section>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-const ALLOWED_LYRIC_HOSTS: [&str; 15] = [
+const ALLOWED_LYRIC_HOSTS: [&str; 16] = [
     "mobileservice.kugou.com",
     "lyrics.kugou.com",
     "apic.musixmatch.com",
@@ -26,6 +26,8 @@ const ALLOWED_LYRIC_HOSTS: [&str; 15] = [
     "lyricsplus.binimum.org",
     "lyrics-api.binimum.org",
     "lrclib.net",
+    // Lyric translation and romanization (src/lyrics/translate.ts).
+    "translate.googleapis.com",
 ];
 
 const CALLER_ALLOWED_HEADERS: [&str; 3] = ["authorization", "accept", "accept-language"];

@@ -273,7 +273,12 @@ export const ExpandedPlayer: React.FC = () => {
       case 'EXPRESSIVE':
         return <ExpressivePlayer {...common} />;
       case 'STAGE':
-        return <StagePlayer {...common} />;
+        return (
+          <StagePlayer
+            {...common}
+            aside={isWideScreen && showCompanion && desktopSideTab !== 'lyrics' ? companionPanel : null}
+          />
+        );
       case 'COMPACT':
         return <CompactPlayer {...common} />;
       case 'EDITORIAL':
@@ -466,6 +471,194 @@ export const ExpandedPlayer: React.FC = () => {
         );
     }
   };
+
+  // Stage is full bleed and is the lyrics view itself.
+  const isStage = playerStyle === 'STAGE' && playbackMode !== 'video';
+
+  // The side panel (queue, lyrics, specs). Stage shows it as a column of its own.
+  const companionPanel = (
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+        minHeight: 0,
+        overflow: 'hidden',
+        animation: 'fadeInSlide 320ms cubic-bezier(0.2, 0.9, 0.3, 1)',
+        position: 'relative',
+        zIndex: 1
+      }}
+    >
+      {/* Connected Segmented Tab Selector Bar */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingBottom: '16px',
+          borderBottom: '1px solid var(--md-sys-color-outline-variant)',
+          flexShrink: 0
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <button
+            onClick={() => {
+              setDesktopSideTab('queue');
+              setQueueOpen(true);
+              setLyricsOpen(false);
+            }}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '8px 18px',
+              borderRadius: desktopSideTab === 'queue' ? '14px' : '9999px',
+              backgroundColor:
+                desktopSideTab === 'queue'
+                  ? 'var(--md-sys-color-primary)'
+                  : 'var(--md-sys-color-surface-container)',
+              color:
+                desktopSideTab === 'queue'
+                  ? 'var(--md-sys-color-on-primary)'
+                  : 'var(--md-sys-color-on-surface)',
+              border: '1px solid var(--md-sys-color-outline-variant)',
+              fontSize: '12px',
+              fontWeight: 800,
+              cursor: 'pointer',
+              transition: 'all 220ms var(--m3-spring-spatial-fast)'
+            }}
+          >
+            <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
+              queue_music
+            </span>
+            Up next ({queue.length})
+          </button>
+
+          {/* Stage already shows the lyrics full screen. */}
+          {!isStage && (
+          <button
+            onClick={() => {
+              setDesktopSideTab('lyrics');
+              setLyricsOpen(true);
+              setQueueOpen(false);
+            }}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '8px 18px',
+              borderRadius: desktopSideTab === 'lyrics' ? '14px' : '9999px',
+              backgroundColor:
+                desktopSideTab === 'lyrics'
+                  ? 'var(--md-sys-color-primary)'
+                  : 'var(--md-sys-color-surface-container)',
+              color:
+                desktopSideTab === 'lyrics'
+                  ? 'var(--md-sys-color-on-primary)'
+                  : 'var(--md-sys-color-on-surface)',
+              border: '1px solid var(--md-sys-color-outline-variant)',
+              fontSize: '12px',
+              fontWeight: 800,
+              cursor: 'pointer',
+              transition: 'all 220ms var(--m3-spring-spatial-fast)'
+            }}
+          >
+            <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
+              lyrics
+            </span>
+            Lyrics
+          </button>
+          )}
+
+          <button
+            onClick={() => {
+              setDesktopSideTab('stats');
+              setLyricsOpen(false);
+              setQueueOpen(false);
+            }}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '8px 18px',
+              borderRadius: desktopSideTab === 'stats' ? '14px' : '9999px',
+              backgroundColor:
+                desktopSideTab === 'stats'
+                  ? 'var(--md-sys-color-primary)'
+                  : 'var(--md-sys-color-surface-container)',
+              color:
+                desktopSideTab === 'stats'
+                  ? 'var(--md-sys-color-on-primary)'
+                  : 'var(--md-sys-color-on-surface)',
+              border: '1px solid var(--md-sys-color-outline-variant)',
+              fontSize: '12px',
+              fontWeight: 800,
+              cursor: 'pointer',
+              transition: 'all 220ms var(--m3-spring-spatial-fast)'
+            }}
+          >
+            <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
+              query_stats
+            </span>
+            Specs
+          </button>
+        </div>
+
+        {/* Companion Close Button */}
+        <button
+          onClick={() => {
+            setShowCompanion(false);
+            setLyricsOpen(false);
+            setQueueOpen(false);
+          }}
+          style={{
+            background: 'var(--md-sys-color-surface-container)',
+            border: '1px solid var(--md-sys-color-outline-variant)',
+            borderRadius: '50%',
+            width: '36px',
+            height: '36px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+            color: 'var(--md-sys-color-on-surface)',
+            transition: 'all 150ms ease'
+          }}
+          title="Hide companion panel"
+          onMouseEnter={(e) => {
+            (e.currentTarget as HTMLElement).style.backgroundColor =
+              'var(--md-sys-color-surface-container-high)';
+          }}
+          onMouseLeave={(e) => {
+            (e.currentTarget as HTMLElement).style.backgroundColor =
+              'var(--md-sys-color-surface-container)';
+          }}
+        >
+          <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+            close
+          </span>
+        </button>
+      </div>
+
+      {/* Stage Body Viewport */}
+      <div
+        style={{
+          flex: 1,
+          minHeight: 0,
+          overflow: 'hidden',
+          position: 'relative'
+        }}
+      >
+        {desktopSideTab === 'lyrics' && <LyricsSheet isEmbedded />}
+        {desktopSideTab === 'queue' && <QueueSheet isEmbedded />}
+        {desktopSideTab === 'stats' && (
+          <div style={{ overflowY: 'auto', height: '100%', padding: '20px 8px 120px 8px' }}>
+            <NerdStatsCard track={currentTrack} />
+          </div>
+        )}
+      </div>
+    </div>
+  );
 
   return (
     <div
@@ -841,7 +1034,9 @@ export const ExpandedPlayer: React.FC = () => {
       </header>
 
       {/* Main Viewport */}
-      {isWideScreen ? (
+      {isStage && (isWideScreen || !isQueueOpen) ? (
+        renderActivePlayerStyle(false)
+      ) : isWideScreen ? (
         /* ================= WIDESCREEN ADAPTIVE DESKTOP LAYOUT ================= */
         <div
           style={{
@@ -867,7 +1062,9 @@ export const ExpandedPlayer: React.FC = () => {
             style={{
               display: 'flex',
               flexDirection: 'column',
-              justifyContent: 'center',
+              // 'safe' keeps a player taller than the window scrollable from
+              // its top instead of cut off above it.
+              justifyContent: 'safe center',
               alignItems: 'center',
               height: '100%',
               minHeight: 0,
@@ -890,196 +1087,7 @@ export const ExpandedPlayer: React.FC = () => {
           </div>
 
           {/* Secondary Stage: Companion Panel (Lyrics / Queue / Stats) */}
-          {showCompanion && (
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                height: '100%',
-                minHeight: 0,
-                overflow: 'hidden',
-                animation: 'fadeInSlide 320ms cubic-bezier(0.2, 0.9, 0.3, 1)',
-                // Above the full-bleed Stage style, on a frosted panel there.
-                position: 'relative',
-                zIndex: 1,
-                ...(playerStyle === 'STAGE' && playbackMode !== 'video'
-                  ? {
-                      padding: '16px',
-                      borderRadius: '28px',
-                      background: 'color-mix(in srgb, var(--md-sys-color-surface-container-high) 82%, transparent)',
-                      backdropFilter: 'blur(24px) saturate(150%)',
-                      marginBottom: '96px'
-                    }
-                  : {})
-              }}
-            >
-              {/* Connected Segmented Tab Selector Bar */}
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  paddingBottom: '16px',
-                  borderBottom: '1px solid var(--md-sys-color-outline-variant)',
-                  flexShrink: 0
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <button
-                    onClick={() => {
-                      setDesktopSideTab('queue');
-                      setQueueOpen(true);
-                      setLyricsOpen(false);
-                    }}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      padding: '8px 18px',
-                      borderRadius: desktopSideTab === 'queue' ? '14px' : '9999px',
-                      backgroundColor:
-                        desktopSideTab === 'queue'
-                          ? 'var(--md-sys-color-primary)'
-                          : 'var(--md-sys-color-surface-container)',
-                      color:
-                        desktopSideTab === 'queue'
-                          ? 'var(--md-sys-color-on-primary)'
-                          : 'var(--md-sys-color-on-surface)',
-                      border: '1px solid var(--md-sys-color-outline-variant)',
-                      fontSize: '12px',
-                      fontWeight: 800,
-                      cursor: 'pointer',
-                      transition: 'all 220ms var(--m3-spring-spatial-fast)'
-                    }}
-                  >
-                    <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
-                      queue_music
-                    </span>
-                    Up next ({queue.length})
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      setDesktopSideTab('lyrics');
-                      setLyricsOpen(true);
-                      setQueueOpen(false);
-                    }}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      padding: '8px 18px',
-                      borderRadius: desktopSideTab === 'lyrics' ? '14px' : '9999px',
-                      backgroundColor:
-                        desktopSideTab === 'lyrics'
-                          ? 'var(--md-sys-color-primary)'
-                          : 'var(--md-sys-color-surface-container)',
-                      color:
-                        desktopSideTab === 'lyrics'
-                          ? 'var(--md-sys-color-on-primary)'
-                          : 'var(--md-sys-color-on-surface)',
-                      border: '1px solid var(--md-sys-color-outline-variant)',
-                      fontSize: '12px',
-                      fontWeight: 800,
-                      cursor: 'pointer',
-                      transition: 'all 220ms var(--m3-spring-spatial-fast)'
-                    }}
-                  >
-                    <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
-                      lyrics
-                    </span>
-                    Lyrics
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      setDesktopSideTab('stats');
-                      setLyricsOpen(false);
-                      setQueueOpen(false);
-                    }}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      padding: '8px 18px',
-                      borderRadius: desktopSideTab === 'stats' ? '14px' : '9999px',
-                      backgroundColor:
-                        desktopSideTab === 'stats'
-                          ? 'var(--md-sys-color-primary)'
-                          : 'var(--md-sys-color-surface-container)',
-                      color:
-                        desktopSideTab === 'stats'
-                          ? 'var(--md-sys-color-on-primary)'
-                          : 'var(--md-sys-color-on-surface)',
-                      border: '1px solid var(--md-sys-color-outline-variant)',
-                      fontSize: '12px',
-                      fontWeight: 800,
-                      cursor: 'pointer',
-                      transition: 'all 220ms var(--m3-spring-spatial-fast)'
-                    }}
-                  >
-                    <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
-                      query_stats
-                    </span>
-                    Specs
-                  </button>
-                </div>
-
-                {/* Companion Close Button */}
-                <button
-                  onClick={() => {
-                    setShowCompanion(false);
-                    setLyricsOpen(false);
-                    setQueueOpen(false);
-                  }}
-                  style={{
-                    background: 'var(--md-sys-color-surface-container)',
-                    border: '1px solid var(--md-sys-color-outline-variant)',
-                    borderRadius: '50%',
-                    width: '36px',
-                    height: '36px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    color: 'var(--md-sys-color-on-surface)',
-                    transition: 'all 150ms ease'
-                  }}
-                  title="Hide companion panel"
-                  onMouseEnter={(e) => {
-                    (e.currentTarget as HTMLElement).style.backgroundColor =
-                      'var(--md-sys-color-surface-container-high)';
-                  }}
-                  onMouseLeave={(e) => {
-                    (e.currentTarget as HTMLElement).style.backgroundColor =
-                      'var(--md-sys-color-surface-container)';
-                  }}
-                >
-                  <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
-                    close
-                  </span>
-                </button>
-              </div>
-
-              {/* Stage Body Viewport */}
-              <div
-                style={{
-                  flex: 1,
-                  minHeight: 0,
-                  overflow: 'hidden',
-                  position: 'relative'
-                }}
-              >
-                {desktopSideTab === 'lyrics' && <LyricsSheet isEmbedded />}
-                {desktopSideTab === 'queue' && <QueueSheet isEmbedded />}
-                {desktopSideTab === 'stats' && (
-                  <div style={{ overflowY: 'auto', height: '100%', padding: '20px 8px 120px 8px' }}>
-                    <NerdStatsCard track={currentTrack} />
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
+          {showCompanion && companionPanel}
         </div>
       ) : (
         /* ================= COMPACT / MOBILE SINGLE-COLUMN VIEW ================= */

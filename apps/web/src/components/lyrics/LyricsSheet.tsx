@@ -1,1143 +1,491 @@
+/**
+ * The lyrics panel (desktop side panel and the mobile sheet).
+ *
+ * A slim toolbar sits above the lyrics instead of over them: pronunciation
+ * and translation (shown under each line), text size, the lyrics source
+ * (with a one-tap "wrong lyrics" switch), timing, sharing a lyric card, and
+ * a menu for download and source settings. The source and timing picked for
+ * a song are remembered for that song (lyrics/memory.ts).
+ */
 import React, { useEffect, useRef, useState } from 'react';
 import { usePlayerStore } from '../../store/playerStore';
-import { getLivePlayheadSnapshot } from '../../hooks/useSmoothPlayhead';
-import { LyricClock } from '../../lyrics/clock';
 import { writeLrc, writeTtml } from '../../lyrics/ttml';
 import { line } from '../../lyrics/model';
 import { enabledSources, useLyricsSettings } from '../../lyrics/settings';
 import { sourceById, type LyricsSourceId } from '../../lyrics/sources';
+import { useLyricExtras, useLyricsExtras } from '../../lyrics/extras';
+import { TRANSLATION_LANGUAGES } from '../../lyrics/translate';
 import { LyricsSettingsModal } from './LyricsSettingsModal';
-import '@uimaxbai/am-lyrics/am-lyrics.js';
+import { LyricsView } from './LyricsView';
+import { LyricCardModal } from './LyricCardModal';
+import { ensureStyles } from '../player/base/ensureStyles';
 
-interface AmLyricsElement extends HTMLElement {
-  currentTime: number;
-  ttml: string;
-  isLoading: boolean;
-  autoScroll: boolean;
-  interpolate: boolean;
-  allowSkip: boolean;
+const MAX_CARD_LINES = 4;
+
+const CSS = `
+.otls { display: flex; flex-direction: column; height: 100%; width: 100%; min-height: 0; position: relative; color: var(--md-sys-color-on-surface); }
+.otls-bar { display: flex; align-items: center; gap: 2px; padding: 8px 2px; flex-shrink: 0; min-width: 0; }
+.otls-bar > * { flex-shrink: 0; }
+.otls-bar > [data-shrink] { flex-shrink: 1; min-width: 0; }
+.otls-sep { width: 1px; height: 22px; background: var(--md-sys-color-outline-variant); margin: 0 4px; }
+.otls-btn {
+  height: 36px; min-width: 36px; padding: 0 9px; border-radius: 18px; border: 0; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  background: transparent; color: var(--md-sys-color-on-surface-variant); font: inherit; font-size: 12.5px; font-weight: 700;
+  transition: background-color 150ms ease, border-radius 260ms var(--m3-spring-spatial-fast), transform 260ms var(--m3-spring-spatial-fast);
 }
-
-/**
- * Shadow DOM Material Design 3 stylesheet adopted into <am-lyrics>:
- * 1. Fixes @uimaxbai/am-lyrics far-line opacity bug (lines 5+ around .active were jumping back to 0.8).
- * 2. Hides the broken internal <select> ("Auto") header and footer while keeping internal romanize/translate buttons clickable programmatically.
- * 3. Styles active/inactive lines, romanized lines, translated lines, and background vocals with M3 Expressive tokens.
- */
-const AM_LYRICS_M3_SHADOW_CSS = `
-  .lyrics-header {
-    position: absolute !important;
-    width: 1px !important;
-    height: 1px !important;
-    overflow: hidden !important;
-    opacity: 0 !important;
-    pointer-events: none !important;
-    clip: rect(0 0 0 0) !important;
-  }
-  .lyrics-footer {
-    visibility: hidden !important;
-    pointer-events: none !important;
-    height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-  .lyrics-line:not(.active):not(.active + .lyrics-line):not(.active + .lyrics-line + .lyrics-line):not(.active + .lyrics-line + .lyrics-line + .lyrics-line):not(:has(+ .active)):not(:has(+ .lyrics-line + .active)):not(:has(+ .lyrics-line + .lyrics-line + .active)):not(:has(+ .lyrics-line + .lyrics-line + .lyrics-line + .active)) {
-    opacity: 0.36 !important;
-  }
-  .lyrics-line {
-    border-radius: 16px !important;
-    transition: opacity 280ms cubic-bezier(0.2, 0.9, 0.3, 1), transform 320ms cubic-bezier(0.2, 0.9, 0.3, 1), filter 280ms ease !important;
-  }
-  .lyrics-line:hover {
-    background-color: color-mix(in srgb, var(--md-sys-color-on-surface, #ffffff) 7%, transparent) !important;
-  }
+.otls-btn:hover { background: color-mix(in srgb, var(--md-sys-color-on-surface) 9%, transparent); color: var(--md-sys-color-on-surface); }
+.otls-btn:active { transform: scale(0.92); }
+.otls-btn:disabled { opacity: 0.35; cursor: default; }
+.otls-btn[aria-pressed='true'] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); border-radius: 12px; }
+.otls-btn .material-symbols-rounded { font-size: 19px; }
+.otls-source { max-width: 120px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@container (max-width: 560px) { .otls-label { display: none; } }
+.otls { container-type: inline-size; }
+.otls-menu {
+  position: absolute; z-index: 30; top: 50px; right: 4px; width: 280px; max-height: 70%; overflow-y: auto;
+  padding: 8px; border-radius: 20px; background: var(--md-sys-color-surface-container-highest);
+  box-shadow: 0 12px 36px rgba(0,0,0,0.4); animation: otlsIn 260ms var(--m3-spring-spatial-default) both;
+}
+@keyframes otlsIn { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: none; } }
+.otls-menu h4 { margin: 6px 10px 4px; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--md-sys-color-primary); }
+.otls-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 0; border-radius: 12px; background: transparent; color: inherit; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-align: left; }
+.otls-item:hover { background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent); }
+.otls-item[aria-checked='true'] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.otls-item .material-symbols-rounded { font-size: 18px; }
+.otls-item small { margin-left: auto; font-size: 11px; opacity: 0.7; font-weight: 600; }
+.otls-timing { display: flex; align-items: center; gap: 4px; padding: 4px 6px; }
+.otls-timing span { flex: 1; text-align: center; font-variant-numeric: tabular-nums; font-weight: 800; font-size: 13px; }
+.otls-select { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; margin: 0 2px 6px; border-radius: 16px; background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); font-size: 13px; font-weight: 700; flex-shrink: 0; animation: otlsIn 260ms var(--m3-spring-spatial-default) both; }
+.otls-select span { flex: 1; }
+.otls-select button { height: 34px; padding: 0 14px; border-radius: 17px; border: 0; font: inherit; font-weight: 800; cursor: pointer; background: transparent; color: inherit; }
+.otls-select button[data-primary='true'] { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+.otls-select button:disabled { opacity: 0.5; cursor: default; }
+.otls-note { margin: 0 6px 6px; font-size: 12px; color: var(--md-sys-color-on-surface-variant); flex-shrink: 0; }
+.otls-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 24px; color: var(--md-sys-color-on-surface-variant); }
+.otls-empty .material-symbols-rounded { font-size: 40px; color: var(--md-sys-color-outline); }
+.otls-spin { animation: otlsSpin 1s linear infinite; }
+@keyframes otlsSpin { to { transform: rotate(360deg); } }
 `;
-
-let amLyricsShadowSheet: CSSStyleSheet | null = null;
-function getAmLyricsShadowSheet(): CSSStyleSheet | null {
-  if (typeof CSSStyleSheet === 'undefined') return null;
-  if (!amLyricsShadowSheet) {
-    try {
-      amLyricsShadowSheet = new CSSStyleSheet();
-      amLyricsShadowSheet.replaceSync(AM_LYRICS_M3_SHADOW_CSS);
-    } catch {
-      return null;
-    }
-  }
-  return amLyricsShadowSheet;
-}
 
 interface LyricsSheetProps {
   isEmbedded?: boolean;
 }
 
-export const LyricsSheet: React.FC<LyricsSheetProps> = ({ isEmbedded = false }) => {
-  const {
-    currentTrack,
-    isPlaying,
-    playbackMode,
-    seek,
-    setLyricsOpen,
-    lyricsData,
-    isLyricsLoading,
-    lyricsSourceStates,
-    selectedLyricsSource,
-    lyricsTimingOffsetMs,
-    setSelectedLyricsSource,
-    setLyricsTimingOffsetMs,
-    loadLyricsForTrack
-  } = usePlayerStore();
+function offsetText(ms: number): string {
+  if (!ms) return '0.00 s';
+  return `${ms > 0 ? '+' : '−'}${(Math.abs(ms) / 1000).toFixed(2)} s`;
+}
 
-  // Subscribe to settings order/disabled so provider menu stays reactive
+export const LyricsSheet: React.FC<LyricsSheetProps> = ({ isEmbedded = false }) => {
+  ensureStyles('otls-lyrics', CSS);
+  const currentTrack = usePlayerStore((s) => s.currentTrack);
+  const lyricsData = usePlayerStore((s) => s.lyricsData);
+  const isLyricsLoading = usePlayerStore((s) => s.isLyricsLoading);
+  const sourceStates = usePlayerStore((s) => s.lyricsSourceStates);
+  const selectedSource = usePlayerStore((s) => s.selectedLyricsSource);
+  const offsetMs = usePlayerStore((s) => s.lyricsTimingOffsetMs);
+  const { setLyricsOpen, setSelectedLyricsSource, setLyricsTimingOffsetMs, loadLyricsForTrack } = usePlayerStore.getState();
+
+  // Re-render the source list when the user reorders or disables sources.
   useLyricsSettings((s) => s.order);
   useLyricsSettings((s) => s.disabled);
 
-  const containerRef = useRef<HTMLDivElement>(null);
-  const amElementRef = useRef<AmLyricsElement | null>(null);
-  const clockRef = useRef<LyricClock>(new LyricClock(0));
-  const discontinuityRef = useRef(0);
-  const seekRef = useRef(seek);
-  seekRef.current = seek;
+  const extras = useLyricExtras();
+  const translateOn = useLyricsExtras((s) => s.translate);
+  const romanizeOn = useLyricsExtras((s) => s.romanize);
+  const fontScale = useLyricsExtras((s) => s.fontScale);
+  const lang = useLyricsExtras((s) => s.lang);
+  const { set: setExtras, setLang } = useLyricsExtras.getState();
 
-  const offsetRef = useRef(lyricsTimingOffsetMs);
-  offsetRef.current = lyricsTimingOffsetMs;
+  const [menu, setMenu] = useState<null | 'source' | 'more' | 'lang'>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [selecting, setSelecting] = useState(false);
+  const [picked, setPicked] = useState<Set<number>>(new Set());
+  const [card, setCard] = useState<string[] | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
 
-  const [isProviderMenuOpen, setIsProviderMenuOpen] = useState(false);
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [isRomanized, setIsRomanized] = useState(false);
-  const [isTranslated, setIsTranslated] = useState(false);
-  const providerMenuRef = useRef<HTMLDivElement>(null);
-
-  // Close provider dropdown when clicking outside
+  // Make sure lyrics are loading for the song on screen.
   useEffect(() => {
-    if (!isProviderMenuOpen) return;
-    const onPointerDown = (e: PointerEvent) => {
-      if (!providerMenuRef.current?.contains(e.target as Node)) {
-        setIsProviderMenuOpen(false);
-      }
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsProviderMenuOpen(false);
-    };
-    window.addEventListener('pointerdown', onPointerDown);
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [isProviderMenuOpen]);
-
-  // Reset romanize/translate UI toggles and ensure lyrics load when track changes
-  useEffect(() => {
-    setIsRomanized(false);
-    setIsTranslated(false);
-    discontinuityRef.current += 1;
-    clockRef.current.hold(0, performance.now());
-    if (currentTrack && !lyricsData && !isLyricsLoading) {
-      void loadLyricsForTrack(currentTrack);
-    }
+    if (currentTrack && !lyricsData && !isLyricsLoading) void loadLyricsForTrack(currentTrack);
+    setSelecting(false);
+    setPicked(new Set());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentTrack?.id]);
 
-  // Trigger <am-lyrics> internal Romanize / Translate header buttons inside Shadow DOM
-  const toggleAmLyricsHeaderControl = (kind: 'romanize' | 'translate') => {
-    const el = amElementRef.current;
-    const root = el?.shadowRoot;
-    if (!root) return;
+  // Close menus on outside click or Escape.
+  useEffect(() => {
+    if (!menu) return;
+    const onDown = (e: PointerEvent) => {
+      if (!(e.target as HTMLElement).closest('.otls-menu, [data-menu-trigger]')) setMenu(null);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(null);
+    window.addEventListener('pointerdown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [menu]);
 
-    const buttons = Array.from(
-      root.querySelectorAll<HTMLButtonElement>('.lyrics-header button, .header-controls button, button')
-    );
+  if (!currentTrack) return null;
 
-    const targetBtn =
-      kind === 'romanize'
-        ? buttons.find((b) => {
-            const label = `${b.title || ''} ${b.getAttribute('aria-label') || ''} ${b.className || ''}`.toLowerCase();
-            return label.includes('roman') || label.includes('pronun') || label.includes('voice');
-          }) ?? buttons[0]
-        : buttons.find((b) => {
-            const label = `${b.title || ''} ${b.getAttribute('aria-label') || ''} ${b.className || ''}`.toLowerCase();
-            return label.includes('translat');
-          }) ?? buttons[1];
+  const lines = lyricsData?.lines ?? [];
+  const hasLyrics = lines.length > 0;
+  const sources = enabledSources();
+  const activeSource = (lyricsData?.sourceId as LyricsSourceId | undefined) ?? selectedSource ?? undefined;
+  const sourceLabel = selectedSource
+    ? sourceById(selectedSource)?.label ?? selectedSource
+    : lyricsData?.provider
+      ? `Auto · ${lyricsData.provider}`
+      : 'Auto';
 
-    if (targetBtn) {
-      targetBtn.click();
-      if (kind === 'romanize') setIsRomanized((v) => !v);
-      else setIsTranslated((v) => !v);
+  // "Wrong lyrics": the next source that hasn't already come back empty.
+  const wrongLyrics = () => {
+    if (!sources.length) return;
+    const start = activeSource ? sources.indexOf(activeSource) : -1;
+    for (let k = 1; k <= sources.length; k++) {
+      const id = sources[(start + k + sources.length) % sources.length];
+      if (id === activeSource || sourceStates[id] === 'missing') continue;
+      void setSelectedLyricsSource(id);
+      return;
     }
+    setMenu('source');
   };
 
-  // Download active lyrics as .ttml (when word-synced) or .lrc
-  const handleDownloadLyrics = () => {
-    if (!currentTrack || !lyricsData || !lyricsData.lines.length) return;
-    const isWordSynced = Boolean(lyricsData.wordSynced);
-    const ext = isWordSynced ? 'ttml' : 'lrc';
-    const content = isWordSynced
-      ? lyricsData.ttml ||
-        writeTtml(
-          lyricsData.lines.map((l) => line(Math.round(l.time * 1000), l.text))
-        )
-      : writeLrc(
-          lyricsData.lines.map((l) => line(Math.round(l.time * 1000), l.text))
-        );
-
-    const safeName = `${currentTrack.artist} - ${currentTrack.title}`
-      .replace(/[\\/:*?"<>|]+/g, '_')
-      .trim();
+  const download = () => {
+    if (!lyricsData || !hasLyrics) return;
+    const word = Boolean(lyricsData.wordSynced);
+    const content = word
+      ? lyricsData.ttml || writeTtml(lines.map((l) => line(Math.round(l.time * 1000), l.text)))
+      : writeLrc(lines.map((l) => line(Math.round(l.time * 1000), l.text)));
     const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${safeName || 'lyrics'}.${ext}`;
+    a.download = `${`${currentTrack.artist} - ${currentTrack.title}`.replace(/[\\/:*?"<>|]+/g, '_')}.${word ? 'ttml' : 'lrc'}`;
     document.body.appendChild(a);
     a.click();
-    document.body.removeChild(a);
+    a.remove();
     URL.revokeObjectURL(url);
+    setMenu(null);
   };
 
-  // Mount <am-lyrics> with el.ttml set BEFORE attaching to DOM (matching BitChord's LyricsPanel.tsx):
-  // <am-lyrics> starts an internal provider fetch if attached without el.ttml or if song-title/song-artist
-  // attributes are touched, which finishes with an empty query and overwrites our TTML with "No lyrics found."
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-
-    if (!lyricsData || !lyricsData.lines || lyricsData.lines.length === 0) {
-      if (amElementRef.current) {
-        amElementRef.current.remove();
-        amElementRef.current = null;
-      }
-      container.innerHTML = '';
-      return;
-    }
-
-    const ttmlString =
-      lyricsData.ttml ||
-      writeTtml(lyricsData.lines.map((l) => line(Math.round(l.time * 1000), l.text)));
-
-    let el = amElementRef.current;
-    if (!el) {
-      el = document.createElement('am-lyrics') as AmLyricsElement;
-      // CRITICAL: Set el.ttml BEFORE appending to the DOM so <am-lyrics> never fires its own empty fetch
-      el.ttml = ttmlString;
-      el.interpolate = Boolean(lyricsData.wordSynced);
-      el.autoScroll = true;
-      el.allowSkip = true;
-      el.isLoading = false;
-      el.style.display = 'block';
-      el.style.width = '100%';
-      el.style.height = '100%';
-      el.style.setProperty('--am-lyrics-highlight-color', 'var(--md-sys-color-on-surface)');
-      el.style.setProperty('--light-highlight-color', 'var(--md-sys-color-on-surface)');
-      el.style.setProperty('--dark-highlight-color', 'var(--md-sys-color-on-surface)');
-      el.style.setProperty(
-        '--hover-background-color',
-        'color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent)'
-      );
-      el.style.setProperty(
-        'font-family',
-        'var(--md-sys-typescale-display-font, "Plus Jakarta Sans", system-ui, sans-serif)'
-      );
-
-      const handleLineClick = (e: Event) => {
-        const customEvent = e as CustomEvent<{ timestamp?: number }>;
-        if (customEvent.detail && typeof customEvent.detail.timestamp === 'number') {
-          const targetMs = Math.max(0, customEvent.detail.timestamp - offsetRef.current);
-          discontinuityRef.current += 1;
-          clockRef.current.hold(customEvent.detail.timestamp, performance.now());
-          if (amElementRef.current) {
-            amElementRef.current.currentTime = customEvent.detail.timestamp;
-          }
-          seekRef.current(targetMs / 1000);
-        }
-      };
-
-      el.addEventListener('line-click', handleLineClick);
-      container.innerHTML = '';
-      container.appendChild(el);
-      amElementRef.current = el;
-    } else {
-      el.interpolate = Boolean(lyricsData.wordSynced);
-      el.autoScroll = true;
-      el.allowSkip = true;
-      el.isLoading = false;
-      if (el.ttml !== ttmlString) {
-        el.ttml = ttmlString;
-      }
-    }
-
-    const injectShadowStyles = () => {
-      const sheet = getAmLyricsShadowSheet();
-      const root = el?.shadowRoot;
-      if (sheet && root && !root.adoptedStyleSheets.includes(sheet)) {
-        root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
-      }
-    };
-
-    injectShadowStyles();
-    void Promise.resolve((el as any).updateComplete).then(injectShadowStyles);
-  }, [lyricsData]);
-
-  useEffect(() => {
-    return () => {
-      amElementRef.current?.remove();
-      amElementRef.current = null;
-    };
-  }, []);
-
-  // Direct playhead sync loop (supports both HTML5 <audio>/<video> AND Desktop DAC Bit-Perfect engine)
-  useEffect(() => {
-    const getActiveMediaElement = (): HTMLMediaElement | null => {
-      if (playbackMode === 'video') {
-        const videoEl = document.querySelector<HTMLVideoElement>('video');
-        if (videoEl && videoEl.src) return videoEl;
-        return null;
-      }
-      const primaryAudio = document.querySelector<HTMLAudioElement>('audio[data-ourtube-primary-audio="true"]');
-      if (primaryAudio && primaryAudio.src) return primaryAudio;
-      return null;
-    };
-
-    const media = getActiveMediaElement();
-    const clock = clockRef.current;
-    let rafId = 0;
-
-    const readPlayheadMs = (nowMs: number = performance.now()) => {
-      const snap = getLivePlayheadSnapshot(nowMs);
-      return Math.max(0, snap.time * 1000 + offsetRef.current);
-    };
-
-    const step = (frameNow: number) => {
-      rafId = 0;
-      const snap = getLivePlayheadSnapshot(frameNow);
-      const reportedMs = Math.max(0, snap.time * 1000 + offsetRef.current);
-      if (snap.moving) {
-        const at = clock.frame(frameNow, reportedMs, frameNow, discontinuityRef.current);
-        if (amElementRef.current) {
-          amElementRef.current.currentTime = at;
-        }
-        rafId = requestAnimationFrame(step);
-      } else {
-        clock.hold(reportedMs, frameNow);
-        if (amElementRef.current) {
-          amElementRef.current.currentTime = reportedMs;
-        }
-      }
-    };
-
-    const start = () => {
-      if (!rafId) rafId = requestAnimationFrame(step);
-    };
-
-    const stop = () => {
-      if (rafId) {
-        cancelAnimationFrame(rafId);
-        rafId = 0;
-      }
-      const now = performance.now();
-      const reportedMs = readPlayheadMs(now);
-      clock.hold(reportedMs, now);
-      if (amElementRef.current) {
-        amElementRef.current.currentTime = reportedMs;
-      }
-    };
-
-    const jump = () => {
-      discontinuityRef.current += 1;
-      const now = performance.now();
-      const reportedMs = readPlayheadMs(now);
-      clock.hold(reportedMs, now);
-      if (amElementRef.current) {
-        amElementRef.current.currentTime = reportedMs;
-      }
-    };
-
-    jump();
-    if (isPlaying) start();
-
-    // Subscribe to store seekTarget & play state changes (essential when DAC owns audio and <audio> has no src)
-    const unsubStore = usePlayerStore.subscribe((state, prevState) => {
-      if (state.seekTarget?.nonce !== prevState.seekTarget?.nonce) {
-        jump();
-      }
-      if (state.isPlaying && !prevState.isPlaying) {
-        start();
-      } else if (!state.isPlaying && prevState.isPlaying) {
-        stop();
-      } else if (state.isPlaying && !state.isBuffering && prevState.isBuffering) {
-        start();
-      }
+  const togglePick = (i: number) => {
+    if (!lines[i]?.text.trim()) return;
+    setPicked((prev) => {
+      const next = new Set(prev);
+      if (next.has(i)) next.delete(i);
+      else if (next.size < MAX_CARD_LINES) next.add(i);
+      return next;
     });
+  };
 
-    if (media) {
-      media.addEventListener('play', start);
-      media.addEventListener('playing', start);
-      media.addEventListener('pause', stop);
-      media.addEventListener('ended', stop);
-      media.addEventListener('seeking', jump);
-      media.addEventListener('seeked', jump);
-    }
-
-    return () => {
-      if (rafId) cancelAnimationFrame(rafId);
-      unsubStore();
-      if (media) {
-        media.removeEventListener('play', start);
-        media.removeEventListener('playing', start);
-        media.removeEventListener('pause', stop);
-        media.removeEventListener('ended', stop);
-        media.removeEventListener('seeking', jump);
-        media.removeEventListener('seeked', jump);
-      }
-    };
-  }, [isPlaying, playbackMode, currentTrack?.id, lyricsTimingOffsetMs]);
-
-  if (!currentTrack) return null;
-
-  const sources = enabledSources();
-  const activeSourceLabel = selectedLyricsSource
-    ? sourceById(selectedLyricsSource)?.label ?? selectedLyricsSource
-    : lyricsData?.label
-      ? `Auto · ${lyricsData.label}`
-      : 'Auto';
-
-  const hasLyrics = Boolean(lyricsData && lyricsData.lines && lyricsData.lines.length > 0);
-  const offsetSecondsText =
-    lyricsTimingOffsetMs === 0
-      ? '0.0s'
-      : `${lyricsTimingOffsetMs > 0 ? '+' : ''}${(lyricsTimingOffsetMs / 1000).toFixed(2).replace(/0$/, '')}s`;
-
-  const renderSourceStatusBadge = (id: LyricsSourceId) => {
-    const state = lyricsSourceStates[id];
-    if (state === 'pending') {
-      return (
-        <span
-          className="material-symbols-rounded"
-          style={{
-            fontSize: '15px',
-            color: 'var(--md-sys-color-primary)',
-            animation: 'm3Spin 1s linear infinite'
-          }}
-        >
-          progress_activity
-        </span>
-      );
-    }
-    if (state === 'found') {
-      return (
-        <span
-          className="material-symbols-rounded"
-          style={{ fontSize: '16px', color: 'var(--md-sys-color-primary)' }}
-        >
-          check_circle
-        </span>
-      );
-    }
-    if (state === 'missing') {
-      return (
-        <span
-          className="material-symbols-rounded"
-          style={{
-            fontSize: '15px',
-            color: 'var(--md-sys-color-on-surface-variant)',
-            opacity: 0.55
-          }}
-        >
-          remove
-        </span>
-      );
-    }
-    return null;
+  const stateIcon = (id: LyricsSourceId) => {
+    const st = sourceStates[id];
+    if (st === 'pending') return <span className="material-symbols-rounded otls-spin">progress_activity</span>;
+    if (st === 'found') return <span className="material-symbols-rounded">check_circle</span>;
+    if (st === 'missing') return <span className="material-symbols-rounded" style={{ opacity: 0.5 }}>block</span>;
+    return <span className="material-symbols-rounded" style={{ opacity: 0.4 }}>radio_button_unchecked</span>;
   };
 
   return (
     <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100%',
-        width: '100%',
-        maxWidth: isEmbedded ? 'none' : '920px',
-        margin: '0 auto',
-        padding: isEmbedded ? '10px 8px 16px 8px' : '20px 32px',
-        position: 'relative',
-        overflow: 'hidden'
-      }}
+      className="otls"
+      ref={rootRef}
+      style={{ padding: isEmbedded ? '0' : '16px 16px 0', maxWidth: isEmbedded ? '100%' : '760px', margin: '0 auto' }}
     >
-      <style>{`
-        @keyframes m3Spin {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
-        }
-        @keyframes m3MenuIn {
-          from { opacity: 0; transform: translateY(-6px) scale(0.97); }
-          to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-      `}</style>
-
-      {/* Non-Embedded Mobile / Sheet Header */}
       {!isEmbedded && (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: '12px',
-            flexShrink: 0
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <span
-              className="material-symbols-rounded"
-              style={{ fontSize: '26px', color: 'var(--md-sys-color-primary)' }}
-            >
-              lyrics
-            </span>
-            <div>
-              <h2
-                style={{
-                  fontSize: '20px',
-                  fontWeight: 800,
-                  margin: 0,
-                  color: 'var(--md-sys-color-on-surface)'
-                }}
-              >
-                Lyrics
-              </h2>
-              <span
-                style={{
-                  fontSize: '12px',
-                  color: 'var(--md-sys-color-on-surface-variant)'
-                }}
-              >
-                {lyricsData
-                  ? `Source: ${lyricsData.label || lyricsData.provider} (${
-                      lyricsData.wordSynced
-                        ? 'Syllable / Word Synced'
-                        : lyricsData.synced
-                          ? 'Line Synced'
-                          : 'Plain Text'
-                    })`
-                  : 'Searching 15 lyric sources...'}
-              </span>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+          <div style={{ minWidth: 0 }}>
+            <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 800 }}>Lyrics</h2>
+            <div style={{ fontSize: '12.5px', color: 'var(--md-sys-color-on-surface-variant)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {currentTrack.title} · {currentTrack.artist}
             </div>
           </div>
-
-          <button
-            onClick={() => setLyricsOpen(false)}
-            style={{
-              background: 'var(--md-sys-color-surface-container-high)',
-              border: '1px solid var(--md-sys-color-outline-variant)',
-              borderRadius: '9999px',
-              padding: '8px 16px',
-              color: 'var(--md-sys-color-on-surface)',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              fontSize: '13px',
-              fontWeight: 700
-            }}
-          >
-            <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
-              close
-            </span>
-            Close
+          <button type="button" className="otls-btn" onClick={() => setLyricsOpen(false)} aria-label="Close lyrics">
+            <span className="material-symbols-rounded">close</span>
           </button>
         </div>
       )}
 
-      {/* ================= MATERIAL DESIGN 3 EXPRESSIVE CONTROL BAR ================= */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '8px',
-          padding: '8px 10px',
-          marginBottom: '10px',
-          borderRadius: '18px',
-          backgroundColor: 'var(--md-sys-color-surface-container)',
-          border: '1px solid var(--md-sys-color-outline-variant)',
-          flexShrink: 0,
-          position: 'relative',
-          zIndex: 30
-        }}
-      >
-        {/* Left Group: Pronunciation, Translation & Timing Offset Chips */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-          {/* Pronunciation / Romanize M3 Filter Chip */}
+      <div className="otls-bar" role="toolbar" aria-label="Lyrics options">
+        {extras.canRomanize && (
           <button
             type="button"
+            className="otls-btn"
+            aria-pressed={romanizeOn}
             disabled={!hasLyrics}
-            onClick={() => toggleAmLyricsHeaderControl('romanize')}
-            title="Toggle Romanized Pronunciation"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              height: '32px',
-              padding: '0 12px',
-              borderRadius: isRomanized ? '10px' : '9999px',
-              border: '1px solid var(--md-sys-color-outline-variant)',
-              backgroundColor: isRomanized
-                ? 'var(--md-sys-color-secondary-container)'
-                : 'var(--md-sys-color-surface-container-high)',
-              color: isRomanized
-                ? 'var(--md-sys-color-on-secondary-container)'
-                : 'var(--md-sys-color-on-surface)',
-              fontSize: '12px',
-              fontWeight: 700,
-              cursor: hasLyrics ? 'pointer' : 'default',
-              opacity: hasLyrics ? 1 : 0.45,
-              transition: 'all 180ms cubic-bezier(0.2, 0.9, 0.3, 1)'
-            }}
+            onClick={() => setExtras({ romanize: !romanizeOn })}
+            title="Show how to pronounce each line"
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
-              record_voice_over
-            </span>
-            <span>Pronounce</span>
+            <span className="material-symbols-rounded">record_voice_over</span>
+            <span className="otls-label">Pronounce</span>
           </button>
-
-          {/* Translation M3 Filter Chip */}
+        )}
+        <button
+          type="button"
+          className="otls-btn"
+          aria-pressed={translateOn}
+          disabled={!hasLyrics}
+          onClick={() => setExtras({ translate: !translateOn })}
+          title="Show a translation under each line"
+        >
+          <span className="material-symbols-rounded">translate</span>
+          <span className="otls-label">Translate</span>
+        </button>
+        {translateOn && (
           <button
             type="button"
-            disabled={!hasLyrics}
-            onClick={() => toggleAmLyricsHeaderControl('translate')}
-            title="Toggle Lyrics Translation"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              height: '32px',
-              padding: '0 12px',
-              borderRadius: isTranslated ? '10px' : '9999px',
-              border: '1px solid var(--md-sys-color-outline-variant)',
-              backgroundColor: isTranslated
-                ? 'var(--md-sys-color-tertiary-container, var(--md-sys-color-secondary-container))'
-                : 'var(--md-sys-color-surface-container-high)',
-              color: isTranslated
-                ? 'var(--md-sys-color-on-tertiary-container, var(--md-sys-color-on-secondary-container))'
-                : 'var(--md-sys-color-on-surface)',
-              fontSize: '12px',
-              fontWeight: 700,
-              cursor: hasLyrics ? 'pointer' : 'default',
-              opacity: hasLyrics ? 1 : 0.45,
-              transition: 'all 180ms cubic-bezier(0.2, 0.9, 0.3, 1)'
+            className="otls-btn"
+            data-menu-trigger
+            onClick={() => setMenu(menu === 'lang' ? null : 'lang')}
+            aria-expanded={menu === 'lang'}
+            title="Translate into"
+          >
+            {TRANSLATION_LANGUAGES.find((l) => l.code === lang)?.name ?? lang}
+            <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>expand_more</span>
+          </button>
+        )}
+        <span className="otls-sep" />
+        <button
+          type="button"
+          className="otls-btn"
+          onClick={() => setExtras({ fontScale: Math.max(0.8, +(fontScale - 0.1).toFixed(2)) })}
+          disabled={fontScale <= 0.8}
+          title="Smaller text"
+          aria-label="Smaller text"
+        >
+          <span className="material-symbols-rounded">text_decrease</span>
+        </button>
+        <button
+          type="button"
+          className="otls-btn"
+          onClick={() => setExtras({ fontScale: Math.min(1.5, +(fontScale + 0.1).toFixed(2)) })}
+          disabled={fontScale >= 1.5}
+          title="Larger text"
+          aria-label="Larger text"
+        >
+          <span className="material-symbols-rounded">text_increase</span>
+        </button>
+        <div style={{ flex: '1 1 0', minWidth: 0 }} data-shrink />
+        <button
+          type="button"
+          className="otls-btn"
+          aria-pressed={selecting}
+          disabled={!hasLyrics}
+          onClick={() => {
+            setSelecting((v) => !v);
+            setPicked(new Set());
+          }}
+          title="Share lines as an image"
+          aria-label="Share lines as an image"
+        >
+          <span className="material-symbols-rounded">ios_share</span>
+        </button>
+        <button
+          type="button"
+          className="otls-btn"
+          data-menu-trigger
+          onClick={() => setMenu(menu === 'source' ? null : 'source')}
+          aria-expanded={menu === 'source'}
+          title={`Lyrics source: ${sourceLabel}`}
+          data-shrink
+        >
+          <span className="material-symbols-rounded">{isLyricsLoading ? 'progress_activity' : 'library_music'}</span>
+          <span className="otls-source">{selectedSource ? sourceLabel : lyricsData?.provider ?? 'Auto'}</span>
+        </button>
+        <button
+          type="button"
+          className="otls-btn"
+          data-menu-trigger
+          onClick={() => setMenu(menu === 'more' ? null : 'more')}
+          aria-expanded={menu === 'more'}
+          title="Timing and more"
+          aria-label="Timing and more"
+        >
+          <span className="material-symbols-rounded">more_vert</span>
+        </button>
+      </div>
+
+      {translateOn && extras.sameLanguage && (
+        <div className="otls-note">These lyrics are already in {TRANSLATION_LANGUAGES.find((l) => l.code === lang)?.name ?? lang}.</div>
+      )}
+      {extras.error && <div className="otls-note">{extras.error}.</div>}
+
+      {selecting && (
+        <div className="otls-select" role="status">
+          <span>
+            {picked.size ? `${picked.size} of ${MAX_CARD_LINES} lines` : `Pick up to ${MAX_CARD_LINES} lines`}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setSelecting(false);
+              setPicked(new Set());
             }}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
-              translate
-            </span>
-            <span>Translate</span>
+            Cancel
           </button>
-
-          {/* Sync Offset Nudge Pill (-0.25s / 0.0s / +0.25s) */}
-          {hasLyrics && lyricsData?.synced && (
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                height: '32px',
-                borderRadius: '9999px',
-                backgroundColor:
-                  lyricsTimingOffsetMs !== 0
-                    ? 'var(--md-sys-color-primary-container)'
-                    : 'var(--md-sys-color-surface-container-high)',
-                color:
-                  lyricsTimingOffsetMs !== 0
-                    ? 'var(--md-sys-color-on-primary-container)'
-                    : 'var(--md-sys-color-on-surface)',
-                border: '1px solid var(--md-sys-color-outline-variant)',
-                overflow: 'hidden'
-              }}
-              title="Nudge lyric sync timing (click center to reset)"
-            >
-              <button
-                type="button"
-                onClick={() => setLyricsTimingOffsetMs(lyricsTimingOffsetMs - 250)}
-                aria-label="Delay lyrics by 0.25s"
-                style={{
-                  border: 'none',
-                  background: 'transparent',
-                  color: 'inherit',
-                  padding: '0 8px',
-                  height: '100%',
-                  cursor: 'pointer',
-                  fontSize: '12px',
-                  fontWeight: 800
-                }}
-              >
-                −
-              </button>
-              <button
-                type="button"
-                onClick={() => setLyricsTimingOffsetMs(0)}
-                style={{
-                  border: 'none',
-                  background: 'transparent',
-                  color: 'inherit',
-                  padding: '0 6px',
-                  height: '100%',
-                  cursor: 'pointer',
-                  fontSize: '11px',
-                  fontWeight: 800,
-                  fontVariantNumeric: 'tabular-nums'
-                }}
-              >
-                {offsetSecondsText}
-              </button>
-              <button
-                type="button"
-                onClick={() => setLyricsTimingOffsetMs(lyricsTimingOffsetMs + 250)}
-                aria-label="Advance lyrics by 0.25s"
-                style={{
-                  border: 'none',
-                  background: 'transparent',
-                  color: 'inherit',
-                  padding: '0 8px',
-                  height: '100%',
-                  cursor: 'pointer',
-                  fontSize: '12px',
-                  fontWeight: 800
-                }}
-              >
-                +
-              </button>
-            </div>
-          )}
+          <button
+            type="button"
+            data-primary="true"
+            disabled={!picked.size}
+            onClick={() => setCard([...picked].sort((a, b) => a - b).map((i) => lines[i].text.trim()))}
+          >
+            Create card
+          </button>
         </div>
+      )}
 
-        {/* Right Group: M3 Provider Switcher Chip + Download + Settings */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          {/* Provider Switcher Menu Container */}
-          <div ref={providerMenuRef} style={{ position: 'relative' }}>
+      {menu === 'lang' && (
+        <div className="otls-menu" role="menu" aria-label="Translate into" style={{ left: 4, right: 'auto' }}>
+          <h4>Translate into</h4>
+          {TRANSLATION_LANGUAGES.map((l) => (
+            <button
+              key={l.code}
+              type="button"
+              role="menuitemradio"
+              aria-checked={lang === l.code}
+              className="otls-item"
+              onClick={() => {
+                setLang(l.code);
+                setMenu(null);
+              }}
+            >
+              {l.name}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {menu === 'source' && (
+        <div className="otls-menu" role="menu" aria-label="Lyrics source">
+          {hasLyrics && sources.length > 1 && (
             <button
               type="button"
-              onClick={() => setIsProviderMenuOpen((v) => !v)}
-              aria-haspopup="menu"
-              aria-expanded={isProviderMenuOpen}
-              title="Switch lyric provider"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                height: '32px',
-                padding: '0 10px 0 12px',
-                borderRadius: isProviderMenuOpen ? '10px' : '9999px',
-                border: '1px solid var(--md-sys-color-outline-variant)',
-                backgroundColor:
-                  selectedLyricsSource !== null
-                    ? 'var(--md-sys-color-primary-container)'
-                    : 'var(--md-sys-color-surface-container-high)',
-                color:
-                  selectedLyricsSource !== null
-                    ? 'var(--md-sys-color-on-primary-container)'
-                    : 'var(--md-sys-color-on-surface)',
-                fontSize: '12px',
-                fontWeight: 700,
-                cursor: 'pointer',
-                transition: 'all 180ms cubic-bezier(0.2, 0.9, 0.3, 1)'
+              className="otls-item"
+              onClick={() => {
+                wrongLyrics();
+                setMenu(null);
               }}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '15px' }}>
-                {lyricsData?.wordSynced
-                  ? 'auto_awesome'
-                  : lyricsData?.synced
-                    ? 'schedule'
-                    : 'subject'}
-              </span>
-              <span
-                style={{
-                  maxWidth: '140px',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap'
-                }}
-              >
-                {activeSourceLabel}
-              </span>
-              <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
-                {isProviderMenuOpen ? 'expand_less' : 'expand_more'}
-              </span>
+              <span className="material-symbols-rounded">swap_horiz</span>
+              Wrong lyrics? Try the next source
             </button>
-
-            {/* M3 Provider Switcher Dropdown Menu */}
-            {isProviderMenuOpen && (
-              <div
-                role="menu"
-                aria-label="Lyric providers"
-                style={{
-                  position: 'absolute',
-                  top: 'calc(100% + 6px)',
-                  right: 0,
-                  width: '264px',
-                  maxHeight: '380px',
-                  overflowY: 'auto',
-                  borderRadius: '18px',
-                  backgroundColor: 'var(--md-sys-color-surface-container-highest)',
-                  border: '1px solid var(--md-sys-color-outline-variant)',
-                  boxShadow: '0 16px 40px rgba(0, 0, 0, 0.48)',
-                  padding: '6px',
-                  zIndex: 100,
-                  animation: 'm3MenuIn 160ms cubic-bezier(0.2, 0.9, 0.3, 1)'
-                }}
-              >
-                {/* Best Available (Auto) Option */}
-                <button
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={selectedLyricsSource === null}
-                  onClick={() => {
-                    setIsProviderMenuOpen(false);
-                    void setSelectedLyricsSource(null);
-                  }}
-                  style={{
-                    width: '100%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '10px',
-                    padding: '9px 12px',
-                    borderRadius: '12px',
-                    border: 'none',
-                    backgroundColor:
-                      selectedLyricsSource === null
-                        ? 'var(--md-sys-color-secondary-container)'
-                        : 'transparent',
-                    color:
-                      selectedLyricsSource === null
-                        ? 'var(--md-sys-color-on-secondary-container)'
-                        : 'var(--md-sys-color-on-surface)',
-                    fontSize: '12.5px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    textAlign: 'left'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span className="material-symbols-rounded" style={{ fontSize: '17px' }}>
-                      auto_awesome
-                    </span>
-                    <div>
-                      <div>Best available (Auto)</div>
-                      {lyricsData?.label && selectedLyricsSource === null && (
-                        <div style={{ fontSize: '10.5px', opacity: 0.78 }}>
-                          Active: {lyricsData.label}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  {selectedLyricsSource === null && (
-                    <span className="material-symbols-rounded" style={{ fontSize: '17px' }}>
-                      check
-                    </span>
-                  )}
-                </button>
-
-                <div
-                  style={{
-                    height: '1px',
-                    backgroundColor: 'var(--md-sys-color-outline-variant)',
-                    margin: '5px 6px'
-                  }}
-                />
-
-                {/* All Enabled Sources with Live Status */}
-                {sources.map((id) => {
-                  const src = sourceById(id);
-                  if (!src) return null;
-                  const isSelected = selectedLyricsSource === id;
-                  const isCurrentAutoWinner =
-                    selectedLyricsSource === null && lyricsData?.sourceId === id;
-
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={isSelected}
-                      onClick={() => {
-                        setIsProviderMenuOpen(false);
-                        void setSelectedLyricsSource(id);
-                      }}
-                      style={{
-                        width: '100%',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: '8px',
-                        padding: '8px 12px',
-                        borderRadius: '11px',
-                        border: 'none',
-                        backgroundColor: isSelected
-                          ? 'var(--md-sys-color-secondary-container)'
-                          : isCurrentAutoWinner
-                            ? 'color-mix(in srgb, var(--md-sys-color-primary) 12%, transparent)'
-                            : 'transparent',
-                        color: isSelected
-                          ? 'var(--md-sys-color-on-secondary-container)'
-                          : 'var(--md-sys-color-on-surface)',
-                        fontSize: '12.5px',
-                        fontWeight: isSelected || isCurrentAutoWinner ? 700 : 600,
-                        cursor: 'pointer',
-                        textAlign: 'left'
-                      }}
-                    >
-                      <span
-                        style={{
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap'
-                        }}
-                      >
-                        {src.label}
-                      </span>
-                      <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        {renderSourceStatusBadge(id)}
-                      </span>
-                    </button>
-                  );
-                })}
-
-                <div
-                  style={{
-                    height: '1px',
-                    backgroundColor: 'var(--md-sys-color-outline-variant)',
-                    margin: '5px 6px'
-                  }}
-                />
-
-                {/* Open Lyric Settings Modal */}
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setIsProviderMenuOpen(false);
-                    setIsSettingsOpen(true);
-                  }}
-                  style={{
-                    width: '100%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    padding: '9px 12px',
-                    borderRadius: '11px',
-                    border: 'none',
-                    backgroundColor: 'transparent',
-                    color: 'var(--md-sys-color-primary)',
-                    fontSize: '12.5px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    textAlign: 'left'
-                  }}
-                >
-                  <span className="material-symbols-rounded" style={{ fontSize: '17px' }}>
-                    tune
-                  </span>
-                  <span>Configure lyric sources…</span>
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Download Lyrics (.ttml / .lrc) Button */}
+          )}
+          <h4>Source for this song</h4>
           <button
             type="button"
-            disabled={!hasLyrics}
-            onClick={handleDownloadLyrics}
-            title={
-              lyricsData?.wordSynced
-                ? 'Download word-synced TTML lyrics'
-                : 'Download LRC lyrics'
-            }
-            style={{
-              width: '32px',
-              height: '32px',
-              borderRadius: '50%',
-              border: '1px solid var(--md-sys-color-outline-variant)',
-              backgroundColor: 'var(--md-sys-color-surface-container-high)',
-              color: 'var(--md-sys-color-on-surface)',
-              display: 'grid',
-              placeItems: 'center',
-              cursor: hasLyrics ? 'pointer' : 'default',
-              opacity: hasLyrics ? 1 : 0.45
+            role="menuitemradio"
+            aria-checked={!selectedSource}
+            className="otls-item"
+            onClick={() => {
+              void setSelectedLyricsSource(null);
+              setMenu(null);
             }}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '17px' }}>
-              download
-            </span>
+            <span className="material-symbols-rounded">auto_awesome</span>
+            Best available
           </button>
+          {sources.map((id) => (
+            <button
+              key={id}
+              type="button"
+              role="menuitemradio"
+              aria-checked={selectedSource === id}
+              className="otls-item"
+              onClick={() => {
+                void setSelectedLyricsSource(id);
+                setMenu(null);
+              }}
+            >
+              {stateIcon(id)}
+              {sourceById(id)?.label ?? id}
+              {activeSource === id && <small>showing</small>}
+            </button>
+          ))}
+        </div>
+      )}
 
-          {/* Lyric Settings Dialog Trigger */}
+      {menu === 'more' && (
+        <div className="otls-menu" role="menu" aria-label="Timing and more">
+          <h4>Timing for this song</h4>
+          <div className="otls-timing">
+            <button type="button" className="otls-btn" onClick={() => setLyricsTimingOffsetMs(offsetMs - 250)} aria-label="Lyrics earlier by a quarter second" title="Earlier">
+              <span className="material-symbols-rounded">remove</span>
+            </button>
+            <span>{offsetText(offsetMs)}</span>
+            <button type="button" className="otls-btn" onClick={() => setLyricsTimingOffsetMs(offsetMs + 250)} aria-label="Lyrics later by a quarter second" title="Later">
+              <span className="material-symbols-rounded">add</span>
+            </button>
+            <button type="button" className="otls-btn" onClick={() => setLyricsTimingOffsetMs(0)} disabled={!offsetMs} aria-label="Reset timing" title="Reset">
+              <span className="material-symbols-rounded">restart_alt</span>
+            </button>
+          </div>
+          <button type="button" className="otls-item" onClick={download} disabled={!hasLyrics}>
+            <span className="material-symbols-rounded">download</span>
+            Download lyrics
+            <small>{lyricsData?.wordSynced ? '.ttml' : '.lrc'}</small>
+          </button>
           <button
             type="button"
-            onClick={() => setIsSettingsOpen(true)}
-            title="Lyric sources & priority settings"
-            style={{
-              width: '32px',
-              height: '32px',
-              borderRadius: '50%',
-              border: '1px solid var(--md-sys-color-outline-variant)',
-              backgroundColor: 'var(--md-sys-color-surface-container-high)',
-              color: 'var(--md-sys-color-on-surface)',
-              display: 'grid',
-              placeItems: 'center',
-              cursor: 'pointer'
+            className="otls-item"
+            onClick={() => {
+              setMenu(null);
+              setSettingsOpen(true);
             }}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '17px' }}>
-              tune
-            </span>
+            <span className="material-symbols-rounded">tune</span>
+            Lyrics sources and order
           </button>
         </div>
-      </div>
+      )}
 
-      {/* ================= LYRICS VIEWPORT ================= */}
-      <div
-        style={{
-          flex: 1,
-          minHeight: 0,
-          position: 'relative',
-          overflow: 'hidden',
-          borderRadius: '20px'
-        }}
-      >
-        {/* Loading Overlay */}
-        {isLyricsLoading && (
-          <div
-            style={{
-              position: 'absolute',
-              inset: 0,
-              zIndex: 10,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '14px',
-              backgroundColor:
-                'color-mix(in srgb, var(--md-sys-color-background) 78%, transparent)',
-              backdropFilter: 'blur(6px)',
-              color: 'var(--md-sys-color-on-surface-variant)'
-            }}
-          >
-            <div
-              style={{
-                width: '40px',
-                height: '40px',
-                borderRadius: '50%',
-                border: '3px solid var(--md-sys-color-surface-container-highest)',
-                borderTopColor: 'var(--md-sys-color-primary)',
-                animation: 'm3Spin 0.85s linear infinite'
-              }}
-            />
-            <div style={{ textAlign: 'center' }}>
-              <div
-                style={{
-                  fontSize: '14px',
-                  fontWeight: 700,
-                  color: 'var(--md-sys-color-on-surface)'
-                }}
-              >
-                {selectedLyricsSource
-                  ? `Fetching from ${sourceById(selectedLyricsSource)?.label ?? selectedLyricsSource}...`
-                  : 'Racing 15 lyric providers...'}
+      {hasLyrics ? (
+        <div style={{ flex: 1, minHeight: 0 }}>
+          <LyricsView
+            variant="panel"
+            fontScale={fontScale}
+            translations={translateOn ? extras.translations : null}
+            romanizations={romanizeOn ? extras.romanizations : null}
+            selecting={selecting}
+            selected={picked}
+            onToggleSelect={togglePick}
+            anchor={0.36}
+          />
+        </div>
+      ) : (
+        <div className="otls-empty">
+          {isLyricsLoading ? (
+            <>
+              <span className="material-symbols-rounded otls-spin">progress_activity</span>
+              <div>Looking for lyrics…</div>
+            </>
+          ) : (
+            <>
+              <span className="material-symbols-rounded">lyrics</span>
+              <div style={{ fontWeight: 700, color: 'var(--md-sys-color-on-surface)' }}>No lyrics found</div>
+              <div style={{ fontSize: '13px' }}>
+                {selectedSource ? `${sourceById(selectedSource)?.label ?? selectedSource} doesn't have this song.` : 'None of your lyrics sources have this song.'}
               </div>
-              <div style={{ fontSize: '12px', marginTop: '4px' }}>
-                Matching syllable & word timings for "{currentTrack.title}"
+              <div style={{ display: 'flex', gap: '8px' }}>
+                {selectedSource && (
+                  <button type="button" className="otls-btn" aria-pressed="true" onClick={() => void setSelectedLyricsSource(null)}>
+                    Try all sources
+                  </button>
+                )}
+                <button type="button" className="otls-btn" data-menu-trigger onClick={() => setMenu('source')}>
+                  Pick a source
+                </button>
               </div>
-            </div>
-          </div>
-        )}
+            </>
+          )}
+        </div>
+      )}
 
-        {/* Empty / Not Found State */}
-        {!isLyricsLoading && !hasLyrics && (
-          <div
-            style={{
-              height: '100%',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              textAlign: 'center',
-              gap: '14px',
-              padding: '32px',
-              color: 'var(--md-sys-color-on-surface-variant)'
-            }}
-          >
-            <div
-              style={{
-                width: '56px',
-                height: '56px',
-                borderRadius: '20px',
-                backgroundColor: 'var(--md-sys-color-surface-container-high)',
-                color: 'var(--md-sys-color-primary)',
-                display: 'grid',
-                placeItems: 'center'
-              }}
-            >
-              <span className="material-symbols-rounded" style={{ fontSize: '28px' }}>
-                music_off
-              </span>
-            </div>
-            <div>
-              <p
-                style={{
-                  fontSize: '16px',
-                  fontWeight: 800,
-                  color: 'var(--md-sys-color-on-surface)',
-                  margin: 0
-                }}
-              >
-                {selectedLyricsSource
-                  ? `No lyrics on ${sourceById(selectedLyricsSource)?.label ?? selectedLyricsSource}`
-                  : 'No lyrics found for this track'}
-              </p>
-              <p style={{ fontSize: '13px', margin: '6px 0 0 0', maxWidth: '340px' }}>
-                {selectedLyricsSource
-                  ? 'Try switching back to Best available (Auto) or pick another source from the menu above.'
-                  : 'We checked lrc.red, BiniLyrics, BetterLyrics, PaxSenix, LyricsPlus, Unison, YouTube, KuGou, LRCLIB, Musixmatch, and Genius.'}
-              </p>
-            </div>
-            {selectedLyricsSource !== null && (
-              <button
-                type="button"
-                onClick={() => void setSelectedLyricsSource(null)}
-                style={{
-                  marginTop: '4px',
-                  padding: '9px 18px',
-                  borderRadius: '9999px',
-                  border: 'none',
-                  backgroundColor: 'var(--md-sys-color-primary)',
-                  color: 'var(--md-sys-color-on-primary)',
-                  fontSize: '12.5px',
-                  fontWeight: 800,
-                  cursor: 'pointer'
-                }}
-              >
-                Switch to Best available (Auto)
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* Persistent <am-lyrics> Host Container */}
-        <div
-          ref={containerRef}
-          style={{
-            width: '100%',
-            height: '100%',
-            overflow: 'hidden',
-            visibility: hasLyrics && !isLyricsLoading ? 'visible' : 'hidden'
-          }}
-        />
-      </div>
-
-      {/* M3 Lyric Settings Modal */}
-      <LyricsSettingsModal
-        isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
-      />
+      {card && <LyricCardModal track={currentTrack} lines={card} onClose={() => setCard(null)} />}
+      <LyricsSettingsModal isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </div>
   );
 };

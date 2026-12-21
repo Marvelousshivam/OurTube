@@ -27,7 +27,8 @@ const ALLOWED_LYRIC_HOSTS = new Set([
   'www.musixmatch.com',
   'genius.com',
   'music.apple.com',
-  'amp-api.music.apple.com'
+  'amp-api.music.apple.com',
+  'translate.googleapis.com'
 ]);
 
 const viteMxmGuid = 'd4f8a9b0-2c3e-4f5a-8b9c-0d1e2f3a4b5c';

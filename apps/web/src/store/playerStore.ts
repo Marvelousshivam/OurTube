@@ -32,8 +32,13 @@ import {
   clearUpcomingUserQueue,
   extendStation,
   computeJump,
-  shuffleUpcomingQueue
+  shuffleUpcomingQueue,
+  moveUpcomingEntry,
+  playEntryNext,
+  clearUpcoming
 } from '../playback/queueTimeline';
+import { rememberDuration } from '../playback/durations';
+import { lyricsMemoryFor, rememberLyrics } from '../lyrics/memory';
 import { innertubeService } from '../api/innertubeService';
 import { lyricsService } from '../api/lyricsService';
 import type { LyricsSourceId } from '../lyrics/sources';
@@ -245,6 +250,17 @@ interface PlayerState {
   addToQueue: (track: TrackMetadata, playNext?: boolean) => void;
   removeFromQueue: (index: number) => void;
   clearUserQueue: () => void;
+  /** Drag to reorder: moves an upcoming entry (indexes into `queue`). */
+  moveQueueEntry: (from: number, to: number) => void;
+  /** Moves an upcoming entry to play right after the current song. */
+  playQueueEntryNext: (index: number) => void;
+  /** Shuffles what's coming up once (unlike the shuffle mode toggle). */
+  shuffleUpcoming: () => void;
+  /** Clears everything after the current song except autoplay. */
+  clearUpcomingQueue: () => void;
+  /** Puts back the queue as it was before the last remove or clear. */
+  undoQueueChange: () => void;
+  queueUndo: { queue: QueueEntry[]; queueIndex: number; label: string } | null;
   updatePlaybackProgress: (currentTime: number, duration: number, bufferedTime?: number) => void;
   setBuffering: (isBuffering: boolean) => void;
   loadRadioQueue: (trackId: string, mood?: string) => Promise<void>;
@@ -421,6 +437,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   lyricsSourceStates: {},
   selectedLyricsSource: null,
   lyricsTimingOffsetMs: 0,
+  queueUndo: null,
   currentVideo: null,
   isVideoWatchOpen: false,
   isMiniVideoPlayerOpen: false,
@@ -864,6 +881,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 
   setSelectedLyricsSource: async (source: LyricsSourceId | null) => {
     set({ selectedLyricsSource: source });
+    rememberLyrics(get().currentTrack?.id, { source });
     const track = get().currentTrack;
     if (track) {
       await get().loadLyricsForTrack(track);
@@ -871,7 +889,9 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   },
 
   setLyricsTimingOffsetMs: (offsetMs: number) => {
-    set({ lyricsTimingOffsetMs: Math.max(-10000, Math.min(10000, Math.round(offsetMs))) });
+    const value = Math.max(-10000, Math.min(10000, Math.round(offsetMs)));
+    set({ lyricsTimingOffsetMs: value });
+    rememberLyrics(get().currentTrack?.id, { offsetMs: value });
   },
 
   reloadCurrentLyrics: async () => {
@@ -986,8 +1006,9 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       lyricsData: null,
       isLyricsLoading: true,
       lyricsSourceStates: {},
-      selectedLyricsSource: null,
-      lyricsTimingOffsetMs: 0,
+      // The source and timing picked for this song last time, if any.
+      selectedLyricsSource: lyricsMemoryFor(resolvedTrack.id).source ?? null,
+      lyricsTimingOffsetMs: lyricsMemoryFor(resolvedTrack.id).offsetMs ?? 0,
       isPlaying: true,
       isBuffering: true,
       currentTime: 0,
@@ -1429,7 +1450,49 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     set({ queue: cleared });
   },
 
+  moveQueueEntry: (from: number, to: number) => {
+    const { queue, queueIndex } = get();
+    set({ queue: moveUpcomingEntry(queue, queueIndex, from, to), unshuffledQueue: null });
+  },
+
+  playQueueEntryNext: (index: number) => {
+    const { queue, queueIndex } = get();
+    set({ queue: playEntryNext(queue, queueIndex, index) });
+  },
+
+  shuffleUpcoming: () => {
+    const { queue, queueIndex } = get();
+    set({ queue: shuffleUpcomingQueue(queue, queueIndex) });
+  },
+
+  clearUpcomingQueue: () => {
+    const { queue, queueIndex } = get();
+    set({ queueUndo: { queue, queueIndex, label: 'Queue cleared' }, queue: clearUpcoming(queue, queueIndex) });
+  },
+
+  undoQueueChange: () => {
+    const undo = get().queueUndo;
+    if (!undo) return;
+    const current = get().currentTrack?.id;
+    // Only restore while the same song is playing; otherwise the positions no longer match.
+    if (current && undo.queue[undo.queueIndex]?.track.id === current) {
+      set({ queue: undo.queue, queueIndex: undo.queueIndex, queueUndo: null });
+    } else {
+      set({ queueUndo: null });
+    }
+  },
+
   removeFromQueue: (index: number) => {
+    const before = get();
+    if (index !== before.queueIndex && before.queue[index]) {
+      set({
+        queueUndo: {
+          queue: before.queue,
+          queueIndex: before.queueIndex,
+          label: `Removed “${before.queue[index].track.title}”`
+        }
+      });
+    }
     set((state) => {
       const newQueue = [...state.queue];
       newQueue.splice(index, 1);
@@ -1444,6 +1507,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   },
 
   updatePlaybackProgress: (currentTime: number, duration: number, bufferedTime?: number) => {
+    if (duration > 0) rememberDuration(get().currentTrack?.id, duration);
     set({
       currentTime,
       lastProgressAt: typeof performance !== 'undefined' ? performance.now() : 0,

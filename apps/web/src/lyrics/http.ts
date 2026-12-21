@@ -14,7 +14,8 @@ export const LYRIC_EXTENSION_ORIGINS = [
   'https://lyrics-api.boidu.dev',
   'https://unison.boidu.dev',
   'https://lyricsplus.prjktla.my.id',
-  'https://lyricsplus.binimum.org'
+  'https://lyricsplus.binimum.org',
+  'https://translate.googleapis.com'
 ];
 
 const DIRECT_TIMEOUT_MS = 6500;

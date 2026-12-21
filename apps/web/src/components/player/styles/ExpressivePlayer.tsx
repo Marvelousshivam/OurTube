@@ -25,6 +25,8 @@ const CSS = `
   padding: 8px 16px 24px;
   color: var(--md-sys-color-on-surface);
 }
+.otx-player[data-short='true'] { gap: 12px; padding: 4px 16px 16px; }
+.otx-player[data-short='true'] .otx-title { -webkit-line-clamp: 1; }
 .otx-art-stage { position: relative; flex: 0 0 auto; }
 .otx-art {
   position: absolute;
@@ -81,22 +83,29 @@ const CSS = `
 }
 `;
 
-function useArtSize(stageMode: boolean, isWideScreen: boolean) {
+/**
+ * Ring size from the space left once everything else fits: the title,
+ * controls and toolbar always stay on screen, and short windows (under
+ * 820 px) get a tighter layout without the lyric line.
+ */
+function useLayout(stageMode: boolean, isWideScreen: boolean) {
   const compute = () => {
-    if (typeof window === 'undefined') return 320;
-    const byHeight = window.innerHeight * (stageMode ? 0.36 : 0.42);
-    const byWidth = isWideScreen ? (stageMode ? 360 : 440) : window.innerWidth * 0.74;
-    return Math.round(Math.max(180, Math.min(byHeight, byWidth, 440)));
+    if (typeof window === 'undefined') return { ring: 320, short: false };
+    const short = window.innerHeight < 820;
+    const chrome = 68 + (short ? 316 : 470);
+    const byHeight = window.innerHeight - chrome;
+    const byWidth = isWideScreen ? (stageMode ? 380 : 440) : window.innerWidth * 0.74;
+    return { ring: Math.round(Math.max(150, Math.min(byHeight, byWidth, 440))), short };
   };
-  const [size, setSize] = useState(compute);
+  const [layout, setLayout] = useState(compute);
   useEffect(() => {
-    const onResize = () => setSize(compute());
+    const onResize = () => setLayout(compute());
     onResize();
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stageMode, isWideScreen]);
-  return size;
+  return layout;
 }
 
 export const ExpressivePlayer: React.FC<PlayerStyleProps> = ({
@@ -124,16 +133,16 @@ export const ExpressivePlayer: React.FC<PlayerStyleProps> = ({
 }) => {
   ensureStyles('otx-expressive', CSS);
   const { getProgress, getLevel, reduceMotion } = useLivePlayback();
-  const ring = useArtSize(stageMode, isWideScreen);
+  const { ring, short } = useLayout(stageMode, isWideScreen);
   const stroke = ring > 300 ? 8 : 6;
   const gap = stroke * 2.6;
   const art = ring - stroke * 2 - gap * 2;
   const total = duration || track.duration || 0;
   const artUrl = track.highResThumbnailUrl || track.thumbnailUrl;
-  const titleSize = Math.round(Math.min(44, Math.max(26, ring / 9)));
+  const titleSize = short ? Math.round(Math.min(32, Math.max(24, ring / 9))) : Math.round(Math.min(44, Math.max(26, ring / 9)));
 
   return (
-    <div className="otx-player" data-playing={isPlaying}>
+    <div className="otx-player" data-playing={isPlaying} data-short={short}>
       <div className="otx-art-stage" style={{ width: ring, height: ring }}>
         <div className="otx-art" data-keep-round style={{ width: art, height: art, left: (ring - art) / 2, top: (ring - art) / 2 }}>
           <img key={track.id} src={artUrl} alt="" referrerPolicy="no-referrer" draggable={false} />
@@ -159,7 +168,7 @@ export const ExpressivePlayer: React.FC<PlayerStyleProps> = ({
         <div className="otx-artist">{track.artist}</div>
       </div>
 
-      {!showLyrics && currentLyricLine && (
+      {!short && !showLyrics && currentLyricLine && (
         <button type="button" key={currentLyricLine} className="otx-lyric" onClick={onOpenLyrics} title="Open lyrics">
           {currentLyricLine}
         </button>
@@ -181,17 +190,17 @@ export const ExpressivePlayer: React.FC<PlayerStyleProps> = ({
             size={48}
           />
         )}
-        <ExpressiveButton icon="skip_previous" label="Previous" variant="tonal" size={64} onClick={onPrev} />
+        <ExpressiveButton icon="skip_previous" label="Previous" variant="tonal" size={short ? 56 : 64} onClick={onPrev} />
         <ExpressiveButton
           icon={isPlaying ? 'pause' : 'play_arrow'}
           label={isPlaying ? 'Pause' : 'Play'}
           variant="filled"
           selected={isPlaying}
-          size={88}
-          width={isPlaying ? 116 : 88}
+          size={short ? 72 : 88}
+          width={isPlaying ? (short ? 96 : 116) : short ? 72 : 88}
           onClick={onTogglePlay}
         />
-        <ExpressiveButton icon="skip_next" label="Next" variant="tonal" size={64} onClick={onNext} />
+        <ExpressiveButton icon="skip_next" label="Next" variant="tonal" size={short ? 56 : 64} onClick={onNext} />
         {onToggleRepeat && (
           <ExpressiveButton
             icon={repeatMode === 'one' ? 'repeat_one' : 'repeat'}

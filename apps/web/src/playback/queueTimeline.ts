@@ -220,3 +220,35 @@ export function shuffleUpcomingQueue(
 
   return [...historyAndCurrent, ...userEntries, ...shuffleable];
 }
+
+/**
+ * Moves an upcoming entry to another upcoming position (drag to reorder).
+ * Only entries after the current song move; history and the current song stay.
+ */
+export function moveUpcomingEntry(
+  currentQueue: QueueEntry[],
+  currentIndex: number,
+  from: number,
+  to: number
+): QueueEntry[] {
+  if (from === to || from <= currentIndex || to <= currentIndex) return currentQueue;
+  if (from >= currentQueue.length || to >= currentQueue.length) return currentQueue;
+  const queue = [...currentQueue];
+  const [moved] = queue.splice(from, 1);
+  queue.splice(to, 0, moved);
+  return queue;
+}
+
+/** Moves an upcoming entry to play right after the current song, as a hand-queued one. */
+export function playEntryNext(currentQueue: QueueEntry[], currentIndex: number, index: number): QueueEntry[] {
+  if (index <= currentIndex || index >= currentQueue.length) return currentQueue;
+  const queue = [...currentQueue];
+  const [moved] = queue.splice(index, 1);
+  queue.splice(currentIndex + 1, 0, { ...moved, tier: 'user' });
+  return queue;
+}
+
+/** Drops every hand-queued and album/playlist entry after the current song (autoplay refills itself). */
+export function clearUpcoming(currentQueue: QueueEntry[], currentIndex: number): QueueEntry[] {
+  return currentQueue.filter((item, idx) => idx <= currentIndex || item.tier === 'autoplay');
+}
