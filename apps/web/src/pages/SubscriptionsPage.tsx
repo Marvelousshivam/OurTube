@@ -273,7 +273,7 @@ export const SubscriptionsPage: React.FC<SubscriptionsPageProps> = ({ onPlayVide
                 alignItems: 'center',
                 justifyContent: 'center',
                 cursor: 'pointer',
-                transition: 'all 160ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                transition: 'all 160ms var(--m3-spring-spatial-fast)'
               }}
             >
               <span className="material-symbols-rounded" style={{ fontSize: '19px' }}>
@@ -302,7 +302,7 @@ export const SubscriptionsPage: React.FC<SubscriptionsPageProps> = ({ onPlayVide
                 alignItems: 'center',
                 justifyContent: 'center',
                 cursor: 'pointer',
-                transition: 'all 160ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                transition: 'all 160ms var(--m3-spring-spatial-fast)'
               }}
             >
               <span className="material-symbols-rounded" style={{ fontSize: '19px' }}>
@@ -400,7 +400,7 @@ export const SubscriptionsPage: React.FC<SubscriptionsPageProps> = ({ onPlayVide
                 display: 'flex',
                 alignItems: 'center',
                 gap: '6px',
-                transition: 'all 160ms cubic-bezier(0.34, 1.56, 0.64, 1)',
+                transition: 'all 160ms var(--m3-spring-spatial-fast)',
                 flexShrink: 0
               }}
               onMouseEnter={(e) => {

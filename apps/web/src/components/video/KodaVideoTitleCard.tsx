@@ -173,7 +173,7 @@ export const KodaVideoTitleCard: React.FC<KodaVideoTitleCardProps> = ({
           : '1px solid var(--md-sys-color-outline-variant, rgba(255, 255, 255, 0.08))',
         overflow: 'hidden',
         transition:
-          'border-radius 340ms var(--m3-spring-spatial-default, cubic-bezier(0.34, 1.56, 0.64, 1)), border-color 220ms ease, background-color 220ms ease',
+          'border-radius 340ms var(--m3-spring-spatial-default, var(--m3-spring-spatial-default)), border-color 220ms ease, background-color 220ms ease',
         ...style
       }}
     >
@@ -262,7 +262,7 @@ export const KodaVideoTitleCard: React.FC<KodaVideoTitleCardProps> = ({
               alignItems: 'center',
               justifyContent: 'center',
               transition:
-                'border-radius 280ms var(--m3-spring-spatial-default, cubic-bezier(0.34, 1.56, 0.64, 1)), background-color 200ms ease'
+                'border-radius 280ms var(--m3-spring-spatial-default, var(--m3-spring-spatial-default)), background-color 200ms ease'
             }}
           >
             <span
@@ -275,7 +275,7 @@ export const KodaVideoTitleCard: React.FC<KodaVideoTitleCardProps> = ({
                 display: 'inline-block',
                 transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
                 transition:
-                  'transform 360ms var(--m3-spring-spatial-default, cubic-bezier(0.34, 1.56, 0.64, 1)), color 200ms ease'
+                  'transform 360ms var(--m3-spring-spatial-default, var(--m3-spring-spatial-default)), color 200ms ease'
               }}
             >
               expand_more

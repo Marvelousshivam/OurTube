@@ -403,7 +403,7 @@ export const VideoHomePage: React.FC<VideoHomePageProps> = ({
                         : 'var(--md-sys-color-on-surface)',
                       outline: 'none',
                       transition:
-                        'border-radius 260ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 180ms ease, transform 150ms ease',
+                        'border-radius 260ms var(--m3-spring-spatial-fast), background-color 180ms ease, transform 150ms ease',
                       flexShrink: 0
                     }}
                     onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.94)')}
@@ -507,7 +507,7 @@ export const VideoHomePage: React.FC<VideoHomePageProps> = ({
                       whiteSpace: 'nowrap',
                       cursor: 'pointer',
                       transition:
-                        'border-radius 240ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 160ms ease'
+                        'border-radius 240ms var(--m3-spring-spatial-fast), background-color 160ms ease'
                     }}
                   >
                     {f.label}
@@ -688,7 +688,7 @@ export const VideoHomePage: React.FC<VideoHomePageProps> = ({
                       cursor: 'pointer',
                       flexShrink: 0,
                       transition:
-                        'border-radius 260ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 180ms ease, transform 180ms ease'
+                        'border-radius 260ms var(--m3-spring-spatial-fast), background-color 180ms ease, transform 180ms ease'
                     }}
                     onMouseEnter={(e) => {
                       e.currentTarget.style.backgroundColor =

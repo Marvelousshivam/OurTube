@@ -18,6 +18,10 @@ import { GesturePlayer } from './styles/GesturePlayer';
 import { HeroPlayer } from './styles/HeroPlayer';
 import { MorphPlayer } from './styles/MorphPlayer';
 import { DialPlayer } from './styles/DialPlayer';
+import { ExpressivePlayer } from './styles/ExpressivePlayer';
+import { StagePlayer } from './styles/StagePlayer';
+import { CompactPlayer } from './styles/CompactPlayer';
+import type { PlayerStyleProps } from './base/types';
 
 const SPEED_STEPS = [0.8, 1.0, 1.25, 1.5, 2.0];
 const SLEEP_STEPS: (number | null)[] = [null, 15, 30, 60, SLEEP_END_OF_TRACK];
@@ -240,7 +244,38 @@ export const ExpandedPlayer: React.FC = () => {
       ? showCompanion && desktopSideTab === 'lyrics'
       : isLyricsOpen;
 
+    // The shared contract the newer styles are built on (base/types.ts).
+    const common: PlayerStyleProps = {
+      track: currentTrack,
+      isPlaying,
+      currentTime,
+      duration,
+      isLiked: liked,
+      repeatMode,
+      isShuffled,
+      stageMode,
+      isWideScreen,
+      showLyrics: isLyricsVisible,
+      currentLyricLine,
+      queueCount: queue.length,
+      onTogglePlay: togglePlay,
+      onSeek: seek,
+      onNext: nextTrack,
+      onPrev: prevTrack,
+      onToggleLike: () => toggleLikeTrack(currentTrack),
+      onToggleRepeat: toggleRepeat,
+      onToggleShuffle: toggleShuffle,
+      onOpenLyrics: openLyricsTab,
+      onOpenQueue: openQueueTab
+    };
+
     switch (playerStyle) {
+      case 'EXPRESSIVE':
+        return <ExpressivePlayer {...common} />;
+      case 'STAGE':
+        return <StagePlayer {...common} />;
+      case 'COMPACT':
+        return <CompactPlayer {...common} />;
       case 'EDITORIAL':
         return (
           <EditorialPlayer
@@ -863,7 +898,19 @@ export const ExpandedPlayer: React.FC = () => {
                 height: '100%',
                 minHeight: 0,
                 overflow: 'hidden',
-                animation: 'fadeInSlide 320ms cubic-bezier(0.2, 0.9, 0.3, 1)'
+                animation: 'fadeInSlide 320ms cubic-bezier(0.2, 0.9, 0.3, 1)',
+                // Above the full-bleed Stage style, on a frosted panel there.
+                position: 'relative',
+                zIndex: 1,
+                ...(playerStyle === 'STAGE' && playbackMode !== 'video'
+                  ? {
+                      padding: '16px',
+                      borderRadius: '28px',
+                      background: 'color-mix(in srgb, var(--md-sys-color-surface-container-high) 82%, transparent)',
+                      backdropFilter: 'blur(24px) saturate(150%)',
+                      marginBottom: '96px'
+                    }
+                  : {})
               }}
             >
               {/* Connected Segmented Tab Selector Bar */}
@@ -902,7 +949,7 @@ export const ExpandedPlayer: React.FC = () => {
                       fontSize: '12px',
                       fontWeight: 800,
                       cursor: 'pointer',
-                      transition: 'all 220ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                      transition: 'all 220ms var(--m3-spring-spatial-fast)'
                     }}
                   >
                     <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
@@ -935,7 +982,7 @@ export const ExpandedPlayer: React.FC = () => {
                       fontSize: '12px',
                       fontWeight: 800,
                       cursor: 'pointer',
-                      transition: 'all 220ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                      transition: 'all 220ms var(--m3-spring-spatial-fast)'
                     }}
                   >
                     <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
@@ -968,7 +1015,7 @@ export const ExpandedPlayer: React.FC = () => {
                       fontSize: '12px',
                       fontWeight: 800,
                       cursor: 'pointer',
-                      transition: 'all 220ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                      transition: 'all 220ms var(--m3-spring-spatial-fast)'
                     }}
                   >
                     <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>

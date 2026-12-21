@@ -320,6 +320,10 @@ export async function resolveLosslessForTrack(
           if (titleExact) score += 60;
           else score += 30;
 
+          // Already on the addon's host ("Cached" in its quality text): the link
+          // works immediately instead of waiting for the file to be fetched.
+          if (/\bcached\b/i.test(c.infotext || '')) score += 20;
+
           if (fullArtistExact) score += 50;
           else if (artistExact) score += 40;
           else if (artistContains) score += 25;
@@ -367,18 +371,43 @@ export async function resolveLosslessForTrack(
         if (streamData.encrypted === true) {
           continue;
         }
+
+        // Desktop: make sure the link really serves audio before using it.
+        // Dead links (expired, or the file not ready on the host: HTTP 422)
+        // and error pages otherwise showed "lossless" and then failed.
+        let probedKind: string | null = null;
+        if (isTauri) {
+          const probe = await invoke<{ ok: boolean; status: number; kind: string; reason?: string }>(
+            'addon_probe_stream',
+            { url: streamData.url }
+          ).catch(() => null);
+          if (!probe?.ok) {
+            console.warn(
+              `[OurTube Lossless] ${addon.name}: link for "${match.title}" unusable (${probe?.reason ?? 'no answer'}); trying the next match`
+            );
+            continue;
+          }
+          // An MP3 isn't lossless; YouTube's 256k AAC is the better pick.
+          if (probe.kind === 'mp3') {
+            continue;
+          }
+          probedKind = probe.kind;
+        }
         const sampleRate = Number(streamData.sampleRate) || 44100;
         const bitDepth =
           Number(streamData.bitDepth) ||
           (streamData.quality?.toLowerCase().includes('hi-res') ? 24 : 16);
         const bitrateKbps =
           Number(streamData.bitrate) || Math.round((sampleRate * bitDepth * 2) / 1000);
-        const codec = (
+        const reportedCodec = (
           streamData.codec ||
           streamData.container ||
           streamData.format ||
           'flac'
         ).toUpperCase();
+        // The file's own header beats the addon's description when they differ.
+        const codec =
+          probedKind === 'flac' ? 'FLAC' : probedKind === 'wav' ? 'WAV' : reportedCodec;
 
         const rateKhz = (sampleRate / 1000).toFixed(sampleRate % 1000 === 0 ? 0 : 1);
         const isHiRes = bitDepth >= 24 || sampleRate >= 88200;

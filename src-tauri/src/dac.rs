@@ -887,6 +887,8 @@ fn run_dac_playback(
 
     let mut pcm_buffer: Vec<u8> = Vec::with_capacity(65536);
     let mut last_emit = Instant::now();
+    // Live spectrum for the visualizers (the webview can't hear this engine).
+    let mut analyzer = crate::spectrum::Analyzer::new(sample_rate);
     let mut missed_events: u32 = 0;
 
     while is_session_active(session_id) {
@@ -922,6 +924,7 @@ fn run_dac_playback(
                     if format_reader.seek(SeekMode::Accurate, seek_to).is_ok() {
                         decoder.reset();
                         pcm_buffer.clear();
+                        analyzer.reset();
                         if !is_paused {
                             let _ = audio_client.stop_stream();
                         }
@@ -992,6 +995,25 @@ fn run_dac_playback(
                         Ok(audio_buf) => {
                             let spec = *audio_buf.spec();
                             let duration = audio_buf.capacity() as u64;
+
+                            {
+                                let mut mono_src = SampleBuffer::<f32>::new(duration, spec);
+                                mono_src.copy_interleaved_ref(audio_buf.clone());
+                                if let Some((bands, level)) = analyzer
+                                    .push_interleaved(mono_src.samples(), spec.channels.count())
+                                {
+                                    if is_session_active(session_id) {
+                                        let _ = app.emit(
+                                            "dac-bands",
+                                            crate::spectrum::BandsFrame {
+                                                session_id,
+                                                bands,
+                                                level,
+                                            },
+                                        );
+                                    }
+                                }
+                            }
                             // Read once per packet; 1.0 skips scaling entirely.
                             let gain = volume();
                             let scaled = gain < 0.9999;

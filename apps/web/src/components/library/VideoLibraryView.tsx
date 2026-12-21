@@ -575,7 +575,7 @@ export const VideoLibraryView: React.FC<VideoLibraryViewProps> = ({ onPlayVideo,
                 fontWeight: 700,
                 cursor: 'pointer',
                 boxShadow: '0 2px 10px rgba(255, 216, 228, 0.3)',
-                transition: 'transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                transition: 'transform 160ms var(--m3-spring-spatial-fast)'
               }}
               onMouseEnter={(e) => (e.currentTarget.style.transform = 'scale(1.04)')}
               onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
@@ -925,6 +925,6 @@ const filterPillStyle = (isSelected: boolean): React.CSSProperties => ({
   color: isSelected ? '#381e72' : 'var(--md-sys-color-on-surface, #e6e1e5)',
   boxShadow: isSelected ? '0 2px 8px rgba(244, 114, 182, 0.25)' : 'none',
   outline: 'none',
-  transition: 'all 180ms cubic-bezier(0.34, 1.56, 0.64, 1)',
+  transition: 'all 180ms var(--m3-spring-spatial-fast)',
   flexShrink: 0
 });

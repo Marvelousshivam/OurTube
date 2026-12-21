@@ -74,7 +74,7 @@ export const ModeMorphButton: React.FC<ModeMorphButtonProps> = ({
         appearance: 'none',
         WebkitAppearance: 'none',
         transform: `scale(${isPressed ? 0.88 : isHovered ? 1.05 : 1})`,
-        transition: 'transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+        transition: 'transform 200ms var(--m3-spring-spatial-fast)'
       }}
     >
       {/* Morphing Background Container with 90° Turn */}
@@ -94,7 +94,7 @@ export const ModeMorphButton: React.FC<ModeMorphButtonProps> = ({
             : '0 2px 8px rgba(103, 80, 164, 0.22)',
           transform: `rotate(${videoMode ? 90 : 0}deg)`,
           transition:
-            'border-radius 420ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 300ms ease, transform 450ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 300ms ease',
+            'border-radius 420ms var(--m3-spring-spatial-default), background-color 300ms ease, transform 450ms var(--m3-spring-spatial-default), box-shadow 300ms ease',
           pointerEvents: 'none'
         }}
       />
@@ -118,7 +118,7 @@ export const ModeMorphButton: React.FC<ModeMorphButtonProps> = ({
           style={{
             fontSize: '22px',
             lineHeight: 1,
-            animation: 'kodaIconPop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both',
+            animation: 'kodaIconPop 320ms var(--m3-spring-spatial-fast) both',
             fontVariationSettings: "'FILL' 1, 'wght' 600"
           }}
         >

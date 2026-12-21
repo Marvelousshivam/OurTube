@@ -166,7 +166,7 @@ export const YourMixHero: React.FC<YourMixHeroProps> = ({
           border: '2px solid rgba(255, 255, 255, 0.12)',
           cursor: 'pointer',
           transition:
-            'border-radius 500ms cubic-bezier(0.34, 1.56, 0.64, 1), transform 220ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 300ms ease',
+            'border-radius 500ms var(--m3-spring-spatial-default), transform 220ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 300ms ease',
           position: 'relative',
           zIndex: 2
         }}
@@ -257,7 +257,7 @@ export const YourMixHero: React.FC<YourMixHeroProps> = ({
           cursor: 'pointer',
           zIndex: 3,
           transform: `translate3d(${-tilt.dx * 0.65}px, ${-tilt.dy * 0.65}px, 20px)`,
-          transition: 'transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 250ms ease'
+          transition: 'transform 240ms var(--m3-spring-spatial-fast), box-shadow 250ms ease'
         }}
         title={`${secondaryTrack.title} • ${secondaryTrack.artist}`}
       >
@@ -288,7 +288,7 @@ export const YourMixHero: React.FC<YourMixHeroProps> = ({
           cursor: 'pointer',
           zIndex: 3,
           transform: `translate3d(${-tilt.dx * 0.5}px, ${-tilt.dy * 0.5}px, 16px)`,
-          transition: 'transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 250ms ease'
+          transition: 'transform 240ms var(--m3-spring-spatial-fast), box-shadow 250ms ease'
         }}
         title={`${tertiaryTrack.title} • ${tertiaryTrack.artist}`}
       >
@@ -474,7 +474,7 @@ export const YourMixHero: React.FC<YourMixHeroProps> = ({
                   ? 'scale(1.03) translateY(-1px)'
                   : 'scale(1)',
                 transition:
-                  'border-radius 320ms cubic-bezier(0.34, 1.56, 0.64, 1), transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 200ms ease'
+                  'border-radius 320ms var(--m3-spring-spatial-fast), transform 200ms var(--m3-spring-spatial-fast), box-shadow 200ms ease'
               }}
               title="Play Your Mix"
             >
@@ -521,7 +521,7 @@ export const YourMixHero: React.FC<YourMixHeroProps> = ({
                 cursor: 'pointer',
                 transform: isShuffleHovered ? 'scale(1.03) translateY(-1px)' : 'scale(1)',
                 transition:
-                  'border-radius 320ms cubic-bezier(0.34, 1.56, 0.64, 1), transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 150ms ease'
+                  'border-radius 320ms var(--m3-spring-spatial-fast), transform 200ms var(--m3-spring-spatial-fast), background-color 150ms ease'
               }}
               title="Shuffle Your Mix"
             >
@@ -552,7 +552,7 @@ export const YourMixHero: React.FC<YourMixHeroProps> = ({
                 fontSize: '13px',
                 fontWeight: 700,
                 cursor: 'pointer',
-                transition: 'all 220ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                transition: 'all 220ms var(--m3-spring-spatial-fast)'
               }}
               title="Add mix tracks to queue"
             >
@@ -622,7 +622,7 @@ export const YourMixHero: React.FC<YourMixHeroProps> = ({
                           borderRadius: isPreviewed || isThisTrackPlaying ? '50%' : '10px',
                           overflow: 'hidden',
                           flexShrink: 0,
-                          transition: 'border-radius 280ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                          transition: 'border-radius 280ms var(--m3-spring-spatial-fast)'
                         }}
                       >
                         <img

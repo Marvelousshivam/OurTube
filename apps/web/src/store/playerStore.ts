@@ -20,7 +20,8 @@ import {
   prefetchStream,
   prefetchVideoStream,
   getCachedStream,
-  invalidateStreamCache
+  invalidateStreamCache,
+  toDesktopStreamUrl
 } from '../api/streamResolver';
 import { sizedArtwork } from '../api/artworkService';
 import {
@@ -412,7 +413,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   isExpanded: false,
   isLyricsOpen: false,
   isQueueOpen: false,
-  playerStyle: (localStorage.getItem('koda_player_style') as PlayerStyle) || 'EDITORIAL',
+  playerStyle: (localStorage.getItem('koda_player_style') as PlayerStyle) || 'EXPRESSIVE',
   ambientBackground: localStorage.getItem('koda_ambient_bg') !== 'false',
   autoplay: localStorage.getItem('koda_auto_load_queue') !== 'false' && localStorage.getItem('ourtube_autoplay') !== 'false',
   lyricsData: null,
@@ -1063,8 +1064,15 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
           ? `${bitDepth}-BIT ${codec} • BIT-PERFECT`
           : `${bitDepth}-BIT ${codec}`;
 
+        // Desktop: play through the local stream server (one CORS origin for
+        // the visualizers' analyser); the DAC engine unwraps it again.
+        const playUrl = await toDesktopStreamUrl(losslessRes.url).catch(() => losslessRes.url);
+        if (reqToken !== activePlaybackToken) {
+          return;
+        }
+
         set({
-          streamAudioUrl: losslessRes.url,
+          streamAudioUrl: playUrl,
           fallbackAudioUrl: res?.audioUrl || null,
           streamVideoUrl: null,
           isPlaying: get().isPlaying,

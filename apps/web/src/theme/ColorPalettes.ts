@@ -1,14 +1,5 @@
-import {
-  Hct,
-  SchemeTonalSpot,
-  SchemeExpressive,
-  SchemeVibrant,
-  SchemeFruitSalad,
-  SchemeMonochrome,
-  MaterialDynamicColors,
-  hexFromArgb,
-  argbFromHex
-} from '@material/material-color-utilities';
+import { argbFromHex } from '@material/material-color-utilities';
+import { schemeTokens } from './themeEngine';
 
 export interface AppPalette {
   id: string;
@@ -19,7 +10,14 @@ export interface AppPalette {
   seedTertiary: string;
 }
 
-export type PaletteStyle = 'TONAL_SPOT' | 'EXPRESSIVE' | 'VIBRANT' | 'FRUIT_SALAD' | 'MONOCHROME';
+export type PaletteStyle =
+  | 'TONAL_SPOT'
+  | 'EXPRESSIVE'
+  | 'VIBRANT'
+  | 'FRUIT_SALAD'
+  | 'MONOCHROME'
+  | 'NEUTRAL'
+  | 'CONTENT';
 
 export const APP_PALETTES: AppPalette[] = [
   // Vibrant
@@ -70,95 +68,14 @@ export function findPalette(id: string): AppPalette | undefined {
 }
 
 /**
- * Builds Material 3 Expressive CSS variables dictionary from palette and style
+ * Material 3 colour tokens for a palette (used for previews; the live theme is
+ * applied by themeEngine.ts).
  */
 export function buildPaletteTokens(
   palette: AppPalette,
   dark: boolean = true,
   style: PaletteStyle = 'TONAL_SPOT'
 ): Record<string, string> {
-  const hct = Hct.fromInt(argbFromHex(palette.seedPrimary));
-  let scheme;
-
-  if (palette.id === 'black' || palette.id === 'white') {
-    scheme = new SchemeMonochrome(hct, dark, 0);
-  } else {
-    switch (style) {
-      case 'EXPRESSIVE':
-        scheme = new SchemeExpressive(hct, dark, 0);
-        break;
-      case 'VIBRANT':
-        scheme = new SchemeVibrant(hct, dark, 0);
-        break;
-      case 'FRUIT_SALAD':
-        scheme = new SchemeFruitSalad(hct, dark, 0);
-        break;
-      case 'MONOCHROME':
-        scheme = new SchemeMonochrome(hct, dark, 0);
-        break;
-      case 'TONAL_SPOT':
-      default:
-        scheme = new SchemeTonalSpot(hct, dark, 0);
-        break;
-    }
-  }
-
-  const tokens: Record<string, string> = {
-    '--md-sys-color-primary': hexFromArgb(MaterialDynamicColors.primary.getArgb(scheme)),
-    '--md-sys-color-on-primary': hexFromArgb(MaterialDynamicColors.onPrimary.getArgb(scheme)),
-    '--md-sys-color-primary-container': hexFromArgb(MaterialDynamicColors.primaryContainer.getArgb(scheme)),
-    '--md-sys-color-on-primary-container': hexFromArgb(MaterialDynamicColors.onPrimaryContainer.getArgb(scheme)),
-    '--md-sys-color-secondary': hexFromArgb(MaterialDynamicColors.secondary.getArgb(scheme)),
-    '--md-sys-color-on-secondary': hexFromArgb(MaterialDynamicColors.onSecondary.getArgb(scheme)),
-    '--md-sys-color-secondary-container': hexFromArgb(MaterialDynamicColors.secondaryContainer.getArgb(scheme)),
-    '--md-sys-color-on-secondary-container': hexFromArgb(MaterialDynamicColors.onSecondaryContainer.getArgb(scheme)),
-    '--md-sys-color-tertiary': hexFromArgb(MaterialDynamicColors.tertiary.getArgb(scheme)),
-    '--md-sys-color-on-tertiary': hexFromArgb(MaterialDynamicColors.onTertiary.getArgb(scheme)),
-    '--md-sys-color-tertiary-container': hexFromArgb(MaterialDynamicColors.tertiaryContainer.getArgb(scheme)),
-    '--md-sys-color-on-tertiary-container': hexFromArgb(MaterialDynamicColors.onTertiaryContainer.getArgb(scheme)),
-    '--md-sys-color-surface': hexFromArgb(MaterialDynamicColors.surface.getArgb(scheme)),
-    '--md-sys-color-on-surface': hexFromArgb(MaterialDynamicColors.onSurface.getArgb(scheme)),
-    '--md-sys-color-surface-variant': hexFromArgb(MaterialDynamicColors.surfaceVariant.getArgb(scheme)),
-    '--md-sys-color-on-surface-variant': hexFromArgb(MaterialDynamicColors.onSurfaceVariant.getArgb(scheme)),
-    '--md-sys-color-surface-dim': hexFromArgb(MaterialDynamicColors.surfaceDim.getArgb(scheme)),
-    '--md-sys-color-surface-bright': hexFromArgb(MaterialDynamicColors.surfaceBright.getArgb(scheme)),
-    '--md-sys-color-surface-container-lowest': hexFromArgb(MaterialDynamicColors.surfaceContainerLowest.getArgb(scheme)),
-    '--md-sys-color-surface-container-low': hexFromArgb(MaterialDynamicColors.surfaceContainerLow.getArgb(scheme)),
-    '--md-sys-color-surface-container': hexFromArgb(MaterialDynamicColors.surfaceContainer.getArgb(scheme)),
-    '--md-sys-color-surface-container-high': hexFromArgb(MaterialDynamicColors.surfaceContainerHigh.getArgb(scheme)),
-    '--md-sys-color-surface-container-highest': hexFromArgb(MaterialDynamicColors.surfaceContainerHighest.getArgb(scheme)),
-    '--md-sys-color-outline': hexFromArgb(MaterialDynamicColors.outline.getArgb(scheme)),
-    '--md-sys-color-outline-variant': hexFromArgb(MaterialDynamicColors.outlineVariant.getArgb(scheme)),
-    '--md-sys-color-background': hexFromArgb(MaterialDynamicColors.background.getArgb(scheme)),
-    '--md-sys-color-on-background': hexFromArgb(MaterialDynamicColors.onBackground.getArgb(scheme)),
-    '--md-sys-color-inverse-surface': hexFromArgb(MaterialDynamicColors.inverseSurface.getArgb(scheme)),
-    '--md-sys-color-inverse-on-surface': hexFromArgb(MaterialDynamicColors.inverseOnSurface.getArgb(scheme)),
-    '--md-sys-color-inverse-primary': hexFromArgb(MaterialDynamicColors.inversePrimary.getArgb(scheme)),
-    '--md-sys-elevation-shadow': dark ? 'rgba(0, 0, 0, 0.45)' : 'rgba(0, 0, 0, 0.08)'
-  };
-
-  return tokens;
-}
-
-/**
- * Applies palette tokens directly to DOM documentElement
- */
-export function applyPaletteTheme(
-  palette: AppPalette,
-  dark: boolean = true,
-  style: PaletteStyle = 'TONAL_SPOT'
-) {
-  const tokens = buildPaletteTokens(palette, dark, style);
-  const root = document.documentElement;
-  for (const [key, val] of Object.entries(tokens)) {
-    root.style.setProperty(key, val);
-  }
-  root.setAttribute('data-theme', dark ? 'dark' : 'light');
-  if (dark) {
-    root.classList.remove('light-mode');
-    root.classList.add('dark-mode');
-  } else {
-    root.classList.remove('dark-mode');
-    root.classList.add('light-mode');
-  }
+  const mono = palette.id === 'black' || palette.id === 'white';
+  return schemeTokens(argbFromHex(palette.seedPrimary), mono ? 'MONOCHROME' : style, dark);
 }

@@ -302,7 +302,7 @@ export const BentoPlayer: React.FC<BentoPlayerProps> = ({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          transition: 'all 180ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+          transition: 'all 180ms var(--m3-spring-spatial-fast)'
         }}
         title="Previous track"
         onMouseDown={(e) => (e.currentTarget.style.transform = 'translateX(-3px) scale(0.94)')}
@@ -328,7 +328,7 @@ export const BentoPlayer: React.FC<BentoPlayerProps> = ({
           alignItems: 'center',
           justifyContent: 'center',
           boxShadow: '0 6px 20px rgba(0,0,0,0.28)',
-          transition: 'border-radius 340ms cubic-bezier(0.34, 1.56, 0.64, 1), transform 150ms ease'
+          transition: 'border-radius 340ms var(--m3-spring-spatial-fast), transform 150ms ease'
         }}
         title={isPlaying ? 'Pause' : 'Play'}
         onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.95)')}
@@ -356,7 +356,7 @@ export const BentoPlayer: React.FC<BentoPlayerProps> = ({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          transition: 'all 180ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+          transition: 'all 180ms var(--m3-spring-spatial-fast)'
         }}
         title="Next track"
         onMouseDown={(e) => (e.currentTarget.style.transform = 'translateX(3px) scale(0.94)')}
@@ -387,7 +387,7 @@ export const BentoPlayer: React.FC<BentoPlayerProps> = ({
           justifyContent: 'center',
           cursor: 'pointer',
           flexShrink: 0,
-          transition: 'all 220ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+          transition: 'all 220ms var(--m3-spring-spatial-fast)'
         }}
         title={isLiked ? 'Unlike' : 'Like'}
       >
@@ -417,7 +417,7 @@ export const BentoPlayer: React.FC<BentoPlayerProps> = ({
           justifyContent: 'center',
           cursor: 'pointer',
           flexShrink: 0,
-          transition: 'all 220ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+          transition: 'all 220ms var(--m3-spring-spatial-fast)'
         }}
         title={isShuffled ? 'Shuffle enabled' : 'Shuffle disabled'}
       >
@@ -445,7 +445,7 @@ export const BentoPlayer: React.FC<BentoPlayerProps> = ({
           justifyContent: 'center',
           cursor: 'pointer',
           flexShrink: 0,
-          transition: 'all 220ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+          transition: 'all 220ms var(--m3-spring-spatial-fast)'
         }}
         title={`Repeat: ${repeatMode}`}
       >
@@ -469,7 +469,7 @@ export const BentoPlayer: React.FC<BentoPlayerProps> = ({
           justifyContent: 'center',
           cursor: 'pointer',
           flexShrink: 0,
-          transition: 'all 220ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+          transition: 'all 220ms var(--m3-spring-spatial-fast)'
         }}
         title={showLyrics ? 'Hide synced lyrics' : 'Show synced lyrics'}
       >

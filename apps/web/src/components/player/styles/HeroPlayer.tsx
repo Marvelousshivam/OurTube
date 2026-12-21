@@ -126,7 +126,7 @@ export const HeroPlayer: React.FC<HeroPlayerProps> = ({
             alignItems: 'center',
             justifyContent: 'center',
             flexShrink: 0,
-            transition: 'all 240ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+            transition: 'all 240ms var(--m3-spring-spatial-fast)'
           }}
           title={isLiked ? 'Remove from liked' : 'Like track'}
         >
@@ -216,7 +216,7 @@ export const HeroPlayer: React.FC<HeroPlayerProps> = ({
             alignItems: 'center',
             justifyContent: 'center',
             boxShadow: '0 8px 28px -4px rgba(0, 0, 0, 0.45)',
-            transition: 'border-radius 360ms cubic-bezier(0.34, 1.56, 0.64, 1), transform 120ms ease'
+            transition: 'border-radius 360ms var(--m3-spring-spatial-fast), transform 120ms ease'
           }}
           title={isPlaying ? 'Pause' : 'Play'}
           onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.96)')}
@@ -248,7 +248,7 @@ export const HeroPlayer: React.FC<HeroPlayerProps> = ({
                 alignItems: 'center',
                 justifyContent: 'center',
                 cursor: 'pointer',
-                transition: 'transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                transition: 'transform 150ms var(--m3-spring-spatial-fast)'
               }}
               title="Previous"
               onMouseDown={(e) => (e.currentTarget.style.transform = 'translateX(-3px) scale(0.92)')}
@@ -273,7 +273,7 @@ export const HeroPlayer: React.FC<HeroPlayerProps> = ({
                 alignItems: 'center',
                 justifyContent: 'center',
                 cursor: 'pointer',
-                transition: 'transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                transition: 'transform 150ms var(--m3-spring-spatial-fast)'
               }}
               title="Next"
               onMouseDown={(e) => (e.currentTarget.style.transform = 'translateX(3px) scale(0.92)')}
@@ -300,7 +300,7 @@ export const HeroPlayer: React.FC<HeroPlayerProps> = ({
                 alignItems: 'center',
                 justifyContent: 'center',
                 cursor: 'pointer',
-                transition: 'all 220ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                transition: 'all 220ms var(--m3-spring-spatial-fast)'
               }}
               title="Shuffle"
             >
@@ -322,7 +322,7 @@ export const HeroPlayer: React.FC<HeroPlayerProps> = ({
                 alignItems: 'center',
                 justifyContent: 'center',
                 cursor: 'pointer',
-                transition: 'all 220ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                transition: 'all 220ms var(--m3-spring-spatial-fast)'
               }}
               title={`Repeat: ${repeatMode}`}
             >
@@ -344,7 +344,7 @@ export const HeroPlayer: React.FC<HeroPlayerProps> = ({
                 alignItems: 'center',
                 justifyContent: 'center',
                 cursor: 'pointer',
-                transition: 'all 220ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                transition: 'all 220ms var(--m3-spring-spatial-fast)'
               }}
               title={showLyrics ? 'Hide lyrics' : 'Show lyrics'}
             >

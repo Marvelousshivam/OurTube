@@ -497,6 +497,44 @@ async function wrapDesktopMediaUrl(rawUrl?: string | null): Promise<string | und
   return `http://127.0.0.1:${port}/stream?url=${encodeURIComponent(rawUrl)}`;
 }
 
+/**
+ * Desktop: the local stream-server address for any http(s) media link, so the
+ * <audio> element only ever loads from one origin that answers CORS. That is
+ * what lets the visualizers' AnalyserNode hear every stream (googlevideo and
+ * lossless addon links alike). Non-googlevideo links are allow-listed in Rust
+ * first. Outside the desktop app the link is returned unchanged.
+ */
+export async function toDesktopStreamUrl(rawUrl: string): Promise<string> {
+  if (!isDesktopApp() || isDesktopStreamUrl(rawUrl)) return rawUrl;
+  let host = '';
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return rawUrl;
+    host = parsed.hostname;
+  } catch {
+    return rawUrl;
+  }
+  if (host !== 'googlevideo.com' && !host.endsWith('.googlevideo.com')) {
+    await invoke('allow_stream_url', { url: rawUrl });
+  }
+  const port = await getDesktopStreamPort();
+  return `http://127.0.0.1:${port}/stream?url=${encodeURIComponent(rawUrl)}`;
+}
+
+export function isDesktopStreamUrl(url: string | null | undefined): boolean {
+  return Boolean(url && url.startsWith('http://127.0.0.1:') && url.includes('/stream?url='));
+}
+
+/** The original link inside a local stream-server address (for the DAC engine). */
+export function unwrapDesktopStreamUrl(url: string): string {
+  if (!isDesktopStreamUrl(url)) return url;
+  try {
+    return new URL(url).searchParams.get('url') || url;
+  } catch {
+    return url;
+  }
+}
+
 async function wrapDesktopStreamUrls(res: StreamResolutionResponse): Promise<StreamResolutionResponse> {
   const audioTracks = res.audioTracks
     ? await Promise.all(

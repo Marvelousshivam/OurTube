@@ -235,7 +235,7 @@ export const CreatorAvatarRail: React.FC<CreatorAvatarRailProps> = ({
                 selectedChannelId === null
                   ? '0 0 0 2px var(--md-sys-color-background, #141218), 0 0 0 4px var(--md-sys-color-primary, #ffd8e4)'
                   : 'none',
-              transition: 'transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 160ms ease'
+              transition: 'transform 160ms var(--m3-spring-spatial-fast), background-color 160ms ease'
             }}
             onMouseEnter={(e) => {
               e.currentTarget.style.transform = 'scale(1.08)';
@@ -296,7 +296,7 @@ export const CreatorAvatarRail: React.FC<CreatorAvatarRailProps> = ({
                   width: '48px',
                   height: '48px',
                   borderRadius: '50%',
-                  transition: 'transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                  transition: 'transform 160ms var(--m3-spring-spatial-fast)'
                 }}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.transform = 'scale(1.08)';

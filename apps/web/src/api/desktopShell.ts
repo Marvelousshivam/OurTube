@@ -15,6 +15,8 @@ import { usePlayerStore } from '../store/playerStore';
 import { useSettingsStore } from '../store/settingsStore';
 import { useTasteStore } from '../store/tasteStore';
 import { isDesktopApp } from './desktop';
+import { startAudioBands } from '../audio/audioBands';
+import { currentThemeTokens } from '../theme/themeEngine';
 
 export interface MiniPlayerSnapshot {
   hasTrack: boolean;
@@ -41,6 +43,7 @@ const THEME_VARS = [
   '--md-sys-color-on-primary',
   '--md-sys-color-primary-container',
   '--md-sys-color-on-primary-container',
+  '--md-sys-color-secondary-container',
   '--md-sys-color-surface',
   '--md-sys-color-surface-container',
   '--md-sys-color-surface-container-high',
@@ -50,10 +53,13 @@ const THEME_VARS = [
 ];
 
 function currentColors(): Record<string, string> {
+  // The theme's target colours: the page's own values may be mid-fade or
+  // see-through (frosted surfaces), which the mini window can't use.
+  const tokens = currentThemeTokens();
   const style = getComputedStyle(document.documentElement);
   const out: Record<string, string> = {};
   for (const name of THEME_VARS) {
-    const value = style.getPropertyValue(name).trim();
+    const value = tokens[name] ?? style.getPropertyValue(name).trim();
     if (value) out[name] = value;
   }
   return out;
@@ -121,6 +127,7 @@ let started = false;
 export function startDesktopShell(): () => void {
   if (!isDesktopApp() || started) return () => {};
   started = true;
+  startAudioBands();
 
   const unlisteners: Promise<UnlistenFn>[] = [];
   unlisteners.push(listen<PlayerCommand>('player-command', (e) => runCommand(e.payload)));

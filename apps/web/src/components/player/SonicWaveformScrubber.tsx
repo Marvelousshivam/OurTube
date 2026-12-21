@@ -1,3 +1,4 @@
+import { liveLevel } from '../../audio/audioBands';
 import React, { useRef, useState, useCallback, useMemo, useEffect } from 'react';
 import { getLivePlayheadSnapshot } from '../../hooks/useSmoothPlayhead';
 import { useSettingsStore } from '../../store/settingsStore';
@@ -113,7 +114,10 @@ export const SonicWaveformScrubber: React.FC<SonicWaveformScrubberProps> = ({
       }
 
       const heights = barHeightsRef.current;
-      const energy = energyRef.current;
+      // With live audio, the bars near the playhead breathe with the music's
+      // loudness instead of a fixed pulse.
+      const loud = liveLevel();
+      const energy = energyRef.current * (loud === null ? 1 : 0.35 + 1.3 * loud);
       const phase = phaseRef.current;
 
       for (let i = 0; i < heights.length; i++) {

@@ -47,7 +47,7 @@ const ScrollNavButtons: React.FC<{
           alignItems: 'center',
           justifyContent: 'center',
           cursor: 'pointer',
-          transition: 'transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 150ms ease'
+          transition: 'transform 160ms var(--m3-spring-spatial-fast), background-color 150ms ease'
         }}
         onMouseEnter={(e) => {
           e.currentTarget.style.backgroundColor = 'var(--md-sys-color-surface-container-high)';
@@ -77,7 +77,7 @@ const ScrollNavButtons: React.FC<{
           alignItems: 'center',
           justifyContent: 'center',
           cursor: 'pointer',
-          transition: 'transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 150ms ease'
+          transition: 'transform 160ms var(--m3-spring-spatial-fast), background-color 150ms ease'
         }}
         onMouseEnter={(e) => {
           e.currentTarget.style.backgroundColor = 'var(--md-sys-color-surface-container-high)';
@@ -524,7 +524,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenPlaylist, onOpenArtist
                     userSelect: 'none',
                     transform: isHovered ? 'translateY(-2px)' : 'translateY(0)',
                     transition:
-                      'border-radius 280ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 180ms ease, transform 200ms cubic-bezier(0.16, 1, 0.3, 1)',
+                      'border-radius 280ms var(--m3-spring-spatial-fast), background-color 180ms ease, transform 200ms cubic-bezier(0.16, 1, 0.3, 1)',
                     animation: `m3CardCascade 300ms var(--m3-ease-emphasized-decelerate) ${qIdx * 35}ms both`
                   }}
                 >
@@ -539,7 +539,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenPlaylist, onOpenArtist
                         overflow: 'hidden',
                         flexShrink: 0,
                         backgroundColor: 'var(--md-sys-color-surface-container-highest)',
-                        transition: 'border-radius 300ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                        transition: 'border-radius 300ms var(--m3-spring-spatial-fast)'
                       }}
                     >
                       <img
@@ -611,7 +611,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenPlaylist, onOpenArtist
                           className={`material-symbols-rounded ${liked ? 'filled' : ''}`}
                           style={{
                             fontSize: '18px',
-                            animation: liked ? 'm3HeartBurst 380ms cubic-bezier(0.34, 1.56, 0.64, 1)' : 'none'
+                            animation: liked ? 'm3HeartBurst 380ms var(--m3-spring-spatial-fast)' : 'none'
                           }}
                         >
                           favorite
@@ -635,7 +635,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenPlaylist, onOpenArtist
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        transition: 'all 200ms cubic-bezier(0.34, 1.56, 0.64, 1)',
+                        transition: 'all 200ms var(--m3-spring-spatial-fast)',
                         transform: isHovered ? 'scale(1.06)' : 'scale(1)'
                       }}
                     >
@@ -730,7 +730,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenPlaylist, onOpenArtist
                         ? '0 12px 28px var(--md-sys-elevation-shadow, rgba(0, 0, 0, 0.25))'
                         : '0 4px 16px var(--md-sys-elevation-shadow, rgba(0, 0, 0, 0.12))',
                       transition:
-                        'border-radius 320ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 220ms ease'
+                        'border-radius 320ms var(--m3-spring-spatial-fast), box-shadow 220ms ease'
                     }}
                   >
                     <img
@@ -815,7 +815,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenPlaylist, onOpenArtist
                           className={`material-symbols-rounded ${liked ? 'filled' : ''}`}
                           style={{
                             fontSize: '16px',
-                            animation: liked ? 'm3HeartBurst 380ms cubic-bezier(0.34, 1.56, 0.64, 1)' : 'none'
+                            animation: liked ? 'm3HeartBurst 380ms var(--m3-spring-spatial-fast)' : 'none'
                           }}
                         >
                           favorite
@@ -840,7 +840,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenPlaylist, onOpenArtist
                         boxShadow: '0 6px 20px rgba(0, 0, 0, 0.4)',
                         opacity: isHovered || isThisPlaying ? 1 : 0,
                         transform: isHovered || isThisPlaying ? 'scale(1)' : 'scale(0.75) translateY(6px)',
-                        transition: 'all 200ms cubic-bezier(0.34, 1.56, 0.64, 1)',
+                        transition: 'all 200ms var(--m3-spring-spatial-fast)',
                         zIndex: 3
                       }}
                     >
@@ -947,7 +947,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenPlaylist, onOpenArtist
                         ? '0 14px 30px rgba(0, 0, 0, 0.36)'
                         : '0 8px 24px rgba(0, 0, 0, 0.25)',
                       position: 'relative',
-                      transition: 'border-radius 320ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 220ms ease'
+                      transition: 'border-radius 320ms var(--m3-spring-spatial-fast), box-shadow 220ms ease'
                     }}
                   >
                     <img
@@ -982,7 +982,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenPlaylist, onOpenArtist
                         boxShadow: '0 6px 20px rgba(0, 0, 0, 0.45)',
                         opacity: isHovered ? 1 : 0,
                         transform: isHovered ? 'scale(1)' : 'scale(0.75) translateY(6px)',
-                        transition: 'all 200ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                        transition: 'all 200ms var(--m3-spring-spatial-fast)'
                       }}
                     >
                       <span className="material-symbols-rounded filled" style={{ fontSize: '22px' }}>
@@ -1367,7 +1367,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenPlaylist, onOpenArtist
                     flexShrink: 0,
                     width: isWideScreen ? '114px' : '92px',
                     transform: isHovered ? 'translateY(-4px) scale(1.04)' : 'scale(1)',
-                    transition: 'transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1)',
+                    transition: 'transform 220ms var(--m3-spring-spatial-fast)',
                     position: 'relative'
                   }}
                 >

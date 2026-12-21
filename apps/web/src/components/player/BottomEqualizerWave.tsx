@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { useSettingsStore } from '../../store/settingsStore';
 import { getLivePlayheadSnapshot } from '../../hooks/useSmoothPlayhead';
+import { readBands } from '../../audio/audioBands';
 
 interface BottomEqualizerWaveProps {
   isPlaying: boolean;
@@ -22,6 +23,7 @@ export const BottomEqualizerWave: React.FC<BottomEqualizerWaveProps> = ({
   const reduceMotion = useSettingsStore((s) => s.reduceMotion);
 
   const levelsRef = useRef<Float32Array>(new Float32Array(BAND_COUNT).fill(RESTING_LEVEL));
+  const liveRef = useRef<Float32Array>(new Float32Array(BAND_COUNT));
   const silhouettePathRef = useRef<SVGPathElement | null>(null);
   const spinePathRef = useRef<SVGPathElement | null>(null);
 
@@ -45,7 +47,16 @@ export const BottomEqualizerWave: React.FC<BottomEqualizerWaveProps> = ({
 
       if (activeMoving) {
         isMoving = true;
+        // Real spectrum when the player can hear the audio (desktop); the
+        // harmonic animation below otherwise.
+        const live = readBands(liveRef.current);
         for (let i = 0; i < BAND_COUNT; i++) {
+          if (live) {
+            const target = Math.min(1, Math.max(RESTING_LEVEL, liveRef.current[i] * 1.05));
+            const speed = target > levels[i] ? ATTACK : RELEASE;
+            levels[i] += (target - levels[i]) * Math.min(1, speed * (dt / 0.016));
+            continue;
+          }
           const normIdx = i / (BAND_COUNT - 1);
           const weight = 0.85 - 0.35 * normIdx + 0.25 * Math.sin(normIdx * Math.PI);
 

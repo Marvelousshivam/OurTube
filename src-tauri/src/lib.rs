@@ -5,7 +5,9 @@ mod discord;
 mod lyrics;
 mod proxy;
 mod shell;
+mod spectrum;
 mod stream;
+mod theme;
 
 use tauri::Manager;
 
@@ -62,6 +64,7 @@ pub fn run() {
             stream::stream_port,
             stream::allow_stream_url,
             addon::addon_fetch,
+            addon::addon_probe_stream,
             dac::dac_probe_device,
             dac::dac_state,
             dac::dac_play,
@@ -70,6 +73,8 @@ pub fn run() {
             dac::dac_seek,
             dac::dac_stop,
             dac::dac_set_volume,
+            theme::system_accent_color,
+            theme::set_window_material,
             lyrics::lyrics_fetch,
             discord::discord_state,
             discord::discord_connect,

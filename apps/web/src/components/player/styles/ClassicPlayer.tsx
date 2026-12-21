@@ -178,7 +178,7 @@ export const ClassicPlayer: React.FC<ClassicPlayerProps> = ({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            transition: 'all 220ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+            transition: 'all 220ms var(--m3-spring-spatial-fast)'
           }}
           title="Shuffle"
         >
@@ -198,7 +198,7 @@ export const ClassicPlayer: React.FC<ClassicPlayerProps> = ({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            transition: 'transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+            transition: 'transform 150ms var(--m3-spring-spatial-fast)'
           }}
           title="Previous"
           onMouseDown={(e) => (e.currentTarget.style.transform = 'translateX(-3px) scale(0.92)')}
@@ -224,7 +224,7 @@ export const ClassicPlayer: React.FC<ClassicPlayerProps> = ({
             cursor: 'pointer',
             boxShadow: '0 8px 24px rgba(0,0,0,0.35)',
             transition:
-              'border-radius 360ms cubic-bezier(0.34, 1.56, 0.64, 1), transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+              'border-radius 360ms var(--m3-spring-spatial-fast), transform 140ms var(--m3-spring-spatial-fast)'
           }}
           title={isPlaying ? 'Pause' : 'Play'}
           onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.93)')}
@@ -251,7 +251,7 @@ export const ClassicPlayer: React.FC<ClassicPlayerProps> = ({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            transition: 'transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+            transition: 'transform 150ms var(--m3-spring-spatial-fast)'
           }}
           title="Next"
           onMouseDown={(e) => (e.currentTarget.style.transform = 'translateX(3px) scale(0.92)')}
@@ -278,7 +278,7 @@ export const ClassicPlayer: React.FC<ClassicPlayerProps> = ({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            transition: 'all 220ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+            transition: 'all 220ms var(--m3-spring-spatial-fast)'
           }}
           title={`Repeat: ${repeatMode}`}
         >
@@ -314,7 +314,7 @@ export const ClassicPlayer: React.FC<ClassicPlayerProps> = ({
             color: isLiked ? 'var(--md-sys-color-on-primary)' : 'var(--md-sys-color-on-surface)',
             fontSize: '12px',
             fontWeight: 700,
-            transition: 'all 220ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+            transition: 'all 220ms var(--m3-spring-spatial-fast)'
           }}
         >
           <span

@@ -352,7 +352,7 @@ export const BrowserExtensionMockup: React.FC<BrowserExtensionMockupProps> = ({
                 position: 'absolute',
                 top: '3px',
                 left: devModeEnabled ? '19px' : '3px',
-                transition: 'all 250ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                transition: 'all 250ms var(--m3-spring-spatial-fast)'
               }}
             />
           </div>

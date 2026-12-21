@@ -2,7 +2,19 @@ export type PlaybackMode = 'music' | 'video';
 export type VideoQuality = 'auto' | '1080p' | '720p' | '480p' | '360p';
 export * from './video';
 export type RepeatMode = 'off' | 'all' | 'one';
-export type PlayerStyle = 'EDITORIAL' | 'CLASSIC' | 'BENTO' | 'CANVAS' | 'GESTURE' | 'STICKER' | 'HERO' | 'MORPH' | 'DIAL';
+export type PlayerStyle =
+  | 'EXPRESSIVE'
+  | 'STAGE'
+  | 'COMPACT'
+  | 'EDITORIAL'
+  | 'CLASSIC'
+  | 'BENTO'
+  | 'CANVAS'
+  | 'GESTURE'
+  | 'STICKER'
+  | 'HERO'
+  | 'MORPH'
+  | 'DIAL';
 
 export type QueueTier = 'context' | 'user' | 'autoplay';
 

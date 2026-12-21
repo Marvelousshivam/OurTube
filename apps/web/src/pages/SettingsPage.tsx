@@ -759,10 +759,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
                       </span>
                       <div style={{ display: 'flex', flexDirection: 'column' }}>
                         <span style={{ fontSize: '15px', fontWeight: 700, color: 'var(--md-sys-color-on-surface)' }}>
-                          Color Palette Studio
+                          Theme Studio
                         </span>
                         <span style={{ fontSize: '12px', color: 'var(--md-sys-color-outline)' }}>
-                          Active: {currentPalette.name} ({settings.paletteStyle.replace('_', ' ')})
+                          {settings.themeBundle.presetId === 'custom' ? 'Custom theme' : settings.themeBundle.name} ·{' '}
+                          {currentPalette.name} ({settings.paletteStyle.replace('_', ' ')})
                         </span>
                       </div>
                     </div>
@@ -783,7 +784,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
                         gap: '6px'
                       }}
                     >
-                      Browse 26 Palettes
+                      Themes, shapes & motion
                       <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
                         chevron_right
                       </span>

@@ -1,3 +1,4 @@
+import { liveLevel } from '../../audio/audioBands';
 import React, { useMemo, useRef, useState, useCallback, useEffect } from 'react';
 import { getLivePlayheadSnapshot } from '../../hooks/useSmoothPlayhead';
 import { useSettingsStore } from '../../store/settingsStore';
@@ -192,7 +193,9 @@ export const TopographicalWaveform: React.FC<TopographicalWaveformProps> = ({
         playheadRef.current.style.left = `${liveFrac * 100}%`;
       }
       if (haloRef.current && energyRef.current > 0.005) {
-        const pulse = Math.sin(phaseRef.current * 1.6);
+        // Live loudness drives the halo when the player can hear the audio.
+        const loud = liveLevel();
+        const pulse = loud === null ? Math.sin(phaseRef.current * 1.6) : loud * 1.6 - 0.6;
         haloRef.current.style.opacity = String((0.45 + 0.35 * pulse) * energyRef.current);
         haloRef.current.style.transform = `scaleY(${1 + 0.08 * pulse * energyRef.current})`;
       }
@@ -389,7 +392,7 @@ export const TopographicalWaveform: React.FC<TopographicalWaveformProps> = ({
             ? `0 0 14px ${accentColor}, 0 2px 6px rgba(0, 0, 0, 0.45)`
             : '0 2px 6px rgba(0, 0, 0, 0.35)',
           transition:
-            'width 180ms cubic-bezier(0.34, 1.56, 0.64, 1), height 220ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 250ms ease',
+            'width 180ms var(--m3-spring-spatial-fast), height 220ms var(--m3-spring-spatial-fast), box-shadow 250ms ease',
           pointerEvents: 'none',
           zIndex: 5
         }}

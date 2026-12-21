@@ -486,7 +486,7 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
                       letterSpacing: '0.18em',
                       boxShadow: '0 8px 24px rgba(0,0,0,0.28)',
                       transition:
-                        'border-radius 380ms cubic-bezier(0.34, 1.56, 0.64, 1), transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 200ms ease'
+                        'border-radius 380ms var(--m3-spring-spatial-fast), transform 140ms var(--m3-spring-spatial-fast), box-shadow 200ms ease'
                     }}
                     onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.97)')}
                     onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
@@ -535,7 +535,7 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
                     boxShadow: '0 6px 20px rgba(0,0,0,0.24)',
                     transform: isSkippingNext ? 'translateX(5px) scale(0.94)' : 'scale(1)',
                     transition:
-                      'transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1), border-radius 240ms ease'
+                      'transform 240ms var(--m3-spring-spatial-fast), border-radius 240ms ease'
                   }}
                   title="Next track"
                 >
@@ -564,7 +564,7 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
                     boxShadow: '0 6px 20px rgba(0,0,0,0.24)',
                     transform: isSkippingPrev ? 'translateX(-5px) scale(0.94)' : 'scale(1)',
                     transition:
-                      'transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1), border-radius 240ms ease'
+                      'transform 240ms var(--m3-spring-spatial-fast), border-radius 240ms ease'
                   }}
                   title="Previous track"
                 >
@@ -630,9 +630,9 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
                     justifyContent: 'center',
                     cursor: 'pointer',
                     animation: isLiking
-                      ? 'm3HeartBurst 500ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                      ? 'm3HeartBurst 500ms var(--m3-spring-spatial-default)'
                       : 'none',
-                    transition: 'all 240ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                    transition: 'all 240ms var(--m3-spring-spatial-fast)'
                   }}
                   title={isLiked ? 'Liked' : 'Like'}
                 >
@@ -733,7 +733,7 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
                   alignItems: 'center',
                   justifyContent: 'center',
                   cursor: 'pointer',
-                  transition: 'all 240ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                  transition: 'all 240ms var(--m3-spring-spatial-fast)'
                 }}
                 title={isShuffled ? 'Shuffle on' : 'Shuffle off'}
               >
@@ -765,7 +765,7 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
                   alignItems: 'center',
                   justifyContent: 'center',
                   cursor: 'pointer',
-                  transition: 'all 240ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                  transition: 'all 240ms var(--m3-spring-spatial-fast)'
                 }}
                 title={`Repeat: ${repeatMode}`}
               >
@@ -795,7 +795,7 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
                   justifyContent: 'center',
                   gap: '6px',
                   cursor: 'pointer',
-                  transition: 'all 240ms cubic-bezier(0.34, 1.56, 0.64, 1)',
+                  transition: 'all 240ms var(--m3-spring-spatial-fast)',
                   boxShadow: showLyrics ? '0 4px 14px rgba(0,0,0,0.3)' : 'none',
                   fontSize: '12px',
                   fontWeight: 800
@@ -935,7 +935,7 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
                   fontSize: '15px',
                   letterSpacing: '0.18em',
                   boxShadow: '0 4px 16px rgba(0,0,0,0.18)',
-                  transition: 'border-radius 320ms cubic-bezier(0.34, 1.56, 0.64, 1), transform 100ms ease'
+                  transition: 'border-radius 320ms var(--m3-spring-spatial-fast), transform 100ms ease'
                 }}
                 onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.97)')}
                 onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
@@ -962,7 +962,7 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
                   flexShrink: 0,
                   boxShadow: '0 4px 16px rgba(0,0,0,0.18)',
                   transform: isSkippingNext ? 'translateX(4px) scale(0.92)' : 'scale(1)',
-                  transition: 'all 200ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                  transition: 'all 200ms var(--m3-spring-spatial-fast)'
                 }}
                 title="Next track"
               >
@@ -990,7 +990,7 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
                   flexShrink: 0,
                   boxShadow: '0 4px 16px rgba(0,0,0,0.18)',
                   transform: isSkippingPrev ? 'translateX(-4px) scale(0.92)' : 'scale(1)',
-                  transition: 'all 200ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                  transition: 'all 200ms var(--m3-spring-spatial-fast)'
                 }}
                 title="Previous track"
               >

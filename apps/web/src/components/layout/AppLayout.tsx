@@ -363,7 +363,7 @@ export const AppLayout: React.FC = () => {
         height: '100vh',
         width: '100vw',
         overflow: 'hidden',
-        backgroundColor: 'var(--md-sys-color-background)',
+        backgroundColor: 'var(--app-shell-background, var(--md-sys-color-background))',
         color: 'var(--md-sys-color-on-background)',
         position: 'relative'
       }}
@@ -423,7 +423,7 @@ export const AppLayout: React.FC = () => {
                   alignItems: 'center',
                   justifyContent: 'center',
                   cursor: 'pointer',
-                  transition: 'transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 150ms ease'
+                  transition: 'transform 150ms var(--m3-spring-spatial-fast), background-color 150ms ease'
                 }}
                 title="Go Back"
                 onMouseEnter={(e) => {

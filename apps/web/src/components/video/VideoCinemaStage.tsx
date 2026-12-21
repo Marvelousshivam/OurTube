@@ -199,7 +199,7 @@ export const VideoCinemaStage: React.FC<VideoCinemaStageProps> = ({
                 ? '0 22px 48px rgba(0, 0, 0, 0.5)'
                 : '0 12px 32px rgba(0, 0, 0, 0.32)',
               transition:
-                'border-radius 340ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 260ms ease',
+                'border-radius 340ms var(--m3-spring-spatial-fast), box-shadow 260ms ease',
               outline: 'none'
             }}
           >
@@ -249,7 +249,7 @@ export const VideoCinemaStage: React.FC<VideoCinemaStageProps> = ({
                 opacity: isLeadHovered ? 0.96 : 0,
                 transform: `translate(-50%, -50%) scale(${isLeadHovered ? 1 : 0.72})`,
                 transition:
-                  'opacity 200ms ease, transform 320ms var(--m3-spring-spatial-default, cubic-bezier(0.34, 1.56, 0.64, 1)), border-radius 320ms var(--m3-spring-spatial-default, cubic-bezier(0.34, 1.56, 0.64, 1))',
+                  'opacity 200ms ease, transform 320ms var(--m3-spring-spatial-default, var(--m3-spring-spatial-default)), border-radius 320ms var(--m3-spring-spatial-default, var(--m3-spring-spatial-default))',
                 pointerEvents: 'none',
                 zIndex: 2
               }}
@@ -504,7 +504,7 @@ export const VideoCinemaStage: React.FC<VideoCinemaStageProps> = ({
                     ? 'scale(1.02) translateY(-1px)'
                     : 'scale(1)',
                   transition:
-                    'border-radius 300ms cubic-bezier(0.34, 1.56, 0.64, 1), transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 200ms ease'
+                    'border-radius 300ms var(--m3-spring-spatial-fast), transform 180ms var(--m3-spring-spatial-fast), box-shadow 200ms ease'
                 }}
               >
                 <span className="material-symbols-rounded filled" style={{ fontSize: '22px' }}>
@@ -548,7 +548,7 @@ export const VideoCinemaStage: React.FC<VideoCinemaStageProps> = ({
                   cursor: 'pointer',
                   transform: isListenBtnHovered ? 'scale(1.02) translateY(-1px)' : 'scale(1)',
                   transition:
-                    'border-radius 300ms cubic-bezier(0.34, 1.56, 0.64, 1), transform 180ms ease'
+                    'border-radius 300ms var(--m3-spring-spatial-fast), transform 180ms ease'
                 }}
               >
                 <span className="material-symbols-rounded" style={{ fontSize: '19px' }}>
@@ -590,7 +590,7 @@ export const VideoCinemaStage: React.FC<VideoCinemaStageProps> = ({
                   fontSize: '13px',
                   fontWeight: 700,
                   cursor: 'pointer',
-                  transition: 'all 240ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                  transition: 'all 240ms var(--m3-spring-spatial-fast)'
                 }}
               >
                 <span
@@ -632,7 +632,7 @@ export const VideoCinemaStage: React.FC<VideoCinemaStageProps> = ({
                         fontWeight: 800,
                         fontVariantNumeric: 'tabular-nums',
                         cursor: 'pointer',
-                        transition: 'all 220ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                        transition: 'all 220ms var(--m3-spring-spatial-fast)'
                       }}
                     >
                       0{idx + 1}
@@ -752,7 +752,7 @@ export const VideoCinemaStage: React.FC<VideoCinemaStageProps> = ({
                     minWidth: 0,
                     transform: isHovered ? 'translateY(-1px)' : 'translateY(0)',
                     transition:
-                      'border-radius 280ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 180ms ease, transform 200ms ease, border-color 180ms ease',
+                      'border-radius 280ms var(--m3-spring-spatial-fast), background-color 180ms ease, transform 200ms ease, border-color 180ms ease',
                     outline: 'none'
                   }}
                 >
@@ -776,7 +776,7 @@ export const VideoCinemaStage: React.FC<VideoCinemaStageProps> = ({
                         overflow: 'hidden',
                         flexShrink: 0,
                         backgroundColor: 'var(--md-sys-color-surface-container-highest)',
-                        transition: 'border-radius 260ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                        transition: 'border-radius 260ms var(--m3-spring-spatial-fast)'
                       }}
                     >
                       <img
@@ -928,7 +928,7 @@ export const VideoCinemaStage: React.FC<VideoCinemaStageProps> = ({
                       alignItems: 'center',
                       justifyContent: 'center',
                       flexShrink: 0,
-                      transition: 'all 220ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                      transition: 'all 220ms var(--m3-spring-spatial-fast)'
                     }}
                   >
                     <span className="material-symbols-rounded filled" style={{ fontSize: '20px' }}>

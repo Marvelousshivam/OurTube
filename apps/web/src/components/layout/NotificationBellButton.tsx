@@ -47,7 +47,7 @@ export const NotificationBellButton: React.FC<NotificationBellButtonProps> = ({
         alignItems: 'center',
         justifyContent: 'center',
         transform: `scale(${isPressed ? 0.92 : isHovered ? 1.05 : 1})`,
-        transition: 'transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 150ms ease, box-shadow 150ms ease',
+        transition: 'transform 160ms var(--m3-spring-spatial-fast), background-color 150ms ease, box-shadow 150ms ease',
         boxShadow: isHovered ? '0 2px 8px rgba(0,0,0,0.1)' : 'none',
         outline: 'none',
         cursor: 'pointer',

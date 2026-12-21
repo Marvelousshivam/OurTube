@@ -57,7 +57,7 @@ export const SubscriptionListRow: React.FC<SubscriptionListRowProps> = ({
         outline: 'none',
         position: 'relative',
         transform: `scale(${isPressed ? 0.99 : isHovered ? 1.006 : 1})`,
-        transition: 'transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 150ms ease'
+        transition: 'transform 180ms var(--m3-spring-spatial-fast), background-color 150ms ease'
       }}
     >
       {/* 16:9 Thumbnail Frame */}
@@ -120,7 +120,7 @@ export const SubscriptionListRow: React.FC<SubscriptionListRowProps> = ({
               backdropFilter: 'blur(6px)',
               WebkitBackdropFilter: 'blur(6px)',
               transform: `scale(${isHovered ? 1 : 0.8})`,
-              transition: 'transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+              transition: 'transform 180ms var(--m3-spring-spatial-fast)'
             }}
           >
             <span className="material-symbols-rounded" style={{ fontSize: '22px' }}>

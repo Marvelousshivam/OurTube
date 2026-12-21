@@ -77,7 +77,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
           overflow: 'hidden',
           backgroundColor: 'var(--md-sys-color-surface-container-high, #282a2f)',
           marginBottom: '12px',
-          transition: 'border-radius 320ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+          transition: 'border-radius 320ms var(--m3-spring-spatial-fast)'
         }}
       >
         <img
@@ -107,7 +107,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
               gap: '6px',
               opacity: isHovered || isLiked ? 1 : 0,
               transform: isHovered || isLiked ? 'translateY(0)' : 'translateY(-4px)',
-              transition: 'opacity 180ms ease, transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1)',
+              transition: 'opacity 180ms ease, transform 200ms var(--m3-spring-spatial-fast)',
               pointerEvents: isHovered || isLiked ? 'auto' : 'none',
               zIndex: 3
             }}
@@ -170,7 +170,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
                   className={`material-symbols-rounded ${isLiked ? 'filled' : ''}`}
                   style={{
                     fontSize: '17px',
-                    animation: isLiked ? 'm3HeartBurst 380ms cubic-bezier(0.34, 1.56, 0.64, 1)' : 'none'
+                    animation: isLiked ? 'm3HeartBurst 380ms var(--m3-spring-spatial-fast)' : 'none'
                   }}
                 >
                   favorite
@@ -224,7 +224,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
             boxShadow: '0 8px 24px rgba(0, 0, 0, 0.45)',
             opacity: isHovered || isPlaying ? 1 : 0,
             transform: isHovered || isPlaying ? 'scale(1) translateY(0)' : 'scale(0.75) translateY(6px)',
-            transition: 'opacity 200ms ease, transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 150ms ease',
+            transition: 'opacity 200ms ease, transform 200ms var(--m3-spring-spatial-fast), box-shadow 150ms ease',
             pointerEvents: isHovered || isPlaying ? 'auto' : 'none',
             zIndex: 3
           }}

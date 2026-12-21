@@ -315,7 +315,13 @@ fn handle(request: tiny_http::Request) {
     };
     let mut req = crate::proxy::http_client()
         .request(method, target_url.as_str())
-        .timeout(PASSTHROUGH_TIMEOUT);
+        .timeout(PASSTHROUGH_TIMEOUT)
+        // Some hosts (lossless addon CDNs) refuse requests with no browser UA;
+        // the webview used to fetch these directly with its own.
+        .header(
+            "User-Agent",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
+        );
     if let Some(r) = range_hdr {
         req = req.header("Range", r);
     }

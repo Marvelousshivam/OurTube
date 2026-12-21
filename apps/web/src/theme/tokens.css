@@ -57,10 +57,37 @@
   --m3-ease-emphasized-accelerate: cubic-bezier(0.3, 0.0, 0.8, 0.15);
   --m3-ease-spring-snappy: cubic-bezier(0.16, 1, 0.3, 1);
   --m3-ease-spring-bouncy: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Fallback curves for engines without CSS linear(); the real springs are
+     set in the @supports block below. */
   --m3-spring-spatial-fast: cubic-bezier(0.38, 1.21, 0.22, 1.0);
-  --m3-spring-spatial-default: cubic-bezier(0.34, 1.56, 0.64, 1.0);
+  --m3-spring-spatial-default: cubic-bezier(0.34, 1.3, 0.64, 1.0);
   --m3-spring-spatial-slow: cubic-bezier(0.16, 1, 0.3, 1.0);
   --m3-spring-effects-fast: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+  --m3-spring-effects-default: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+  --m3-spring-effects-slow: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+}
+
+/* Material 3 Expressive motion springs, sampled from the real spring physics
+   (Jetpack Compose MotionScheme: stiffness / damping ratio, mass 1) into CSS
+   linear() curves. Spatial springs (position, size, shape) may overshoot;
+   effects springs (colour, opacity) never do. Each *-duration is the time the
+   spring takes to settle, which is the natural transition length for it.
+   Regenerate with the generator in src/theme/motion.ts. */
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+  --m3-spring-spatial-fast: linear(0, 0.0273 2.5%, 0.0982 5%, 0.198 7.5%, 0.314 10%, 0.436 12.5%, 0.5563 15%, 0.6689 17.5%, 0.77 20%, 0.8572 22.5%, 0.9296 25%, 0.9872 27.5%, 1.0307 30%, 1.0615 32.5%, 1.0813 35%, 1.0918 37.5%, 1.0948 40%, 1.0921 42.5%, 1.0853 45%, 1.0758 47.5%, 1.0648 50%, 1.0532 52.5%, 1.0419 55%, 1.0312 57.5%, 1.0216 60%, 1.0134 62.5%, 1.0066 65%, 1.0011 67.5%, 0.997 70%, 0.9941 72.5%, 0.9923 75%, 0.9913 77.5%, 0.991 80%, 0.9913 82.5%, 0.9919 85%, 0.9928 87.5%, 0.9939 90%, 0.995 92.5%, 0.9961 95%, 0.9971 97.5%, 1);
+    --m3-spring-spatial-fast-duration: 348ms;
+    --m3-spring-spatial-default: linear(0, 0.0181 2.5%, 0.0648 5%, 0.1308 7.5%, 0.2085 10%, 0.292 12.5%, 0.3769 15%, 0.4598 17.5%, 0.5385 20%, 0.6114 22.5%, 0.6776 25%, 0.7367 27.5%, 0.7886 30%, 0.8335 32.5%, 0.8718 35%, 0.904 37.5%, 0.9306 40%, 0.9523 42.5%, 0.9697 45%, 0.9834 47.5%, 0.9938 50%, 1.0016 52.5%, 1.0073 55%, 1.0111 57.5%, 1.0135 60%, 1.0147 62.5%, 1.0152 65%, 1.0149 67.5%, 1.0143 70%, 1.0133 72.5%, 1.0121 75%, 1.0109 77.5%, 1.0096 80%, 1.0083 82.5%, 1.0071 85%, 1.006 87.5%, 1.005 90%, 1.0041 92.5%, 1.0033 95%, 1.0026 97.5%, 1);
+    --m3-spring-spatial-default-duration: 412ms;
+    --m3-spring-spatial-slow: linear(0, 0.018 2.5%, 0.0648 5%, 0.1307 7.5%, 0.2084 10%, 0.2919 12.5%, 0.3767 15%, 0.4596 17.5%, 0.5383 20%, 0.6112 22.5%, 0.6774 25%, 0.7365 27.5%, 0.7884 30%, 0.8333 32.5%, 0.8716 35%, 0.9038 37.5%, 0.9305 40%, 0.9522 42.5%, 0.9696 45%, 0.9833 47.5%, 0.9938 50%, 1.0016 52.5%, 1.0072 55%, 1.0111 57.5%, 1.0135 60%, 1.0147 62.5%, 1.0152 65%, 1.0149 67.5%, 1.0143 70%, 1.0133 72.5%, 1.0122 75%, 1.0109 77.5%, 1.0096 80%, 1.0083 82.5%, 1.0071 85%, 1.006 87.5%, 1.005 90%, 1.0041 92.5%, 1.0033 95%, 1.0026 97.5%, 1);
+    --m3-spring-spatial-slow-duration: 567ms;
+    --m3-spring-effects-fast: linear(0, 0.0194 2.5%, 0.0676 5%, 0.133 7.5%, 0.2073 10%, 0.2847 12.5%, 0.3614 15%, 0.4348 17.5%, 0.5033 20%, 0.5663 22.5%, 0.6233 25%, 0.6743 27.5%, 0.7195 30%, 0.7593 32.5%, 0.7942 35%, 0.8244 37.5%, 0.8507 40%, 0.8732 42.5%, 0.8927 45%, 0.9093 47.5%, 0.9234 50%, 0.9355 52.5%, 0.9457 55%, 0.9544 57.5%, 0.9618 60%, 0.968 62.5%, 0.9732 65%, 0.9776 67.5%, 0.9813 70%, 0.9844 72.5%, 0.987 75%, 0.9892 77.5%, 0.991 80%, 0.9925 82.5%, 0.9938 85%, 0.9948 87.5%, 0.9957 90%, 0.9964 92.5%, 0.997 95%, 0.9975 97.5%, 1);
+    --m3-spring-effects-fast-duration: 137ms;
+    --m3-spring-effects-default: linear(0, 0.0194 2.5%, 0.0678 5%, 0.1334 7.5%, 0.2078 10%, 0.2854 12.5%, 0.3622 15%, 0.4356 17.5%, 0.5043 20%, 0.5672 22.5%, 0.6242 25%, 0.6752 27.5%, 0.7204 30%, 0.7602 32.5%, 0.795 35%, 0.8252 37.5%, 0.8513 40%, 0.8739 42.5%, 0.8932 45%, 0.9098 47.5%, 0.9239 50%, 0.9359 52.5%, 0.9461 55%, 0.9548 57.5%, 0.9621 60%, 0.9682 62.5%, 0.9734 65%, 0.9778 67.5%, 0.9815 70%, 0.9845 72.5%, 0.9871 75%, 0.9893 77.5%, 0.9911 80%, 0.9926 82.5%, 0.9938 85%, 0.9949 87.5%, 0.9957 90%, 0.9965 92.5%, 0.9971 95%, 0.9976 97.5%, 1);
+    --m3-spring-effects-default-duration: 212ms;
+    --m3-spring-effects-slow: linear(0, 0.0194 2.5%, 0.0678 5%, 0.1333 7.5%, 0.2077 10%, 0.2852 12.5%, 0.362 15%, 0.4354 17.5%, 0.5041 20%, 0.5671 22.5%, 0.624 25%, 0.675 27.5%, 0.7202 30%, 0.76 32.5%, 0.7948 35%, 0.825 37.5%, 0.8512 40%, 0.8737 42.5%, 0.8931 45%, 0.9097 47.5%, 0.9238 50%, 0.9358 52.5%, 0.946 55%, 0.9547 57.5%, 0.962 60%, 0.9682 62.5%, 0.9734 65%, 0.9777 67.5%, 0.9814 70%, 0.9845 72.5%, 0.9871 75%, 0.9892 77.5%, 0.991 80%, 0.9926 82.5%, 0.9938 85%, 0.9949 87.5%, 0.9957 90%, 0.9965 92.5%, 0.9971 95%, 0.9976 97.5%, 1);
+    --m3-spring-effects-slow-duration: 299ms;
+  }
 }
 
 * {
@@ -95,6 +122,212 @@ html.amoled-mode body {
   background-color: #000000 !important;
 }
 
+/* ==========================================================================
+   Theme bundles (theme/themeBundle.ts, applied by theme/themeEngine.ts)
+   ========================================================================== */
+
+/* Registered colour tokens, so a theme or artwork change fades the colours
+   instead of snapping. */
+@property --md-sys-color-primary { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-sys-color-on-primary { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-sys-color-primary-container { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-sys-color-on-primary-container { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-sys-color-secondary { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-sys-color-on-secondary { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-sys-color-secondary-container { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-sys-color-on-secondary-container { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-sys-color-tertiary { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-sys-color-on-tertiary { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-sys-color-tertiary-container { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-sys-color-on-tertiary-container { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-sys-color-error { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-sys-color-on-error { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-sys-color-surface { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-sys-color-on-surface { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-sys-color-surface-variant { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-sys-color-on-surface-variant { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-sys-color-surface-dim { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-sys-color-surface-bright { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-sys-color-surface-container-lowest { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-sys-color-surface-container-low { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-sys-color-surface-container { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-sys-color-surface-container-high { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-sys-color-surface-container-highest { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-sys-color-outline { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-sys-color-outline-variant { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-sys-color-background { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-sys-color-on-background { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-sys-color-inverse-surface { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-sys-color-inverse-on-surface { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --md-sys-color-inverse-primary { syntax: '<color>'; inherits: true; initial-value: transparent; }
+
+html {
+  --theme-color-duration: 420ms;
+  --app-shell-background: var(--md-sys-color-background);
+  --font-display-stretch: 100%;
+  --font-display-weight: 800;
+  --icon-fill: 0;
+  --icon-wght: 400;
+  background-color: var(--md-sys-color-background);
+  transition:
+    --md-sys-color-primary var(--theme-color-duration) ease,
+    --md-sys-color-on-primary var(--theme-color-duration) ease,
+    --md-sys-color-primary-container var(--theme-color-duration) ease,
+    --md-sys-color-on-primary-container var(--theme-color-duration) ease,
+    --md-sys-color-secondary var(--theme-color-duration) ease,
+    --md-sys-color-on-secondary var(--theme-color-duration) ease,
+    --md-sys-color-secondary-container var(--theme-color-duration) ease,
+    --md-sys-color-on-secondary-container var(--theme-color-duration) ease,
+    --md-sys-color-tertiary var(--theme-color-duration) ease,
+    --md-sys-color-on-tertiary var(--theme-color-duration) ease,
+    --md-sys-color-tertiary-container var(--theme-color-duration) ease,
+    --md-sys-color-on-tertiary-container var(--theme-color-duration) ease,
+    --md-sys-color-error var(--theme-color-duration) ease,
+    --md-sys-color-on-error var(--theme-color-duration) ease,
+    --md-sys-color-surface var(--theme-color-duration) ease,
+    --md-sys-color-on-surface var(--theme-color-duration) ease,
+    --md-sys-color-surface-variant var(--theme-color-duration) ease,
+    --md-sys-color-on-surface-variant var(--theme-color-duration) ease,
+    --md-sys-color-surface-dim var(--theme-color-duration) ease,
+    --md-sys-color-surface-bright var(--theme-color-duration) ease,
+    --md-sys-color-surface-container-lowest var(--theme-color-duration) ease,
+    --md-sys-color-surface-container-low var(--theme-color-duration) ease,
+    --md-sys-color-surface-container var(--theme-color-duration) ease,
+    --md-sys-color-surface-container-high var(--theme-color-duration) ease,
+    --md-sys-color-surface-container-highest var(--theme-color-duration) ease,
+    --md-sys-color-outline var(--theme-color-duration) ease,
+    --md-sys-color-outline-variant var(--theme-color-duration) ease,
+    --md-sys-color-background var(--theme-color-duration) ease,
+    --md-sys-color-on-background var(--theme-color-duration) ease,
+    --md-sys-color-inverse-surface var(--theme-color-duration) ease,
+    --md-sys-color-inverse-on-surface var(--theme-color-duration) ease,
+    --md-sys-color-inverse-primary var(--theme-color-duration) ease;
+}
+html[data-reduce-motion='true'] {
+  --theme-color-duration: 0ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  html { --theme-color-duration: 0ms; }
+}
+
+/* Type pairing: display face for headings and the big player titles. */
+h1, h2, .ot-display {
+  font-family: var(--font-display);
+  font-stretch: var(--font-display-stretch);
+}
+html[data-type='retro'] body {
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+html[data-heavy-text='true'] body {
+  font-weight: 500;
+}
+
+/* Icons: Material Symbols fill and weight axes. */
+html[data-icons='filled'] {
+  --icon-fill: 1;
+}
+
+/* Shape family: corner-shape reshapes every rounded corner in the app without
+   touching the components (Chromium 139+, so current WebView2). Elsewhere the
+   corners simply stay round. */
+@supports (corner-shape: squircle) {
+  html[data-shape='squircle'] *,
+  html[data-shape='scoop'] * {
+    corner-shape: squircle;
+  }
+  html[data-shape='cut'] * {
+    corner-shape: bevel;
+  }
+  html[data-shape='scoop'] img,
+  html[data-shape='scoop'] [data-art-shape] {
+    corner-shape: scoop;
+  }
+  /* Things that must stay circles (artwork inside a round progress ring). */
+  html[data-shape] [data-keep-round],
+  html[data-shape] [data-keep-round] * {
+    corner-shape: round;
+  }
+}
+
+/* Glow (Neon Night): accent halo on controls. */
+html[data-glow='true'] button:hover,
+html[data-glow='true'] button:focus-visible {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--md-sys-color-primary) 55%, transparent),
+    0 0 22px color-mix(in srgb, var(--md-sys-color-primary) 40%, transparent);
+}
+html[data-glow='true'] .material-symbols-rounded {
+  text-shadow: 0 0 12px color-mix(in srgb, currentColor 45%, transparent);
+}
+
+/* Surfaces. Mesh and frosted paint a slow colour field behind the app; the
+   app shell turns transparent so it shows. Grain and brushed lay a fine
+   texture over everything (no blending, so it stays cheap). */
+html[data-surface='mesh'],
+html[data-surface='frosted'] {
+  --app-shell-background: transparent;
+}
+html[data-surface='mesh'] body,
+html[data-surface='frosted'] body {
+  background-color: transparent;
+}
+html[data-surface='mesh'] body::before,
+html[data-surface='frosted'] body::before {
+  content: '';
+  position: fixed;
+  inset: -20%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(40% 36% at 22% 24%, color-mix(in srgb, var(--md-sys-color-primary) 34%, transparent), transparent 72%),
+    radial-gradient(36% 32% at 78% 22%, color-mix(in srgb, var(--md-sys-color-tertiary) 28%, transparent), transparent 72%),
+    radial-gradient(46% 42% at 60% 82%, color-mix(in srgb, var(--md-sys-color-secondary) 26%, transparent), transparent 74%);
+  animation: otMeshDrift 90s ease-in-out infinite alternate;
+  will-change: transform;
+}
+html[data-surface='mesh'] body::before {
+  opacity: 0.8;
+}
+html[data-window-material='mica'] body::before,
+html[data-window-material='acrylic'] body::before {
+  opacity: 0.45;
+}
+@keyframes otMeshDrift {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  50% { transform: translate3d(4%, -3%, 0) rotate(8deg) scale(1.08); }
+  100% { transform: translate3d(-3%, 4%, 0) rotate(-6deg) scale(1.02); }
+}
+html[data-surface='frosted'] .glass-panel {
+  backdrop-filter: blur(32px) saturate(170%);
+}
+
+html[data-surface='grain'] body::after,
+html[data-surface='brushed'] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  pointer-events: none;
+}
+html[data-surface='grain'] body::after {
+  opacity: 0.16;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='table' tableValues='0.35 0.9'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+html[data-surface='brushed'] body::after {
+  opacity: 0.5;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.022) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.035) 0 1px, transparent 1px 5px),
+    linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.025) 45%, transparent 70%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body::before { animation: none !important; }
+}
+html[data-reduce-motion='true'] body::before {
+  animation: none !important;
+}
+
 /* Material Symbols configuration */
 .material-symbols-rounded {
   font-family: 'Material Symbols Rounded';
@@ -110,11 +343,11 @@ html.amoled-mode body {
   direction: ltr;
   -webkit-font-feature-settings: 'liga';
   -webkit-font-smoothing: antialiased;
-  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  font-variation-settings: 'FILL' var(--icon-fill, 0), 'wght' var(--icon-wght, 400), 'GRAD' 0, 'opsz' 24;
 }
 
 .material-symbols-rounded.filled {
-  font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+  font-variation-settings: 'FILL' 1, 'wght' var(--icon-wght, 500), 'GRAD' 0, 'opsz' 24;
 }
 
 /* Material 3 Dynamic Glassmorphism styling */

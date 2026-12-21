@@ -905,7 +905,7 @@ export const VideoWatchOverlay: React.FC = () => {
                       fontSize: '13px',
                       cursor: 'pointer',
                       transition:
-                        'border-radius 280ms var(--m3-spring-spatial-default, cubic-bezier(0.34, 1.56, 0.64, 1)), background-color 180ms ease, color 180ms ease, transform 160ms var(--m3-spring-spatial-default)'
+                        'border-radius 280ms var(--m3-spring-spatial-default, var(--m3-spring-spatial-default)), background-color 180ms ease, color 180ms ease, transform 160ms var(--m3-spring-spatial-default)'
                     }}
                   >
                     <span
@@ -915,7 +915,7 @@ export const VideoWatchOverlay: React.FC = () => {
                         fontSize: '18px',
                         fontVariationSettings: isLiked ? "'FILL' 1" : "'FILL' 0",
                         animation: isLiked
-                          ? 'm3ThumbLikeBurst 380ms var(--m3-spring-spatial-default, cubic-bezier(0.34, 1.56, 0.64, 1))'
+                          ? 'm3ThumbLikeBurst 380ms var(--m3-spring-spatial-default, var(--m3-spring-spatial-default))'
                           : 'none'
                       }}
                     >
@@ -1286,7 +1286,7 @@ export const VideoWatchOverlay: React.FC = () => {
                   alignItems: 'center',
                   gap: '6px',
                   transition:
-                    'border-radius 320ms var(--m3-spring-spatial-default, cubic-bezier(0.34, 1.56, 0.64, 1)), background-color 200ms ease, color 200ms ease, transform 180ms var(--m3-spring-spatial-default)',
+                    'border-radius 320ms var(--m3-spring-spatial-default, var(--m3-spring-spatial-default)), background-color 200ms ease, color 200ms ease, transform 180ms var(--m3-spring-spatial-default)',
                   boxShadow: isSubscribed ? 'none' : '0 2px 10px rgba(0, 0, 0, 0.3)'
                 }}
                 onMouseDown={(e) => {
@@ -1309,7 +1309,7 @@ export const VideoWatchOverlay: React.FC = () => {
                     style={{
                       fontSize: '18px',
                       fontVariationSettings: "'FILL' 1",
-                      animation: 'm3ThumbLikeBurst 360ms var(--m3-spring-spatial-default, cubic-bezier(0.34, 1.56, 0.64, 1))'
+                      animation: 'm3ThumbLikeBurst 360ms var(--m3-spring-spatial-default, var(--m3-spring-spatial-default))'
                     }}
                   >
                     notifications_active
@@ -1530,7 +1530,7 @@ export const VideoWatchOverlay: React.FC = () => {
                       animation: 'm3CardCascade 320ms var(--m3-spring-spatial-slow, cubic-bezier(0.16, 1, 0.3, 1)) both',
                       animationDelay: `${Math.min(idx * 35, 350)}ms`,
                       transition:
-                        'border-radius 280ms var(--m3-spring-spatial-default, cubic-bezier(0.34, 1.56, 0.64, 1)), background-color 180ms ease, transform 200ms var(--m3-spring-spatial-default, cubic-bezier(0.34, 1.56, 0.64, 1))'
+                        'border-radius 280ms var(--m3-spring-spatial-default, var(--m3-spring-spatial-default)), background-color 180ms ease, transform 200ms var(--m3-spring-spatial-default, var(--m3-spring-spatial-default))'
                     }}
                     onMouseEnter={(e) => {
                       e.currentTarget.style.backgroundColor = 'var(--md-sys-color-surface-container-high, #282a2f)';
@@ -2331,7 +2331,7 @@ export const VideoWatchOverlay: React.FC = () => {
               cursor: 'pointer',
               boxShadow: '0 8px 32px rgba(0, 0, 0, 0.6), 0 0 24px rgba(168, 199, 250, 0.45)',
               transition:
-                'transform 240ms var(--m3-spring-spatial-default, cubic-bezier(0.34, 1.56, 0.64, 1)), border-radius 320ms var(--m3-spring-spatial-default, cubic-bezier(0.34, 1.56, 0.64, 1))'
+                'transform 240ms var(--m3-spring-spatial-default, var(--m3-spring-spatial-default)), border-radius 320ms var(--m3-spring-spatial-default, var(--m3-spring-spatial-default))'
             }}
             onMouseDown={(e) => {
               e.currentTarget.style.transform = 'scale(0.9)';
@@ -2353,7 +2353,7 @@ export const VideoWatchOverlay: React.FC = () => {
               style={{
                 fontSize: '42px',
                 fontVariationSettings: "'FILL' 1",
-                animation: 'm3PlayPop 260ms var(--m3-spring-spatial-default, cubic-bezier(0.34, 1.56, 0.64, 1))'
+                animation: 'm3PlayPop 260ms var(--m3-spring-spatial-default, var(--m3-spring-spatial-default))'
               }}
             >
               {isPlaying ? 'pause' : 'play_arrow'}

@@ -259,7 +259,7 @@ export const DSTrackRow: React.FC<DSTrackRowProps> = ({
               padding: '6px',
               display: 'flex',
               alignItems: 'center',
-              transition: 'transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1), color 150ms ease'
+              transition: 'transform 150ms var(--m3-spring-spatial-fast), color 150ms ease'
             }}
             onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.82)')}
             onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}

@@ -3,7 +3,8 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { usePlayerStore, SLEEP_END_OF_TRACK } from '../../store/playerStore';
 import { useSettingsStore } from '../../store/settingsStore';
-import { getCachedStream } from '../../api/streamResolver';
+import { getCachedStream, unwrapDesktopStreamUrl } from '../../api/streamResolver';
+import { attachAudioElement } from '../../audio/audioBands';
 
 const isTauri = typeof window !== 'undefined' && Boolean((window as any).__TAURI_INTERNALS__);
 
@@ -275,7 +276,8 @@ export const AudioMediaElement: React.FC = () => {
           )
         }).catch(() => {});
         invoke<number>('dac_play', {
-          url: streamAudioUrl,
+          // The DAC engine fetches the original link itself.
+          url: unwrapDesktopStreamUrl(streamAudioUrl),
           exclusive: true,
           startPaused: wantPaused
         })
@@ -577,6 +579,9 @@ export const AudioMediaElement: React.FC = () => {
       <audio
         ref={audioRef}
         data-ourtube-primary-audio="true"
+        // Desktop: every source is the local stream server, which answers
+        // CORS, so the visualizers' analyser can read the audio.
+        crossOrigin={isTauri ? 'anonymous' : undefined}
         onLoadedMetadata={() => {
           const audio = audioRef.current;
           if (!audio) return;
@@ -665,6 +670,7 @@ export const AudioMediaElement: React.FC = () => {
           if (playbackMode === 'music' && !isDacActive) {
             setBuffering(false);
             markStreamHealthy();
+            if (isTauri && audioRef.current) attachAudioElement(audioRef.current);
           }
         }}
         onCanPlay={() => {

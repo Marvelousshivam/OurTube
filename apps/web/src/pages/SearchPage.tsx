@@ -327,7 +327,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ onOpenPlaylist, onOpenAr
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                transition: 'all 200ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                transition: 'all 200ms var(--m3-spring-spatial-fast)'
               }}
               title="Clear search"
               onMouseEnter={(e) => {

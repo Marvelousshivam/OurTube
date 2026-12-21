@@ -58,13 +58,13 @@ export const MiniVideoPlayer: React.FC = () => {
           : '0 20px 48px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(168, 199, 250, 0.08)',
         transform: isHovered ? 'translateY(-4px)' : 'translateY(0)',
         transition:
-          'border-radius 320ms var(--m3-spring-spatial-default, cubic-bezier(0.34, 1.56, 0.64, 1)), transform 260ms var(--m3-spring-spatial-default, cubic-bezier(0.34, 1.56, 0.64, 1)), box-shadow 260ms ease, border-color 200ms ease',
+          'border-radius 320ms var(--m3-spring-spatial-default, var(--m3-spring-spatial-default)), transform 260ms var(--m3-spring-spatial-default, var(--m3-spring-spatial-default)), box-shadow 260ms ease, border-color 200ms ease',
         display: 'flex',
         flexDirection: 'column',
         overflow: 'hidden',
         backdropFilter: 'blur(24px)',
         WebkitBackdropFilter: 'blur(24px)',
-        animation: 'm3ModalSpringIn 360ms var(--m3-spring-spatial-default, cubic-bezier(0.34, 1.56, 0.64, 1)) both'
+        animation: 'm3ModalSpringIn 360ms var(--m3-spring-spatial-default, var(--m3-spring-spatial-default)) both'
       }}
     >
       {/* Live 16:9 PiP Video Viewport */}

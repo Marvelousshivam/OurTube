@@ -1,6 +1,16 @@
 import { create } from 'zustand';
 import { PlayerStyle } from '../types';
-import { PaletteStyle, AppPalette, APP_PALETTES, applyPaletteTheme } from '../theme/ColorPalettes';
+import { PaletteStyle, AppPalette, APP_PALETTES } from '../theme/ColorPalettes';
+import {
+  THEME_PRESETS,
+  bundleFromPreset,
+  loadStoredBundle,
+  presetById,
+  sanitizeBundle,
+  storeBundle,
+  type ThemeBundle
+} from '../theme/themeBundle';
+import { applyTheme } from '../theme/themeEngine';
 import { usePlayerStore } from './playerStore';
 import { useTasteStore } from './tasteStore';
 import { clearLosslessCache, type LosslessAddonConfig } from '../api/losslessAddon';
@@ -20,6 +30,8 @@ export interface DiscordUser {
 export interface SettingsState {
   // Appearance
   themeMode: ThemeMode;
+  /** The theme: colour source, contrast, shape, type, motion, surface, icons. */
+  themeBundle: ThemeBundle;
   selectedPaletteId: string;
   paletteStyle: PaletteStyle;
   playerStyle: PlayerStyle;
@@ -72,6 +84,12 @@ export interface SettingsState {
 
   // Actions
   setThemeMode: (mode: ThemeMode) => void;
+  /** Changes part of the theme bundle; the result becomes a custom theme. */
+  updateThemeBundle: (patch: Partial<ThemeBundle>) => void;
+  /** Switches to a preset theme (and its light/dark mode, if it has one). */
+  applyThemePreset: (presetId: string) => void;
+  /** Replaces the whole bundle (an imported theme). */
+  setThemeBundle: (bundle: ThemeBundle) => void;
   setSelectedPaletteId: (paletteId: string) => void;
   setPaletteStyle: (style: PaletteStyle) => void;
   setPlayerStyle: (style: PlayerStyle) => void;
@@ -169,9 +187,10 @@ if (typeof document !== 'undefined') {
 export const useSettingsStore = create<SettingsState>((set, get) => ({
   // Appearance Defaults
   themeMode: getStored<ThemeMode>('koda_theme_mode', 'dark'),
+  themeBundle: loadStoredBundle(),
   selectedPaletteId: localStorage.getItem('koda_selected_palette') || 'electric',
-  paletteStyle: (localStorage.getItem('koda_palette_style') as PaletteStyle) || 'TONAL_SPOT',
-  playerStyle: (localStorage.getItem('koda_player_style') as PlayerStyle) || 'EDITORIAL',
+  paletteStyle: loadStoredBundle().scheme,
+  playerStyle: (localStorage.getItem('koda_player_style') as PlayerStyle) || 'EXPRESSIVE',
   ambientBackground: localStorage.getItem('koda_ambient_bg') !== 'false',
   ambientIntensity: getStored<number>('koda_ambient_intensity', 0.8),
   reduceMotion: initialReduceMotion,
@@ -222,49 +241,48 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   setThemeMode: (mode: ThemeMode) => {
     setStored('koda_theme_mode', mode);
     set({ themeMode: mode });
+    applyTheme(get().themeBundle, mode);
+  },
 
-    // Apply or remove amoled class on root document
-    if (typeof document !== 'undefined') {
-      if (mode === 'amoled') {
-        document.documentElement.classList.add('amoled-mode');
-      } else {
-        document.documentElement.classList.remove('amoled-mode');
-      }
+  updateThemeBundle: (patch: Partial<ThemeBundle>) => {
+    const next: ThemeBundle = { ...get().themeBundle, ...patch, presetId: 'custom', name: 'Custom' };
+    storeBundle(next);
+    if (patch.scheme) localStorage.setItem('koda_palette_style', patch.scheme);
+    set({ themeBundle: next, paletteStyle: next.scheme });
+    applyTheme(next, get().themeMode);
+  },
+
+  applyThemePreset: (presetId: string) => {
+    const preset = presetById(presetId) ?? THEME_PRESETS[0];
+    const next = bundleFromPreset(preset);
+    storeBundle(next);
+    localStorage.setItem('koda_palette_style', next.scheme);
+    set({ themeBundle: next, paletteStyle: next.scheme });
+    if (preset.mode && preset.mode !== get().themeMode) {
+      get().setThemeMode(preset.mode);
+    } else {
+      applyTheme(next, get().themeMode);
     }
+  },
 
-    // Re-apply current palette with new dark/light state
-    const { selectedPaletteId, paletteStyle } = get();
-    const pal = APP_PALETTES.find((p) => p.id === selectedPaletteId) || APP_PALETTES[0];
-    const isDark = mode === 'dark' || mode === 'amoled' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    applyPaletteTheme(pal, isDark, paletteStyle);
+  setThemeBundle: (bundle: ThemeBundle) => {
+    storeBundle(bundle);
+    localStorage.setItem('koda_palette_style', bundle.scheme);
+    set({ themeBundle: bundle, paletteStyle: bundle.scheme });
+    applyTheme(bundle, get().themeMode);
   },
 
   setSelectedPaletteId: (paletteId: string) => {
     localStorage.setItem('koda_selected_palette', paletteId);
     set({ selectedPaletteId: paletteId });
-    const { themeMode, paletteStyle } = get();
     const pal = APP_PALETTES.find((p) => p.id === paletteId) || APP_PALETTES[0];
-    const isDark =
-      themeMode === 'dark' ||
-      themeMode === 'amoled' ||
-      (themeMode === 'system' &&
-        typeof window !== 'undefined' &&
-        window.matchMedia('(prefers-color-scheme: dark)').matches);
-    applyPaletteTheme(pal, isDark, paletteStyle);
+    // A palette is the theme's seed colour: used as-is with the "seed" source,
+    // and while nothing is playing with the artwork source.
+    get().updateThemeBundle({ seed: pal.seedPrimary.toUpperCase() });
   },
 
   setPaletteStyle: (style: PaletteStyle) => {
-    localStorage.setItem('koda_palette_style', style);
-    set({ paletteStyle: style });
-    const { selectedPaletteId, themeMode } = get();
-    const pal = APP_PALETTES.find((p) => p.id === selectedPaletteId) || APP_PALETTES[0];
-    const isDark =
-      themeMode === 'dark' ||
-      themeMode === 'amoled' ||
-      (themeMode === 'system' &&
-        typeof window !== 'undefined' &&
-        window.matchMedia('(prefers-color-scheme: dark)').matches);
-    applyPaletteTheme(pal, isDark, style);
+    get().updateThemeBundle({ scheme: style });
   },
 
   setPlayerStyle: (style: PlayerStyle) => {
@@ -520,6 +538,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
         },
         settings: {
           themeMode: get().themeMode,
+          themeBundle: get().themeBundle,
           selectedPaletteId: get().selectedPaletteId,
           paletteStyle: get().paletteStyle,
           playerStyle: get().playerStyle,
@@ -561,6 +580,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
         if (s.themeMode) get().setThemeMode(s.themeMode);
         if (s.selectedPaletteId) get().setSelectedPaletteId(s.selectedPaletteId);
         if (s.paletteStyle) get().setPaletteStyle(s.paletteStyle);
+        if (s.themeBundle && typeof s.themeBundle === 'object') {
+          get().setThemeBundle(sanitizeBundle(s.themeBundle, get().themeBundle));
+        }
         if (s.playerStyle) get().setPlayerStyle(s.playerStyle);
         if (s.audioQuality) get().setAudioQuality(s.audioQuality);
         if (s.videoQuality) get().setVideoQuality(s.videoQuality);
@@ -585,6 +607,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
         'koda_theme_mode',
         'koda_selected_palette',
         'koda_palette_style',
+        'ourtube_theme_bundle_v1',
         'koda_player_style',
         'koda_ambient_bg',
         'koda_ambient_intensity',
@@ -607,7 +630,14 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       keys.forEach((k) => localStorage.removeItem(k));
     }
     // Re-apply default theme
-    applyPaletteTheme(APP_PALETTES[0], true, 'TONAL_SPOT');
+    applyTheme(bundleFromPreset(THEME_PRESETS[0]), 'dark');
     window.location.reload();
   }
 }));
+
+// Apply the saved theme at startup (before, the app kept the built-in dark
+// colours until a song played, and a saved light or AMOLED mode wasn't applied).
+if (typeof document !== 'undefined') {
+  const { themeBundle, themeMode } = useSettingsStore.getState();
+  applyTheme(themeBundle, themeMode);
+}

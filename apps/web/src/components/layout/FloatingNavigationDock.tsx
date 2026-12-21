@@ -106,7 +106,7 @@ export const FloatingNavigationDock: React.FC<FloatingNavigationDockProps> = ({
                 ? 'var(--md-sys-color-on-secondary-container)'
                 : 'var(--md-sys-color-on-surface-variant)',
               transition:
-                'color 200ms ease, transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1)',
+                'color 200ms ease, transform 150ms var(--m3-spring-spatial-fast)',
               outline: 'none',
               padding: 0
             }}
@@ -127,7 +127,7 @@ export const FloatingNavigationDock: React.FC<FloatingNavigationDockProps> = ({
               className={`material-symbols-rounded ${isActive ? 'filled' : ''}`}
               style={{
                 fontSize: '20px',
-                transition: 'transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1)',
+                transition: 'transform 240ms var(--m3-spring-spatial-fast)',
                 transform: isActive ? 'scale(1.1)' : 'scale(1)',
                 animation: isActive ? 'm3IconSpring 350ms var(--motion-spring-joyful)' : 'none'
               }}

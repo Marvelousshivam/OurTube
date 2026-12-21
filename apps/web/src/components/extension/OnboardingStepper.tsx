@@ -186,7 +186,7 @@ export const OnboardingStepper: React.FC<OnboardingStepperProps> = ({
                 fontWeight: 700,
                 fontSize: '14px',
                 boxShadow: '0 8px 24px -4px rgba(168, 199, 250, 0.4)',
-                transition: 'transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 180ms ease'
+                transition: 'transform 180ms var(--m3-spring-spatial-fast), box-shadow 180ms ease'
               }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.transform = 'scale(1.02)';

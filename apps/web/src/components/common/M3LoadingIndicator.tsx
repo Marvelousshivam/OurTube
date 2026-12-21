@@ -99,7 +99,7 @@ export const M3LoadingIndicator: React.FC<M3LoadingIndicatorProps> = ({
           width: `${dims.aura}px`,
           height: `${dims.aura}px`,
           backgroundColor: 'var(--md-sys-color-primary-container, var(--md-sys-color-secondary-container))',
-          animation: 'm3MorphAura 4.2s cubic-bezier(0.34, 1.56, 0.64, 1) infinite',
+          animation: 'm3MorphAura 4.2s var(--m3-spring-spatial-default) infinite',
           filter: 'blur(2px)',
           pointerEvents: 'none'
         }}

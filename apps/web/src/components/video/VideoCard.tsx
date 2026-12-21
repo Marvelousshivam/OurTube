@@ -145,7 +145,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({ video, onClick, className 
         transform: `scale(${isPressed ? 0.975 : 1}) translateY(${isHovered ? '-4px' : '0px'})`,
         animation: 'm3CardCascade 340ms var(--m3-spring-spatial-slow, cubic-bezier(0.16, 1, 0.3, 1)) both',
         transition:
-          'border-radius 320ms var(--m3-spring-spatial-default, cubic-bezier(0.34, 1.56, 0.64, 1)), background-color 200ms ease, transform 240ms var(--m3-spring-spatial-default, cubic-bezier(0.34, 1.56, 0.64, 1)), box-shadow 240ms ease, border-color 180ms ease'
+          'border-radius 320ms var(--m3-spring-spatial-default, var(--m3-spring-spatial-default)), background-color 200ms ease, transform 240ms var(--m3-spring-spatial-default, var(--m3-spring-spatial-default)), box-shadow 240ms ease, border-color 180ms ease'
       }}
     >
       {/* 16:9 Thumbnail Frame */}
@@ -157,7 +157,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({ video, onClick, className 
           borderRadius: isHovered ? '18px' : '14px',
           overflow: 'hidden',
           backgroundColor: 'var(--md-sys-color-surface-container-highest)',
-          transition: 'border-radius 280ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+          transition: 'border-radius 280ms var(--m3-spring-spatial-fast)'
         }}
       >
         <img
@@ -206,7 +206,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({ video, onClick, className 
                 cursor: 'pointer',
                 backdropFilter: 'blur(10px)',
                 WebkitBackdropFilter: 'blur(10px)',
-                animation: 'm3PlayPop 260ms var(--m3-spring-spatial-default, cubic-bezier(0.34, 1.56, 0.64, 1)) both',
+                animation: 'm3PlayPop 260ms var(--m3-spring-spatial-default, var(--m3-spring-spatial-default)) both',
                 transition: 'transform 160ms var(--m3-spring-spatial-default), border-radius 200ms ease'
               }}
               onMouseDown={(e) => {
@@ -247,7 +247,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({ video, onClick, className 
               cursor: 'pointer',
               backdropFilter: 'blur(10px)',
               WebkitBackdropFilter: 'blur(10px)',
-              transition: 'all 220ms var(--m3-spring-spatial-default, cubic-bezier(0.34, 1.56, 0.64, 1))'
+              transition: 'all 220ms var(--m3-spring-spatial-default, var(--m3-spring-spatial-default))'
             }}
             onMouseDown={(e) => {
               e.stopPropagation();
@@ -264,7 +264,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({ video, onClick, className 
               style={{
                 fontSize: '17px',
                 animation: inWatchLater
-                  ? 'm3ThumbLikeBurst 340ms var(--m3-spring-spatial-default, cubic-bezier(0.34, 1.56, 0.64, 1))'
+                  ? 'm3ThumbLikeBurst 340ms var(--m3-spring-spatial-default, var(--m3-spring-spatial-default))'
                   : 'none'
               }}
             >
@@ -300,7 +300,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({ video, onClick, className 
               boxShadow: '0 8px 24px rgba(0, 0, 0, 0.38)',
               transform: `scale(${isHovered ? 1 : 0.82})`,
               transition:
-                'transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), border-radius 260ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                'transform 220ms var(--m3-spring-spatial-fast), border-radius 260ms var(--m3-spring-spatial-fast)'
             }}
           >
             <span className="material-symbols-rounded filled" style={{ fontSize: '26px' }}>
@@ -394,7 +394,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({ video, onClick, className 
             boxShadow: '0 2px 6px rgba(0, 0, 0, 0.2)',
             border: '1px solid var(--md-sys-color-outline-variant)',
             transition:
-              'border-radius 260ms cubic-bezier(0.34, 1.56, 0.64, 1), transform 160ms ease'
+              'border-radius 260ms var(--m3-spring-spatial-fast), transform 160ms ease'
           }}
           onMouseEnter={(e) => (e.currentTarget.style.transform = 'scale(1.08)')}
           onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}

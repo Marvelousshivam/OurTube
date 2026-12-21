@@ -37,6 +37,7 @@ export const PlayerStylePickerModal: React.FC<PlayerStylePickerModalProps> = ({
         style={{
           width: '100%',
           maxWidth: '460px',
+          maxHeight: '86vh',
           backgroundColor: 'var(--md-sys-color-surface-container-high)',
           borderRadius: '28px',
           padding: '24px',
@@ -70,7 +71,17 @@ export const PlayerStylePickerModal: React.FC<PlayerStylePickerModalProps> = ({
           </button>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '8px' }}>
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '8px',
+            marginTop: '8px',
+            overflowY: 'auto',
+            minHeight: 0,
+            paddingRight: '4px'
+          }}
+        >
           {PLAYER_STYLE_CATALOG.map((item) => {
             const isSelected = item.style === currentStyle;
             return (
@@ -119,7 +130,25 @@ export const PlayerStylePickerModal: React.FC<PlayerStylePickerModalProps> = ({
                 </div>
 
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: '15px', fontWeight: 700 }}>{item.label}</div>
+                  <div style={{ fontSize: '15px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    {item.label}
+                    {item.isNew && (
+                      <span
+                        style={{
+                          fontSize: '10px',
+                          fontWeight: 800,
+                          letterSpacing: '0.06em',
+                          textTransform: 'uppercase',
+                          padding: '2px 7px',
+                          borderRadius: '9999px',
+                          background: 'var(--md-sys-color-tertiary)',
+                          color: 'var(--md-sys-color-on-tertiary)'
+                        }}
+                      >
+                        New
+                      </span>
+                    )}
+                  </div>
                   <div
                     style={{
                       fontSize: '12px',

@@ -324,7 +324,7 @@ export const MorphPlayer: React.FC<MorphPlayerProps> = ({
               alignItems: 'center',
               justifyContent: 'center',
               boxShadow: '0 6px 20px rgba(0,0,0,0.28)',
-              transition: 'border-radius 340ms cubic-bezier(0.34, 1.56, 0.64, 1), transform 120ms ease'
+              transition: 'border-radius 340ms var(--m3-spring-spatial-fast), transform 120ms ease'
             }}
             onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.92)')}
             onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}

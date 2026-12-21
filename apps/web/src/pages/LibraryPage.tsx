@@ -711,7 +711,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
               fontSize: '13px',
               fontWeight: 750,
               cursor: 'pointer',
-              transition: 'transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+              transition: 'transform 180ms var(--m3-spring-spatial-fast)'
             }}
             onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.94)')}
             onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
@@ -745,7 +745,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
               fontSize: '13px',
               fontWeight: 800,
               cursor: 'pointer',
-              transition: 'transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+              transition: 'transform 180ms var(--m3-spring-spatial-fast)'
             }}
             onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.94)')}
             onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
@@ -777,7 +777,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
               fontSize: '13px',
               fontWeight: 650,
               cursor: 'pointer',
-              transition: 'transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+              transition: 'transform 180ms var(--m3-spring-spatial-fast)'
             }}
             title="Refresh library from YouTube Music"
           >

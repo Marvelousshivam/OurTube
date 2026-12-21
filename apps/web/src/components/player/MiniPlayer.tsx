@@ -292,7 +292,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ isDockHidden = false, on
           ? '0 14px 40px rgba(0, 0, 0, 0.36), 0 4px 14px rgba(0, 0, 0, 0.18)'
           : '0 8px 32px rgba(0, 0, 0, 0.24), 0 2px 8px rgba(0, 0, 0, 0.12)',
         transition:
-          'bottom 320ms cubic-bezier(0.16, 1, 0.3, 1), transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 220ms ease, border-color 220ms ease'
+          'bottom 320ms cubic-bezier(0.16, 1, 0.3, 1), transform 220ms var(--m3-spring-spatial-fast), box-shadow 220ms ease, border-color 220ms ease'
       }}
     >
       {/* Clipped Rounded Capsule for Soft Ambient Tonal Progress Fill */}
@@ -389,7 +389,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ isDockHidden = false, on
                     isPlaying && !isBuffering
                       ? 'm3ArtworkBreathe 3600ms ease-in-out infinite'
                       : 'none',
-                  transition: 'clip-path 400ms ease, transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1)',
+                  transition: 'clip-path 400ms ease, transform 240ms var(--m3-spring-spatial-fast)',
                   transform: isArtworkHovered ? 'scale(1.06)' : 'scale(1)'
                 }}
               />
@@ -719,9 +719,9 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ isDockHidden = false, on
                   justifyContent: 'center',
                   cursor: 'pointer',
                   animation: isLiking
-                    ? 'm3HeartBurst 500ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                    ? 'm3HeartBurst 500ms var(--m3-spring-spatial-default)'
                     : 'none',
-                  transition: 'all 180ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                  transition: 'all 180ms var(--m3-spring-spatial-fast)'
                 }}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.backgroundColor =
@@ -797,7 +797,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ isDockHidden = false, on
                   cursor: 'pointer',
                   transform: isSkippingPrev ? 'translateX(-4px) scale(0.92)' : 'scale(1)',
                   transition:
-                    'background-color 150ms ease, transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                    'background-color 150ms ease, transform 180ms var(--m3-spring-spatial-fast)'
                 }}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.backgroundColor =
@@ -836,10 +836,10 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ isDockHidden = false, on
                     cursor: 'pointer',
                     boxShadow: '0 4px 14px rgba(0, 0, 0, 0.3)',
                     animation: isPlayPopping
-                      ? 'm3PlayPop 280ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                      ? 'm3PlayPop 280ms var(--m3-spring-spatial-fast)'
                       : 'none',
                     transition:
-                      'border-radius 320ms cubic-bezier(0.34, 1.56, 0.64, 1), transform 120ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                      'border-radius 320ms var(--m3-spring-spatial-fast), transform 120ms var(--m3-spring-spatial-fast)'
                   }}
                   onMouseDown={(e) => {
                     e.currentTarget.style.transform = 'scale(0.92)';
@@ -887,10 +887,10 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ isDockHidden = false, on
                   justifyContent: 'center',
                   cursor: 'pointer',
                   animation: isSkipping
-                    ? 'm3SkipNudge 280ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                    ? 'm3SkipNudge 280ms var(--m3-spring-spatial-fast)'
                     : 'none',
                   transition:
-                    'background-color 150ms ease, transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1)'
+                    'background-color 150ms ease, transform 150ms var(--m3-spring-spatial-fast)'
                 }}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.backgroundColor =
