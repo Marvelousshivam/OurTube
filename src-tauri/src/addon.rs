@@ -42,7 +42,9 @@ fn do_addon_fetch(payload: AddonFetchPayload) -> Result<AddonFetchResponse, Stri
         .get(parsed.as_str())
         .header("Accept", "application/json")
         .header("User-Agent", "BitChord-Addon/1.0 OurTube-Desktop/1.0")
-        .timeout(Duration::from_secs(8));
+        // Addons on serverless hosts can cold-start, and some resolve the
+        // stream link through a debrid/CDN hop before answering.
+        .timeout(Duration::from_secs(15));
 
     if let Some(tracker) = payload.zombie_tracker.as_deref().filter(|s| !s.is_empty()) {
         req = req

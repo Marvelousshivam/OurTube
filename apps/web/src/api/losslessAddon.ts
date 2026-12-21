@@ -43,6 +43,11 @@ export interface LosslessTrackCandidate {
   audioQuality?: string;
   audioModes?: string[];
   atmos?: boolean;
+  /** Some addons flag quality this way instead of `format` / `audioQuality`. */
+  isHiRes?: boolean;
+  /** Free-text quality hint, e.g. "Cached - Hi-Res - 19MB". */
+  infotext?: string;
+  isrc?: string;
 }
 
 export interface ResolvedLosslessStream {
@@ -57,12 +62,36 @@ export interface ResolvedLosslessStream {
   addonName: string;
   candidateTitle: string;
   candidateArtist: string;
+  /** When the stream URL stops working (ms since epoch), if the addon said. */
+  expiresAtMs?: number;
 }
 
 const isTauri = typeof window !== 'undefined' && Boolean((window as any).__TAURI_INTERNALS__);
 
-// In-memory cache for resolved track IDs (stores only positive matches)
-const losslessCache = new Map<string, ResolvedLosslessStream>();
+// In-memory cache for resolved track IDs (stores only positive matches).
+// Stream links expire (addons report `expiresAt`), so entries carry a deadline.
+const LOSSLESS_CACHE_TTL_MS = 3 * 60 * 60 * 1000;
+const LOSSLESS_EXPIRY_MARGIN_MS = 10 * 60 * 1000;
+const losslessCache = new Map<string, { stream: ResolvedLosslessStream; expiresAtMs: number }>();
+
+function getCachedLossless(trackId: string): ResolvedLosslessStream | null {
+  const entry = losslessCache.get(trackId);
+  if (!entry) return null;
+  if (Date.now() >= entry.expiresAtMs) {
+    losslessCache.delete(trackId);
+    return null;
+  }
+  return entry.stream;
+}
+
+/** `expiresAt` may be unix seconds or milliseconds; returns a ms deadline. */
+function streamDeadline(expiresAt: unknown): number {
+  const fallback = Date.now() + LOSSLESS_CACHE_TTL_MS;
+  const n = Number(expiresAt);
+  if (!Number.isFinite(n) || n <= 0) return fallback;
+  const ms = n < 1e12 ? n * 1000 : n;
+  return Math.min(fallback, ms - LOSSLESS_EXPIRY_MARGIN_MS);
+}
 
 export function clearLosslessCache(): void {
   losslessCache.clear();
@@ -217,9 +246,8 @@ export async function resolveLosslessForTrack(
   const enabledAddons = addons.filter((a) => a.enabled);
   if (enabledAddons.length === 0) return null;
 
-  if (losslessCache.has(track.id)) {
-    return losslessCache.get(track.id) || null;
-  }
+  const cached = getCachedLossless(track.id);
+  if (cached) return cached;
 
   const cleanTitle = cleanTrackTitle(track.title);
   const fullArtistNorm = normalizeStr(track.artist || '');
@@ -280,7 +308,9 @@ export async function resolveLosslessForTrack(
             c.format?.toLowerCase() === 'flac' ||
             c.audioQuality?.toUpperCase() === 'LOSSLESS' ||
             c.audioQuality?.toUpperCase() === 'HI_RES' ||
-            c.audioQuality?.toUpperCase() === 'HI_RES_LOSSLESS';
+            c.audioQuality?.toUpperCase() === 'HI_RES_LOSSLESS' ||
+            c.isHiRes === true ||
+            /\b(lossless|hi-?res)\b/i.test(c.infotext || '');
 
           let score = 0;
           // Substantial bonus for verified lossless FLAC
@@ -333,13 +363,22 @@ export async function resolveLosslessForTrack(
         }
 
         const streamData = streamRes.data;
+        // An encrypted stream (DRM) can't be decoded by either audio engine.
+        if (streamData.encrypted === true) {
+          continue;
+        }
         const sampleRate = Number(streamData.sampleRate) || 44100;
         const bitDepth =
           Number(streamData.bitDepth) ||
           (streamData.quality?.toLowerCase().includes('hi-res') ? 24 : 16);
         const bitrateKbps =
           Number(streamData.bitrate) || Math.round((sampleRate * bitDepth * 2) / 1000);
-        const codec = (streamData.codec || streamData.format || 'flac').toUpperCase();
+        const codec = (
+          streamData.codec ||
+          streamData.container ||
+          streamData.format ||
+          'flac'
+        ).toUpperCase();
 
         const rateKhz = (sampleRate / 1000).toFixed(sampleRate % 1000 === 0 ? 0 : 1);
         const isHiRes = bitDepth >= 24 || sampleRate >= 88200;
@@ -358,7 +397,8 @@ export async function resolveLosslessForTrack(
           shortBadgeText,
           addonName: addon.name,
           candidateTitle: match.title,
-          candidateArtist: match.artist
+          candidateArtist: match.artist,
+          expiresAtMs: streamDeadline(streamData.expiresAt)
         };
 
         if (isTauri) {
@@ -380,7 +420,10 @@ export async function resolveLosslessForTrack(
   const settled = await Promise.allSettled(addonPromises);
   for (const item of settled) {
     if (item.status === 'fulfilled' && item.value?.url) {
-      losslessCache.set(track.id, item.value);
+      losslessCache.set(track.id, {
+        stream: item.value,
+        expiresAtMs: item.value.expiresAtMs ?? Date.now() + LOSSLESS_CACHE_TTL_MS
+      });
       return item.value;
     }
   }

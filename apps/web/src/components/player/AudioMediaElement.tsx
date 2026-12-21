@@ -144,7 +144,9 @@ export const AudioMediaElement: React.FC = () => {
       const store = usePlayerStore.getState();
       const exclusivePref = useSettingsStore.getState().dacBitPerfectExclusive;
 
-      if (store.activeStreamSpec && (state.deviceName || state.sampleRate || state.bitDepth)) {
+      // sampleRate 0 = the engine hasn't opened the device yet; keep the
+      // addon's own description until the real output format is known.
+      if (store.activeStreamSpec && Number(state.sampleRate) > 0) {
         const sr = state.sampleRate || store.activeStreamSpec.sampleRate || 44100;
         const bd = state.bitDepth || store.activeStreamSpec.bitDepth || 16;
         const rateKhz = (sr / 1000).toFixed(sr % 1000 === 0 ? 0 : 1);
@@ -184,7 +186,7 @@ export const AudioMediaElement: React.FC = () => {
         activeDacSessionRef.current = 0;
         lastDacUrlRef.current = null;
         store.setBuffering(false);
-        store.downgradeDacToStandardFallback();
+        store.downgradeDacToStandardFallback({ from: 'dac', reason: String(state.error) });
         return;
       }
 
@@ -297,7 +299,7 @@ export const AudioMediaElement: React.FC = () => {
             activeDacSessionRef.current = 0;
             lastDacUrlRef.current = null;
             setBuffering(false);
-            downgradeDacToStandardFallback();
+            downgradeDacToStandardFallback({ from: 'dac', reason: String(err) });
           });
       }
       return;
@@ -548,7 +550,11 @@ export const AudioMediaElement: React.FC = () => {
     // If lossless stream failed in HTML5 audio, downgrade to fallback YouTube AAC
     if (fallbackAudioUrl && audio.src !== fallbackAudioUrl) {
       console.warn('[OurTube Audio] Falling back to YouTube stream');
-      downgradeDacToStandardFallback();
+      const code = audio.error?.code;
+      downgradeDacToStandardFallback({
+        from: 'html',
+        reason: code === 4 ? 'format not supported or link expired' : code ? `media error ${code}` : undefined
+      });
       return;
     }
 

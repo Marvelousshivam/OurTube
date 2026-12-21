@@ -147,7 +147,14 @@ interface PlayerState {
   fallbackAudioUrl: string | null;
   dacFailedForTrack: boolean;
   setActiveStreamSpec: (spec: StreamSpec | null) => void;
-  downgradeDacToStandardFallback: () => void;
+  /**
+   * Leaves the current output path after a failure.
+   * - `{ from: 'dac' }`: the native bit-perfect engine failed. The same lossless
+   *   stream keeps playing through the normal <audio> element (Windows mixer).
+   * - default (`'html'`): the <audio> element could not play the lossless
+   *   stream, so it switches to the YouTube AAC fallback.
+   */
+  downgradeDacToStandardFallback: (opts?: { from?: 'dac' | 'html'; reason?: string }) => void;
   /** Re-resolves the current track after a stream error or long stall and
    * resumes at the same position; after 2 failed tries it skips the track. */
   recoverFromStreamError: (reason: string) => Promise<void>;
@@ -269,14 +276,38 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   fallbackAudioUrl: null,
   dacFailedForTrack: false,
   setActiveStreamSpec: (spec) => set({ activeStreamSpec: spec }),
-  downgradeDacToStandardFallback: () => {
+  downgradeDacToStandardFallback: (opts) => {
     const state = get();
     const fallback = state.fallbackAudioUrl;
+    const from = opts?.from ?? 'html';
+
+    // The bit-perfect engine failed but the lossless stream itself may be fine:
+    // keep it, just play it through the standard element instead.
+    if (from === 'dac' && state.activeStreamSpec?.isLossless && !state.dacFailedForTrack) {
+      const sr = state.activeStreamSpec.sampleRate || 44100;
+      const bd = state.activeStreamSpec.bitDepth || 16;
+      const codec = state.activeStreamSpec.codec || 'FLAC';
+      const rateKhz = (sr / 1000).toFixed(sr % 1000 === 0 ? 0 : 1);
+      set({
+        dacFailedForTrack: true,
+        playbackNotice: `Bit-perfect output stopped${opts?.reason ? ` (${opts.reason})` : ''}. Still playing lossless through Windows audio.`,
+        activeStreamSpec: {
+          ...state.activeStreamSpec,
+          outputMode: 'Standard Shared Mixer',
+          dacDeviceName: undefined,
+          badgeText: `${bd}-BIT / ${rateKhz}KHZ ${codec} • ${bd >= 24 ? 'HI-RES' : 'LOSSLESS'}`,
+          shortBadgeText: `${bd}-BIT ${codec}`
+        }
+      });
+      return;
+    }
+
     if (fallback) {
       set({
         streamAudioUrl: fallback,
         fallbackAudioUrl: null,
         dacFailedForTrack: true,
+        playbackNotice: `Lossless stream couldn't play${opts?.reason ? ` (${opts.reason})` : ''}, switched to YouTube 256k AAC.`,
         activeStreamSpec: {
           isLossless: false,
           badgeText: '256k AAC • STUDIO',
@@ -712,7 +743,13 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       streamVideoUrl: null,
       isPlaying: false,
       isVideoWatchOpen: false,
-      isMiniVideoPlayerOpen: false
+      isMiniVideoPlayerOpen: false,
+      // Back to music, or the next song would be treated as a video. The
+      // video's audio URL goes too, so Play can't resume it as a song.
+      playbackMode: 'music',
+      streamAudioUrl: null,
+      fallbackAudioUrl: null,
+      activeStreamSpec: null
     });
   },
 
@@ -1094,6 +1131,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   },
 
   playTrack: async (track: TrackMetadata, newQueue?: TrackMetadata[], sourceTitle?: string) => {
+    leaveVideoForMusic();
     let queue: QueueEntry[] = [];
     let queueIndex = 0;
 
@@ -1137,6 +1175,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   },
 
   jumpToQueueIndex: async (index: number) => {
+    leaveVideoForMusic();
     const { queue, queueIndex } = get();
     if (index < 0 || index >= queue.length) return;
 
@@ -1156,6 +1195,12 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   },
 
   togglePlay: () => {
+    const { currentTrack, streamAudioUrl, playbackMode, isPlaying: wasPlaying, isBuffering } = get();
+    // A song is shown but has no stream (e.g. after a video was closed): load it.
+    if (!wasPlaying && currentTrack && !streamAudioUrl && playbackMode === 'music' && !isBuffering) {
+      get()._streamAndActivateTrack(currentTrack);
+      return;
+    }
     const isPlaying = !get().isPlaying;
     set({
       isPlaying,
@@ -1403,6 +1448,28 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     set({ isBuffering });
   }
 }));
+
+/**
+ * Picking a song while a video from Video mode is open (full screen or in the
+ * mini video player) means "play music now". Without this, `playbackMode`
+ * stayed 'video' after any video: songs were resolved as videos, the audio
+ * element ignored them and the music mini player stayed hidden.
+ * (`playVideo` is the only thing that enters video mode.)
+ */
+function leaveVideoForMusic(): void {
+  const s = usePlayerStore.getState();
+  if (s.playbackMode !== 'video') return;
+  saveActiveVideoSnapshot(null);
+  syncVideoWatchUrl(null);
+  usePlayerStore.setState({
+    playbackMode: 'music',
+    currentVideo: null,
+    streamVideoUrl: null,
+    isVideoWatchOpen: false,
+    isMiniVideoPlayerOpen: false,
+    videoPlaybackError: null
+  });
+}
 
 // ---- Session restore -------------------------------------------------------
 // The queue, current track and position are saved every few seconds and

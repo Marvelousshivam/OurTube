@@ -195,8 +195,12 @@ impl ProgressiveSource {
         }
     }
 
+    /// Must not be `ErrorKind::Interrupted`: readers (std `read_exact`,
+    /// Symphonia's stream) retry Interrupted forever, which kept a stopped
+    /// track's thread spinning and holding the exclusive audio device, so the
+    /// next track could not open it.
     fn cancelled() -> std::io::Error {
-        std::io::Error::new(std::io::ErrorKind::Interrupted, "DAC session stopped")
+        std::io::Error::new(std::io::ErrorKind::ConnectionAborted, "DAC session stopped")
     }
 }
 
@@ -451,6 +455,34 @@ fn emit_state(app: &tauri::AppHandle, state: &DacState) {
     let _ = app.emit("dac-state", state);
 }
 
+/// Serialises device ownership between DAC sessions (see run_dac_playback).
+static DEVICE_GATE: Mutex<()> = Mutex::new(());
+
+/// Waits up to 3 s for the previous session to release the device.
+/// - `None`: this session was stopped while waiting; give up.
+/// - `Some(Some(guard))`: the device is ours.
+/// - `Some(None)`: the old session is stuck; try to open the device anyway
+///   rather than never playing.
+fn acquire_device_gate(
+    session_id: u64,
+) -> Option<Option<std::sync::MutexGuard<'static, ()>>> {
+    let deadline = Instant::now() + Duration::from_secs(3);
+    loop {
+        match DEVICE_GATE.try_lock() {
+            Ok(guard) => return Some(Some(guard)),
+            Err(std::sync::TryLockError::Poisoned(p)) => return Some(Some(p.into_inner())),
+            Err(std::sync::TryLockError::WouldBlock) => {}
+        }
+        if !is_session_active(session_id) {
+            return None;
+        }
+        if Instant::now() >= deadline {
+            return Some(None);
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
 /// Reports a lost or unresponsive output device. The web side treats `error`
 /// as "fall back to the standard <audio> element at the current position".
 fn fail_device(app: &tauri::AppHandle, state: &mut DacState, message: &str) {
@@ -476,14 +508,13 @@ fn run_dac_playback(
         stopped: false,
         position_sec: 0.0,
         duration_sec: 0.0,
-        sample_rate: 44100,
-        bit_depth: 16,
+        // 0 = not known yet: the format is reported once the stream has been
+        // probed and the device opened, so the UI never shows a guessed
+        // "16-bit / 44.1 kHz bit-perfect" badge for a stream that then fails.
+        sample_rate: 0,
+        bit_depth: 0,
         channels: 2,
-        mode: if exclusive {
-            "WASAPI Exclusive (Bit-Perfect)".into()
-        } else {
-            "WASAPI Shared".into()
-        },
+        mode: "Opening".into(),
         device_name: "Default Audio Device".into(),
         ended: false,
         error: None,
@@ -603,6 +634,14 @@ fn run_dac_playback(
     state.duration_sec = duration_sec;
 
     // 3. Setup WASAPI Endpoint
+    // Wait for the previous track's thread to let go of the device first:
+    // in exclusive mode a device can only be open once, and opening it while
+    // the old session is still winding down fails for both exclusive and
+    // shared mode. The guard lives until this function returns, after the
+    // audio client below has been dropped.
+    let Some(_device_guard) = acquire_device_gate(session_id) else {
+        return;
+    };
     let enumerator = match wasapi::DeviceEnumerator::new() {
         Ok(e) => e,
         Err(e) => {
