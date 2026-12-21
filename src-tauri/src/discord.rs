@@ -10,8 +10,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::fs::{File, OpenOptions};
 use std::io::{Read, Write};
+use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Mutex, OnceLock};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const APPLICATION_ID: &str = "1543679166967193620";
 const PROJECT_URL: &str = "https://github.com/Marvelousshivam/OurTube";
@@ -78,27 +79,142 @@ pub struct DiscordSetPresencePayload {
     pub options: DiscordPresenceOptions,
 }
 
-struct IpcClient {
-    pipe: Option<File>,
+/// State the commands read and write. Only short critical sections: the pipe
+/// itself is owned by the worker thread, so a stalled Discord client can never
+/// block a command (or the async runtime) while it holds this lock.
+struct Shared {
+    connected: bool,
     user: Option<DiscordUserInfo>,
     enabled: bool,
     manually_disconnected: bool,
     problem: Option<String>,
-    nonce: u64,
 }
 
-fn ipc_state() -> &'static Mutex<IpcClient> {
-    static STATE: OnceLock<Mutex<IpcClient>> = OnceLock::new();
+fn shared() -> &'static Mutex<Shared> {
+    static STATE: OnceLock<Mutex<Shared>> = OnceLock::new();
     STATE.get_or_init(|| {
-        Mutex::new(IpcClient {
-            pipe: None,
+        Mutex::new(Shared {
+            connected: false,
             user: None,
             enabled: true,
             manually_disconnected: false,
             problem: None,
-            nonce: 1,
         })
     })
+}
+
+fn lock_shared() -> std::sync::MutexGuard<'static, Shared> {
+    shared().lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+enum Job {
+    /// Connect if not connected; reply when done.
+    Connect(Option<Sender<Result<(), String>>>),
+    /// Drop the current pipe and connect again; reply when done.
+    Reconnect(Sender<Result<(), String>>),
+    /// Clear the activity and close the pipe.
+    Disconnect,
+    /// Set (Some) or clear (None) the activity. Only the newest one queued is sent.
+    Presence(Option<Value>),
+}
+
+/// How long a command waits for the worker before answering with what it knows.
+const REPLY_TIMEOUT: Duration = Duration::from_secs(4);
+
+fn worker() -> &'static Mutex<Sender<Job>> {
+    static TX: OnceLock<Mutex<Sender<Job>>> = OnceLock::new();
+    TX.get_or_init(|| {
+        let (tx, rx) = channel::<Job>();
+        std::thread::Builder::new()
+            .name("discord-ipc".into())
+            .spawn(move || run_worker(rx))
+            .expect("discord ipc thread");
+        Mutex::new(tx)
+    })
+}
+
+fn submit(job: Job) {
+    if let Ok(tx) = worker().lock() {
+        let _ = tx.send(job);
+    }
+}
+
+fn submit_and_wait(make: impl FnOnce(Sender<Result<(), String>>) -> Job) -> Result<(), String> {
+    let (reply_tx, reply_rx) = channel();
+    submit(make(reply_tx));
+    match reply_rx.recv_timeout(REPLY_TIMEOUT) {
+        Ok(result) => result,
+        Err(_) => {
+            let msg = "Discord is not responding. Try restarting Discord.".to_string();
+            lock_shared().problem = Some(msg.clone());
+            Err(msg)
+        }
+    }
+}
+
+struct Connection {
+    pipe: Option<File>,
+    nonce: u64,
+}
+
+fn run_worker(rx: Receiver<Job>) {
+    let mut conn = Connection { pipe: None, nonce: 1 };
+    while let Ok(first) = rx.recv() {
+        // Coalesce: everything queued so far, keeping only the newest presence.
+        let mut jobs = vec![first];
+        while let Ok(more) = rx.try_recv() {
+            jobs.push(more);
+        }
+        let last_presence = jobs.iter().rposition(|j| matches!(j, Job::Presence(_)));
+        for (i, job) in jobs.into_iter().enumerate() {
+            match job {
+                Job::Connect(reply) => {
+                    let result = ensure_connected(&mut conn);
+                    if let Some(reply) = reply {
+                        let _ = reply.send(result);
+                    }
+                }
+                Job::Reconnect(reply) => {
+                    close_pipe(&mut conn);
+                    let _ = reply.send(ensure_connected(&mut conn));
+                }
+                Job::Disconnect => {
+                    if conn.pipe.is_some() {
+                        let _ = send_set_activity(&mut conn, None);
+                    }
+                    close_pipe(&mut conn);
+                    let mut s = lock_shared();
+                    s.connected = false;
+                    s.user = None;
+                }
+                Job::Presence(activity) => {
+                    if Some(i) != last_presence {
+                        continue;
+                    }
+                    apply_presence(&mut conn, activity);
+                }
+            }
+        }
+    }
+}
+
+fn apply_presence(conn: &mut Connection, activity: Option<Value>) {
+    if activity.is_none() {
+        if conn.pipe.is_some() && send_set_activity(conn, None).is_err() {
+            close_pipe(conn);
+        }
+        return;
+    }
+    if ensure_connected(conn).is_err() {
+        return;
+    }
+    if send_set_activity(conn, activity.clone()).is_err() {
+        // Discord restarted and replaced the pipe: reconnect once.
+        close_pipe(conn);
+        if ensure_connected(conn).is_ok() {
+            let _ = send_set_activity(conn, activity);
+        }
+    }
 }
 
 fn write_frame(pipe: &mut File, opcode: u32, payload: &Value) -> Result<(), String> {
@@ -183,45 +299,51 @@ fn open_and_handshake() -> Result<(File, DiscordUserInfo), String> {
     Err("Discord desktop app is not running. Open Discord and try again.".into())
 }
 
-fn ensure_connected(client: &mut IpcClient) -> Result<(), String> {
-    if client.pipe.is_some() {
+fn ensure_connected(conn: &mut Connection) -> Result<(), String> {
+    if conn.pipe.is_some() {
         return Ok(());
     }
     match open_and_handshake() {
         Ok((pipe, user)) => {
-            client.pipe = Some(pipe);
-            client.user = Some(user);
-            client.problem = None;
+            conn.pipe = Some(pipe);
+            let mut s = lock_shared();
+            s.connected = true;
+            s.user = Some(user);
+            s.problem = None;
             Ok(())
         }
         Err(e) => {
-            client.problem = Some(e.clone());
+            let mut s = lock_shared();
+            s.connected = false;
+            s.problem = Some(e.clone());
             Err(e)
         }
     }
 }
 
-fn close_pipe(client: &mut IpcClient) {
-    if let Some(mut pipe) = client.pipe.take() {
+fn close_pipe(conn: &mut Connection) {
+    if let Some(mut pipe) = conn.pipe.take() {
         let _ = write_frame(&mut pipe, OP_CLOSE, &json!({}));
     }
+    lock_shared().connected = false;
 }
 
-fn snapshot(client: &IpcClient) -> DiscordState {
-    let connected = client.pipe.is_some() && client.user.is_some();
+fn snapshot() -> DiscordState {
+    let s = lock_shared();
+    let connected = s.connected && s.user.is_some();
     DiscordState {
         available: true,
         connected,
-        enabled: client.enabled,
-        user: client.user.clone(),
-        gateway: if connected && client.enabled {
+        enabled: s.enabled,
+        user: if connected { s.user.clone() } else { None },
+        gateway: if connected && s.enabled {
             "ready".into()
-        } else if client.problem.is_some() {
+        } else if s.problem.is_some() {
             "error".into()
         } else {
             "off".into()
         },
-        problem: client.problem.clone(),
+        problem: s.problem.clone(),
     }
 }
 
@@ -324,18 +446,20 @@ fn build_activity(track: &DiscordNowPlaying, opts: &DiscordPresenceOptions) -> V
     activity
 }
 
-fn send_set_activity(client: &mut IpcClient, activity: Option<Value>) -> Result<(), String> {
-    client.nonce += 1;
+/// Runs on the worker thread only. The response read is still blocking, but
+/// only the worker waits on it; commands time out and move on.
+fn send_set_activity(conn: &mut Connection, activity: Option<Value>) -> Result<(), String> {
+    conn.nonce += 1;
     let frame = json!({
         "cmd": "SET_ACTIVITY",
         "args": {
             "pid": std::process::id(),
             "activity": activity,
         },
-        "nonce": format!("ourtube-{}", client.nonce),
+        "nonce": format!("ourtube-{}", conn.nonce),
     });
 
-    let pipe = client.pipe.as_mut().ok_or_else(|| "not connected".to_string())?;
+    let pipe = conn.pipe.as_mut().ok_or_else(|| "not connected".to_string())?;
     write_frame(pipe, OP_FRAME, &frame)?;
     let _ = read_frame(pipe)?;
     Ok(())
@@ -343,102 +467,77 @@ fn send_set_activity(client: &mut IpcClient, activity: Option<Value>) -> Result<
 
 #[tauri::command]
 pub async fn discord_state() -> DiscordState {
-    tauri::async_runtime::spawn_blocking(|| {
-        let mut c = ipc_state().lock().unwrap();
-        if c.enabled && !c.manually_disconnected && c.pipe.is_none() {
-            let _ = ensure_connected(&mut c);
-        }
-        snapshot(&c)
-    })
-    .await
-    .unwrap_or(DiscordState {
-        available: true,
-        connected: false,
-        enabled: false,
-        user: None,
-        gateway: "off".into(),
-        problem: None,
-    })
+    let wants_connection = {
+        let s = lock_shared();
+        s.enabled && !s.manually_disconnected && !s.connected
+    };
+    if wants_connection {
+        let _ = tauri::async_runtime::spawn_blocking(|| {
+            submit_and_wait(|reply| Job::Connect(Some(reply)))
+        })
+        .await;
+    }
+    snapshot()
 }
 
 #[tauri::command]
 pub async fn discord_connect() -> Result<DiscordState, String> {
-    tauri::async_runtime::spawn_blocking(|| {
-        let mut c = ipc_state().lock().unwrap();
-        c.manually_disconnected = false;
-        c.enabled = true;
-        close_pipe(&mut c);
-        ensure_connected(&mut c)?;
-        Ok(snapshot(&c))
-    })
-    .await
-    .map_err(|e| e.to_string())?
+    {
+        let mut s = lock_shared();
+        s.manually_disconnected = false;
+        s.enabled = true;
+    }
+    tauri::async_runtime::spawn_blocking(|| submit_and_wait(Job::Reconnect))
+        .await
+        .map_err(|e| e.to_string())??;
+    Ok(snapshot())
 }
 
 #[tauri::command]
 pub async fn discord_disconnect() -> DiscordState {
-    tauri::async_runtime::spawn_blocking(|| {
-        let mut c = ipc_state().lock().unwrap();
-        let _ = send_set_activity(&mut c, None);
-        close_pipe(&mut c);
-        c.user = None;
-        c.manually_disconnected = true;
-        c.problem = None;
-        snapshot(&c)
-    })
-    .await
-    .unwrap()
+    {
+        let mut s = lock_shared();
+        s.manually_disconnected = true;
+        s.problem = None;
+        s.connected = false;
+        s.user = None;
+    }
+    submit(Job::Disconnect);
+    snapshot()
 }
 
 #[tauri::command]
 pub async fn discord_set_enabled(enabled: bool) -> DiscordState {
-    tauri::async_runtime::spawn_blocking(move || {
-        let mut c = ipc_state().lock().unwrap();
-        c.enabled = enabled;
-        if !enabled {
-            let _ = send_set_activity(&mut c, None);
-            close_pipe(&mut c);
-        } else if !c.manually_disconnected {
-            let _ = ensure_connected(&mut c);
-        }
-        snapshot(&c)
-    })
-    .await
-    .unwrap()
+    let manual = {
+        let mut s = lock_shared();
+        s.enabled = enabled;
+        s.manually_disconnected
+    };
+    if !enabled {
+        submit(Job::Disconnect);
+    } else if !manual {
+        submit(Job::Connect(None));
+    }
+    snapshot()
 }
 
+/// Never blocks: the newest presence is handed to the worker, which coalesces
+/// bursts (seeks, track skips) into one Discord frame.
 #[tauri::command]
 pub async fn discord_set_presence(payload: DiscordSetPresencePayload) -> DiscordState {
-    tauri::async_runtime::spawn_blocking(move || {
-        let mut c = ipc_state().lock().unwrap();
-        if !c.enabled || c.manually_disconnected || payload.options.incognito.unwrap_or(false) {
-            if c.pipe.is_some() {
-                let _ = send_set_activity(&mut c, None);
-            }
-            return snapshot(&c);
+    let (enabled, manual) = {
+        let s = lock_shared();
+        (s.enabled, s.manually_disconnected)
+    };
+    if !enabled || manual {
+        return snapshot();
+    }
+    let activity = match payload.track {
+        Some(track) if !payload.options.incognito.unwrap_or(false) => {
+            Some(build_activity(&track, &payload.options))
         }
-
-        let Some(track) = payload.track else {
-            if c.pipe.is_some() {
-                let _ = send_set_activity(&mut c, None);
-            }
-            return snapshot(&c);
-        };
-
-        if ensure_connected(&mut c).is_err() {
-            return snapshot(&c);
-        }
-
-        let activity = build_activity(&track, &payload.options);
-        if send_set_activity(&mut c, Some(activity.clone())).is_err() {
-            // Reconnect once if Discord restarted and replaced the pipe
-            close_pipe(&mut c);
-            if ensure_connected(&mut c).is_ok() {
-                let _ = send_set_activity(&mut c, Some(activity));
-            }
-        }
-        snapshot(&c)
-    })
-    .await
-    .unwrap()
+        _ => None,
+    };
+    submit(Job::Presence(activity));
+    snapshot()
 }

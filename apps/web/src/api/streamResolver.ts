@@ -589,8 +589,9 @@ async function _doResolveStream(options: StreamOptions): Promise<StreamResolutio
     }
   }
 
-  // 2. Same-Origin Vite stream resolver (when running under local Vite dev server)
-  if (anonymousAllowed) {
+  // 2. Same-Origin Vite stream resolver (when running under local Vite dev server).
+  // The packaged desktop app has no such server, so skip the wasted request.
+  if (anonymousAllowed && !isDesktopApp()) {
     try {
       const res = await window.fetch(
         `/api/resolve-stream?videoId=${encodeURIComponent(videoId)}&quality=${encodeURIComponent(quality)}&mode=${encodeURIComponent(mode)}&audioTrackId=${encodeURIComponent(audioTrackId || '')}`

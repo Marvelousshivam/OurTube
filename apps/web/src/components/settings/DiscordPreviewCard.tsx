@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { usePlayerStore } from '../../store/playerStore';
 import { useSettingsStore } from '../../store/settingsStore';
-import { sizedArtwork } from '../../api/artworkService';
+import { sizedArtwork, FALLBACK_ARTWORK_DATA_URI } from '../../api/artworkService';
 import { bridgeClient } from '../../api/bridgeClient';
 import { OurTubeLogo } from '../common/OurTubeLogo';
 
@@ -48,7 +48,7 @@ export const DiscordPreviewCard: React.FC = () => {
   const songDuration = duration > 0 ? duration : 210;
   const songArt = currentTrack?.thumbnailUrl
     ? sizedArtwork(currentTrack.thumbnailUrl, 226)
-    : 'https://images.unsplash.com/photo-1518609878373-06d740f60d8b?auto=format&fit=crop&w=300&q=80';
+    : FALLBACK_ARTWORK_DATA_URI;
 
   const formatSec = (s: number) => {
     const mins = Math.floor(s / 60);

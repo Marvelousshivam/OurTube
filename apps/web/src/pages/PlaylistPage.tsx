@@ -3,7 +3,7 @@ import { TrackMetadata } from '../types';
 import { innertubeService } from '../api/innertubeService';
 import { usePlayerStore } from '../store/playerStore';
 import { useTasteStore } from '../store/tasteStore';
-import { sizedArtwork, handleArtworkError } from '../api/artworkService';
+import { sizedArtwork, handleArtworkError, FALLBACK_ARTWORK_DATA_URI } from '../api/artworkService';
 import {
   COLOR_TOKENS,
   DSButton,
@@ -69,7 +69,7 @@ export const PlaylistPage: React.FC<PlaylistPageProps> = ({ playlist, onBack, on
 
   const rawCoverUrl =
     playlist.imageUrl ||
-    (tracks.length > 0 ? tracks[0].thumbnailUrl : 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=600&auto=format&fit=crop');
+    (tracks.length > 0 ? tracks[0].thumbnailUrl : FALLBACK_ARTWORK_DATA_URI);
   const coverUrl = sizedArtwork(rawCoverUrl, 544);
 
   return (

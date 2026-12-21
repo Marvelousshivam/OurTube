@@ -16,7 +16,9 @@
         "width": 1280,
         "height": 800,
         "minWidth": 940,
-        "minHeight": 600
+        "minHeight": 600,
+        "label": "main",
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,HardwareMediaKeyHandling"
       }
     ],
     "security": {
@@ -25,7 +27,9 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis"],
+    "targets": [
+      "nsis"
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -35,6 +39,18 @@
     "windows": {
       "nsis": {
         "installMode": "currentUser"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEY3QzMwNEJCMDc0MEMzM0UKUldRK3cwQUh1d1REOTN0VkpMT05ENjhWWU1ENnZzTDNXMFc3ZG5UOW9iM0kwU0cyY0RhSi9vaVAK",
+      "endpoints": [
+        "https://github.com/Marvelousshivam/OurTube/releases/latest/download/latest.json"
+      ],
+      "requireSignedVersion": true,
+      "windows": {
+        "installMode": "passive"
       }
     }
   }

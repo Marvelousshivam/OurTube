@@ -16,18 +16,18 @@ interface ArtistItem {
 }
 
 const DEFAULT_ARTISTS: ArtistItem[] = [
-  { id: '1', name: 'Arijit Singh', photoUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=200&h=200&fit=crop', genre: 'Bollywood' },
-  { id: '2', name: 'Kendrick Lamar', photoUrl: 'https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=200&h=200&fit=crop', genre: 'Hip-Hop' },
-  { id: '3', name: 'Taylor Swift', photoUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&h=200&fit=crop', genre: 'Pop' },
-  { id: '4', name: 'The Weeknd', photoUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&h=200&fit=crop', genre: 'R&B' },
-  { id: '5', name: 'Billie Eilish', photoUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=200&h=200&fit=crop', genre: 'Alt-Pop' },
-  { id: '6', name: 'Diljit Dosanjh', photoUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&h=200&fit=crop', genre: 'Punjabi' },
-  { id: '7', name: 'Coldplay', photoUrl: 'https://images.unsplash.com/photo-1465847899084-d164df4dedc6?w=200&h=200&fit=crop', genre: 'Rock' },
-  { id: '8', name: 'Dua Lipa', photoUrl: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=200&h=200&fit=crop', genre: 'Pop' },
-  { id: '9', name: 'Travis Scott', photoUrl: 'https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=200&h=200&fit=crop', genre: 'Hip-Hop' },
-  { id: '10', name: 'SZA', photoUrl: 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=200&h=200&fit=crop', genre: 'R&B' },
-  { id: '11', name: 'Pritam', photoUrl: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=200&h=200&fit=crop', genre: 'Bollywood' },
-  { id: '12', name: 'Post Malone', photoUrl: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=200&h=200&fit=crop', genre: 'Pop' }
+  { id: '1', name: 'Arijit Singh', photoUrl: '', genre: 'Bollywood' },
+  { id: '2', name: 'Kendrick Lamar', photoUrl: '', genre: 'Hip-Hop' },
+  { id: '3', name: 'Taylor Swift', photoUrl: '', genre: 'Pop' },
+  { id: '4', name: 'The Weeknd', photoUrl: '', genre: 'R&B' },
+  { id: '5', name: 'Billie Eilish', photoUrl: '', genre: 'Alt-Pop' },
+  { id: '6', name: 'Diljit Dosanjh', photoUrl: '', genre: 'Punjabi' },
+  { id: '7', name: 'Coldplay', photoUrl: '', genre: 'Rock' },
+  { id: '8', name: 'Dua Lipa', photoUrl: '', genre: 'Pop' },
+  { id: '9', name: 'Travis Scott', photoUrl: '', genre: 'Hip-Hop' },
+  { id: '10', name: 'SZA', photoUrl: '', genre: 'R&B' },
+  { id: '11', name: 'Pritam', photoUrl: '', genre: 'Bollywood' },
+  { id: '12', name: 'Post Malone', photoUrl: '', genre: 'Pop' }
 ];
 
 const GENRES = [
@@ -294,12 +294,37 @@ export const TasteSetupFlow: React.FC<TasteSetupFlowProps> = ({ onClose }) => {
                         boxShadow: '0 4px 12px rgba(0,0,0,0.2)'
                       }}
                     >
-                      <img
-                        src={artistPhotoService.getCachedPhoto(artist.name) || artist.photoUrl}
-                        alt={artist.name}
-                        referrerPolicy="no-referrer"
-                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                      />
+                      {artistPhotoService.getCachedPhoto(artist.name) || artist.photoUrl ? (
+                        <img
+                          src={artistPhotoService.getCachedPhoto(artist.name) || artist.photoUrl}
+                          alt={artist.name}
+                          referrerPolicy="no-referrer"
+                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        />
+                      ) : (
+                        // No real photo yet: initials on a tonal disc, never a stock photo.
+                        <div
+                          aria-hidden="true"
+                          style={{
+                            width: '100%',
+                            height: '100%',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            background: 'var(--md-sys-color-secondary-container)',
+                            color: 'var(--md-sys-color-on-secondary-container)',
+                            fontSize: '26px',
+                            fontWeight: 700
+                          }}
+                        >
+                          {artist.name
+                            .split(/\s+/)
+                            .map((w) => w[0])
+                            .join('')
+                            .slice(0, 2)
+                            .toUpperCase()}
+                        </div>
+                      )}
                       {isSelected && (
                         <div
                           style={{

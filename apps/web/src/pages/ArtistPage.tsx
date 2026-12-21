@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { innertubeService, ArtistDetails } from '../api/innertubeService';
 import { usePlayerStore } from '../store/playerStore';
 import { useTasteStore } from '../store/tasteStore';
-import { sizedArtwork, handleArtworkError } from '../api/artworkService';
+import { sizedArtwork, handleArtworkError, FALLBACK_ARTWORK_DATA_URI } from '../api/artworkService';
 import {
   COLOR_TOKENS,
   DSButton,
@@ -73,7 +73,7 @@ export const ArtistPage: React.FC<ArtistPageProps> = ({
     }
   };
 
-  const heroBanner = details?.heroImage || artist.imageUrl || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=1200&auto=format&fit=crop&q=80';
+  const heroBanner = details?.heroImage || artist.imageUrl || FALLBACK_ARTWORK_DATA_URI;
   const highResBanner = sizedArtwork(heroBanner, 1200);
 
   return (

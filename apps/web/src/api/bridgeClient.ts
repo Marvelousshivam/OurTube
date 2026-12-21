@@ -278,7 +278,7 @@ class BridgeClient {
     try {
       const prevChannelId = this.authState.selectedChannelId;
       const prevAuthenticated = this.authState.isAuthenticated;
-      const auth = await this.sendRequest<AuthState>('KODA_BRIDGE_GET_AUTH', { forceRefresh });
+      const auth = await this.sendRequest<AuthState>('KODA_BRIDGE_GET_AUTH', { forceRefresh }, 25000);
       if (auth && Array.isArray(auth.accounts)) {
         this.authState = sanitizeAuthState(auth);
         saveCachedAuth(this.authState);
@@ -322,7 +322,7 @@ class BridgeClient {
     }
 
     try {
-      const updatedAuth = await this.sendRequest<AuthState>('KODA_BRIDGE_SELECT_ACCOUNT', { channelId });
+      const updatedAuth = await this.sendRequest<AuthState>('KODA_BRIDGE_SELECT_ACCOUNT', { channelId }, 25000);
       if (updatedAuth && updatedAuth.accounts) {
         this.authState = updatedAuth;
         saveCachedAuth(updatedAuth);
@@ -339,7 +339,20 @@ class BridgeClient {
   public async sendRequest<T = any>(type: BridgeMessageType, payload?: any, timeoutMs: number = 10000): Promise<T> {
     // Desktop (Tauri): bridge messages are answered natively, not by the extension
     if (this.isDesktop) {
-      return handleDesktopRequest<T>(type as string, payload);
+      // Same contract as the extension path: a call that doesn't answer in
+      // time rejects instead of leaving the UI waiting on Rust forever.
+      let timer: number | undefined;
+      const timeout = new Promise<never>((_, reject) => {
+        timer = window.setTimeout(
+          () => reject(new Error(`Desktop request timed out (${type})`)),
+          timeoutMs
+        );
+      });
+      try {
+        return await Promise.race([handleDesktopRequest<T>(type as string, payload), timeout]);
+      } finally {
+        window.clearTimeout(timer);
+      }
     }
     return new Promise((resolve, reject) => {
       const id = `${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
@@ -375,7 +388,8 @@ class BridgeClient {
     if (!this.isAvailable) {
       throw new Error('Extension bridge not connected. Please install the OurTube Companion Extension.');
     }
-    return this.sendRequest<FetchResponsePayload>('KODA_BRIDGE_FETCH', payload);
+    // Covers the signed-call rate limiter's wait (8 s) plus the request itself (20 s).
+    return this.sendRequest<FetchResponsePayload>('KODA_BRIDGE_FETCH', payload, 30000);
   }
 
   public async lyricsFetch(
@@ -404,12 +418,9 @@ class BridgeClient {
 
   public async resolveStream(req: StreamResolutionRequest): Promise<StreamResolutionResponse> {
     if (!this.isAvailable) {
-      return {
-        audioUrl: `https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3`,
-        videoUrl: `https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4`,
-        videoQuality: '720p',
-        audioBitrate: 160000
-      };
+      // No bridge, no stream: the resolver falls through to its other paths and
+      // the player reports the failure instead of playing unrelated demo media.
+      return { audioUrl: undefined, videoUrl: undefined };
     }
     return this.sendRequest<StreamResolutionResponse>('KODA_BRIDGE_STREAM_URL', req);
   }

@@ -14,10 +14,14 @@ import type {
 } from '@koda/bridge-types';
 
 export const MUSIC_ORIGIN = 'https://music.youtube.com';
-const MAX_LOGINS = 3;
+/** A browser holds up to 10 Google logins, and the live ones need not be
+ * contiguous (e.g. 1, 2 and 4), so every index is probed. */
+const MAX_LOGINS = 10;
 const WEB_REMIX_VERSION = '1.20251006.03.00';
 const SELECTED_CHANNEL_KEY = 'koda_selected_channel_id';
-const AUTH_CACHE_TTL_MS = 5 * 60 * 1000;
+/** Discovery costs ~1 signed call per login index; `auth-changed` clears the
+ * cache on sign-in/out, so a long TTL is safe. */
+const AUTH_CACHE_TTL_MS = 30 * 60 * 1000;
 
 export interface DesktopIdentity {
   authUser: string;
@@ -39,13 +43,18 @@ export function getSelectedChannelId(): string | null {
   }
 }
 
-export function setSelectedChannelId(id: string): void {
-  cachedAuth = null;
+function persistSelectedChannelId(id: string | null): void {
   try {
-    localStorage.setItem(SELECTED_CHANNEL_KEY, id);
+    if (id) localStorage.setItem(SELECTED_CHANNEL_KEY, id);
+    else localStorage.removeItem(SELECTED_CHANNEL_KEY);
   } catch (err) {
     console.warn('[OurTube Desktop Auth] Failed to save selected channel:', err);
   }
+}
+
+export function setSelectedChannelId(id: string): void {
+  cachedAuth = null;
+  persistSelectedChannelId(id);
 }
 
 export function getActiveIdentity(): DesktopIdentity {
@@ -123,9 +132,9 @@ async function signedFetch(
             hl: 'en',
             gl: 'US'
           },
-          user: {
-            onBehalfOfUser: identity.pageId || undefined
-          }
+          // No `onBehalfOfUser`: a stale id answers 400 on every call, and the
+          // X-Goog-AuthUser + X-Goog-PageId headers (set in Rust) already pick
+          // the identity.
         },
         ...bodyPayload
       }
@@ -241,7 +250,9 @@ async function discoverAccounts(): Promise<{ accounts: YtAccount[]; webIndex: st
 
   for (const acc of results) {
     if (!acc) continue;
-    const key = `${acc.name}_${acc.authUser}_${acc.email || ''}`;
+    // An index with no live login can answer with another login's account,
+    // so the same person is kept once, at the lowest index.
+    const key = acc.email ? `email:${acc.email.toLowerCase()}` : `name:${acc.name}`;
     if (seen.has(key)) continue;
     seen.add(key);
     accounts.push(acc);
@@ -307,6 +318,8 @@ async function _computeDesktopAuthState(): Promise<AuthState> {
   const selectedChannelId = getSelectedChannelId();
 
   if (!signedIn) {
+    // Forget the old identity so nothing keeps signing as a removed login.
+    persistSelectedChannelId(null);
     return {
       isAuthenticated: false,
       accounts: [],
@@ -351,9 +364,6 @@ async function _computeDesktopAuthState(): Promise<AuthState> {
     }
   }
 
-  if (selectedChannel && selectedChannel.id !== selectedChannelId) {
-    setSelectedChannelId(selectedChannel.id);
-  }
 
   if (!selectedChannel && webIndex !== null) {
     const webAccount = accounts.find((a) => a.authUser === webIndex);
@@ -365,6 +375,12 @@ async function _computeDesktopAuthState(): Promise<AuthState> {
 
   if (!selectedChannel && allChannels.length > 0) {
     selectedChannel = allChannels.find((c) => c.selectedOnWeb) || allChannels[0];
+  }
+
+  // The chosen channel is the one every signed request uses (getActiveIdentity),
+  // so whichever branch picked it, it is the one stored.
+  if ((selectedChannel?.id ?? null) !== getSelectedChannelId()) {
+    persistSelectedChannelId(selectedChannel?.id ?? null);
   }
 
   const result: AuthState = {

@@ -41,6 +41,8 @@ export interface SettingsState {
   losslessEnabled: boolean;
   losslessAddons: LosslessAddonConfig[];
   dacBitPerfectExclusive: boolean;
+  /** Desktop: closing the window hides it to the tray and keeps playing. */
+  closeToTray: boolean;
   rzZombieTracker: string;
 
   // Discord Rich Presence
@@ -91,6 +93,7 @@ export interface SettingsState {
   removeLosslessAddon: (id: string) => void;
   toggleLosslessAddon: (id: string) => void;
   setDacBitPerfectExclusive: (enabled: boolean) => void;
+  setCloseToTray: (enabled: boolean) => void;
 
   setDiscordRpcEnabled: (enabled: boolean) => void;
   setDiscordShowElapsed: (show: boolean) => void;
@@ -187,6 +190,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   losslessEnabled: getStored<boolean>('ourtube_lossless_enabled', true),
   losslessAddons: getStored<LosslessAddonConfig[]>('ourtube_lossless_addons', []),
   dacBitPerfectExclusive: getStored<boolean>('ourtube_dac_exclusive', false),
+  closeToTray: getStored<boolean>('ourtube_close_to_tray', true),
   rzZombieTracker: getOrCreateTracker(),
 
   // Discord Defaults
@@ -364,6 +368,10 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   setDacBitPerfectExclusive: (enabled: boolean) => {
     setStored('ourtube_dac_exclusive', enabled);
     set({ dacBitPerfectExclusive: enabled });
+  },
+  setCloseToTray: (enabled: boolean) => {
+    setStored('ourtube_close_to_tray', enabled);
+    set({ closeToTray: enabled });
   },
 
   // Discord Actions

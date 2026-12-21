@@ -52,14 +52,26 @@ pub struct ProxyFetchResponse {
     pub data: serde_json::Value,
 }
 
+/// `host` is `domain` itself or one of its subdomains (`evilyoutube.com` is not).
+pub fn host_is(host: &str, domain: &str) -> bool {
+    host == domain
+        || (host.len() > domain.len()
+            && host.ends_with(domain)
+            && host.as_bytes()[host.len() - domain.len() - 1] == b'.')
+}
+
 fn host_allowed(host: &str) -> bool {
-    host.ends_with("youtube.com")
-        || host.ends_with("googlevideo.com")
-        || host.ends_with("youtubei.googleapis.com")
-        || host.ends_with("ytimg.com")
-        || host.ends_with("ggpht.com")
-        || host.ends_with("googleusercontent.com")
-        || host.ends_with("google.com")
+    [
+        "youtube.com",
+        "googlevideo.com",
+        "youtubei.googleapis.com",
+        "ytimg.com",
+        "ggpht.com",
+        "googleusercontent.com",
+        "google.com",
+    ]
+    .iter()
+    .any(|domain| host_is(host, domain))
 }
 
 /// Cookies are only ever sent to these exact hosts (same list as the extension).
@@ -85,7 +97,11 @@ const CONTROLLED_HEADERS: [&str; 11] = [
 pub fn http_client() -> &'static reqwest::blocking::Client {
     static CLIENT: OnceLock<reqwest::blocking::Client> = OnceLock::new();
     CLIENT.get_or_init(|| {
+        // The blocking client already caps each request at 30 s in total
+        // (body included). Callers that stream for longer set their own
+        // per-request timeout. A stalled TCP connect fails fast here.
         reqwest::blocking::Client::builder()
+            .connect_timeout(Duration::from_secs(8))
             .pool_idle_timeout(Duration::from_secs(90))
             .build()
             .expect("http client")
@@ -230,10 +246,12 @@ fn do_fetch(payload: ProxyFetchPayload) -> Result<ProxyFetchResponse, String> {
         .clone()
         .unwrap_or_else(|| "GET".to_string())
         .to_uppercase();
-    let mut req = http_client().request(
-        method.parse().map_err(|_| "invalid method".to_string())?,
-        parsed.as_str(),
-    );
+    let mut req = http_client()
+        .request(
+            method.parse().map_err(|_| "invalid method".to_string())?,
+            parsed.as_str(),
+        )
+        .timeout(Duration::from_secs(20));
 
     let mut caller_sent_content_type = false;
     if let Some(headers) = &payload.headers {
@@ -294,6 +312,15 @@ fn do_fetch(payload: ProxyFetchPayload) -> Result<ProxyFetchResponse, String> {
     let status = res.status();
     if session.is_some() {
         note_signed_status(status.as_u16());
+    }
+    if session.is_some() {
+        let rotated: Vec<String> = res
+            .headers()
+            .get_all(reqwest::header::SET_COOKIE)
+            .iter()
+            .filter_map(|v| v.to_str().ok().map(str::to_string))
+            .collect();
+        crate::auth::store_response_cookies(&host, &rotated);
     }
     let mut headers = HashMap::new();
     for (k, v) in res.headers() {

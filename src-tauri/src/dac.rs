@@ -8,10 +8,10 @@
 #![allow(unused_imports)]
 
 use serde::Serialize;
-use std::io::{Cursor, Read};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::io::{Read, Seek, SeekFrom};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Condvar, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use tauri::Emitter;
 
@@ -19,7 +19,7 @@ use symphonia::core::audio::{AudioBufferRef, SampleBuffer, SignalSpec};
 use symphonia::core::codecs::DecoderOptions;
 use symphonia::core::errors::Error as SymphoniaError;
 use symphonia::core::formats::{FormatOptions, FormatReader, SeekMode, SeekTo};
-use symphonia::core::io::MediaSourceStream;
+use symphonia::core::io::{MediaSource, MediaSourceStream};
 use symphonia::core::meta::MetadataOptions;
 use symphonia::core::probe::Hint;
 use symphonia::core::units::Time;
@@ -91,6 +91,193 @@ static ACTIVE_SESSION: AtomicU64 = AtomicU64::new(0);
 
 fn is_session_active(session_id: u64) -> bool {
     session_id != 0 && ACTIVE_SESSION.load(Ordering::SeqCst) == session_id
+}
+
+// ---- Volume ------------------------------------------------------------------
+
+/// Linear gain 0.0-1.0 as f32 bits. 1.0 leaves samples untouched (bit-perfect).
+static VOLUME_BITS: AtomicU32 = AtomicU32::new(0x3F80_0000); // 1.0f32
+
+fn volume() -> f32 {
+    f32::from_bits(VOLUME_BITS.load(Ordering::Relaxed))
+}
+
+/// Sets the DAC engine's software volume (0.0-1.0). Applied while decoding, so
+/// it takes effect within one device period. At 1.0 the stream is untouched.
+#[tauri::command]
+pub fn dac_set_volume(volume: f64) {
+    let v = if volume.is_finite() { volume.clamp(0.0, 1.0) } else { 1.0 } as f32;
+    VOLUME_BITS.store(v.to_bits(), Ordering::Relaxed);
+}
+
+// ---- Progressive download source ----------------------------------------------
+
+/// Bytes downloaded so far, shared between the downloader thread and the decoder.
+struct Progress {
+    data: Vec<u8>,
+    total: Option<u64>,
+    done: bool,
+    error: Option<String>,
+}
+
+struct SharedDownload {
+    state: Mutex<Progress>,
+    ready: Condvar,
+}
+
+/// Lets Symphonia start decoding as soon as the first bytes arrive instead of
+/// after the whole file is in memory. Reads past what has been downloaded wait
+/// for the downloader; the session check keeps a stopped track from waiting.
+struct ProgressiveSource {
+    shared: Arc<SharedDownload>,
+    pos: u64,
+    session_id: u64,
+}
+
+impl ProgressiveSource {
+    fn start(
+        mut resp: reqwest::blocking::Response,
+        session_id: u64,
+    ) -> Self {
+        let total = resp.content_length();
+        let shared = Arc::new(SharedDownload {
+            state: Mutex::new(Progress {
+                data: Vec::with_capacity(
+                    total
+                        .and_then(|l| usize::try_from(l).ok())
+                        .unwrap_or(4 * 1024 * 1024)
+                        .min(256 * 1024 * 1024),
+                ),
+                total,
+                done: false,
+                error: None,
+            }),
+            ready: Condvar::new(),
+        });
+        let writer = Arc::clone(&shared);
+        std::thread::spawn(move || {
+            let mut chunk = vec![0u8; 128 * 1024];
+            loop {
+                if !is_session_active(session_id) {
+                    break;
+                }
+                let step = resp.read(&mut chunk);
+                let mut st = writer.state.lock().unwrap_or_else(|p| p.into_inner());
+                match step {
+                    Ok(0) => {
+                        st.done = true;
+                        if st.total.is_none() {
+                            st.total = Some(st.data.len() as u64);
+                        }
+                    }
+                    Ok(n) => st.data.extend_from_slice(&chunk[..n]),
+                    Err(e) => {
+                        st.done = true;
+                        st.error = Some(e.to_string());
+                    }
+                }
+                let finished = st.done;
+                drop(st);
+                writer.ready.notify_all();
+                if finished {
+                    break;
+                }
+            }
+            let mut st = writer.state.lock().unwrap_or_else(|p| p.into_inner());
+            st.done = true;
+            drop(st);
+            writer.ready.notify_all();
+        });
+        Self {
+            shared,
+            pos: 0,
+            session_id,
+        }
+    }
+
+    fn cancelled() -> std::io::Error {
+        std::io::Error::new(std::io::ErrorKind::Interrupted, "DAC session stopped")
+    }
+}
+
+impl Read for ProgressiveSource {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        let mut st = self.shared.state.lock().unwrap_or_else(|p| p.into_inner());
+        loop {
+            let have = st.data.len() as u64;
+            if self.pos < have {
+                let start = self.pos as usize;
+                let n = buf.len().min(st.data.len() - start);
+                buf[..n].copy_from_slice(&st.data[start..start + n]);
+                self.pos += n as u64;
+                return Ok(n);
+            }
+            if st.done {
+                return match &st.error {
+                    Some(e) => Err(std::io::Error::new(std::io::ErrorKind::Other, e.clone())),
+                    None => Ok(0),
+                };
+            }
+            if !is_session_active(self.session_id) {
+                return Err(Self::cancelled());
+            }
+            st = self
+                .shared
+                .ready
+                .wait_timeout(st, Duration::from_millis(100))
+                .map(|(g, _)| g)
+                .unwrap_or_else(|p| p.into_inner().0);
+        }
+    }
+}
+
+impl Seek for ProgressiveSource {
+    fn seek(&mut self, from: SeekFrom) -> std::io::Result<u64> {
+        let target = match from {
+            SeekFrom::Start(p) => p as i128,
+            SeekFrom::Current(d) => self.pos as i128 + d as i128,
+            SeekFrom::End(d) => {
+                // Without a Content-Length the end is only known once the
+                // download has finished (e.g. MP4 with its index at the end).
+                let mut st = self.shared.state.lock().unwrap_or_else(|p| p.into_inner());
+                while st.total.is_none() && !st.done {
+                    if !is_session_active(self.session_id) {
+                        return Err(Self::cancelled());
+                    }
+                    st = self
+                        .shared
+                        .ready
+                        .wait_timeout(st, Duration::from_millis(100))
+                        .map(|(g, _)| g)
+                        .unwrap_or_else(|p| p.into_inner().0);
+                }
+                let end = st.total.unwrap_or(st.data.len() as u64);
+                end as i128 + d as i128
+            }
+        };
+        if target < 0 {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "seek before start",
+            ));
+        }
+        self.pos = target as u64;
+        Ok(self.pos)
+    }
+}
+
+impl MediaSource for ProgressiveSource {
+    fn is_seekable(&self) -> bool {
+        true
+    }
+
+    fn byte_len(&self) -> Option<u64> {
+        self.shared
+            .state
+            .lock()
+            .map(|st| st.total)
+            .unwrap_or(None)
+    }
 }
 
 fn command_tx() -> &'static Mutex<Option<Sender<DacCommand>>> {
@@ -264,6 +451,15 @@ fn emit_state(app: &tauri::AppHandle, state: &DacState) {
     let _ = app.emit("dac-state", state);
 }
 
+/// Reports a lost or unresponsive output device. The web side treats `error`
+/// as "fall back to the standard <audio> element at the current position".
+fn fail_device(app: &tauri::AppHandle, state: &mut DacState, message: &str) {
+    state.error = Some(message.to_string());
+    state.playing = false;
+    state.stopped = true;
+    emit_state(app, state);
+}
+
 fn run_dac_playback(
     app: tauri::AppHandle,
     session_id: u64,
@@ -308,13 +504,14 @@ fn run_dac_playback(
     let _ = wasapi::initialize_mta();
     let _com_guard = ComGuard;
 
-    // 1. Fetch audio stream into memory with cooperative cancellation between chunks
+    // 1. Open the stream (status checked here; bytes are read progressively below)
     let client = crate::proxy::http_client();
-    let mut resp = match client
+    let resp = match client
         .get(&url)
         .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36")
         .header("Accept", "*/*")
-        .timeout(Duration::from_secs(120))
+        // The body is read for the whole track by the progressive source.
+        .timeout(Duration::from_secs(6 * 60 * 60))
         .send()
     {
         Ok(r) => r,
@@ -341,61 +538,10 @@ fn run_dac_playback(
         return;
     }
 
-    let mut audio_bytes = Vec::with_capacity(
-        resp.content_length()
-            .and_then(|l| usize::try_from(l).ok())
-            .unwrap_or(1024 * 1024)
-            .min(128 * 1024 * 1024),
-    );
-    let mut dl_buf = [0u8; 65536];
-    loop {
-        if !is_session_active(session_id) {
-            return;
-        }
-        while let Ok(cmd) = rx.try_recv() {
-            match cmd {
-                DacCommand::Pause => {
-                    is_paused = true;
-                    state.paused = true;
-                    state.playing = false;
-                    emit_state(&app, &state);
-                }
-                DacCommand::Resume => {
-                    is_paused = false;
-                    state.paused = false;
-                    state.playing = true;
-                    emit_state(&app, &state);
-                }
-                DacCommand::Seek(pos) => {
-                    state.position_sec = pos.max(0.0);
-                }
-                DacCommand::Stop => {
-                    return;
-                }
-            }
-        }
-        match resp.read(&mut dl_buf) {
-            Ok(0) => break,
-            Ok(n) => audio_bytes.extend_from_slice(&dl_buf[..n]),
-            Err(e) => {
-                if is_session_active(session_id) {
-                    state.error = Some(format!("Read error: {e}"));
-                    state.playing = false;
-                    state.stopped = true;
-                    emit_state(&app, &state);
-                }
-                return;
-            }
-        }
-    }
-
-    if !is_session_active(session_id) {
-        return;
-    }
-
-    // 2. Symphonia probe and decode
-    let cursor = Cursor::new(audio_bytes);
-    let mss = MediaSourceStream::new(Box::new(cursor), Default::default());
+    // 2. Decode while downloading: Symphonia reads from the progressive
+    // source, which waits only for the bytes it actually needs.
+    let source = ProgressiveSource::start(resp, session_id);
+    let mss = MediaSourceStream::new(Box::new(source), Default::default());
     let hint = Hint::new();
     let fmt_opts = FormatOptions::default();
     let meta_opts = MetadataOptions::default();
@@ -403,6 +549,9 @@ fn run_dac_playback(
     let probed = match symphonia::default::get_probe().format(&hint, mss, &fmt_opts, &meta_opts) {
         Ok(p) => p,
         Err(e) => {
+            if !is_session_active(session_id) {
+                return;
+            }
             state.error = Some(format!("Codec probe error: {e}"));
             state.playing = false;
             state.stopped = true;
@@ -699,6 +848,7 @@ fn run_dac_playback(
 
     let mut pcm_buffer: Vec<u8> = Vec::with_capacity(65536);
     let mut last_emit = Instant::now();
+    let mut missed_events: u32 = 0;
 
     while is_session_active(session_id) {
         // Handle incoming commands
@@ -759,18 +909,31 @@ fn run_dac_playback(
         }
 
         if is_paused {
+            missed_events = 0;
             std::thread::sleep(Duration::from_millis(35));
             continue;
         }
 
-        // Wait on the buffer event
+        // Wait on the buffer event. A running stream signals every period
+        // (a few ms); 2 s of silence means the device went away.
         if h_event.wait_for_event(100).is_err() {
+            missed_events += 1;
+            if missed_events >= 20 {
+                fail_device(&app, &mut state, "Audio device stopped responding");
+                return;
+            }
             continue;
         }
+        missed_events = 0;
 
         let available_space = match audio_client.get_available_space_in_frames() {
             Ok(s) => s as usize,
-            Err(_) => 0,
+            Err(e) => {
+                // AUDCLNT_E_DEVICE_INVALIDATED and friends: unplugged headphones,
+                // default device changed, driver reset.
+                fail_device(&app, &mut state, &format!("Audio device lost: {e}"));
+                return;
+            }
         };
 
         if available_space == 0 {
@@ -790,41 +953,62 @@ fn run_dac_playback(
                         Ok(audio_buf) => {
                             let spec = *audio_buf.spec();
                             let duration = audio_buf.capacity() as u64;
+                            // Read once per packet; 1.0 skips scaling entirely.
+                            let gain = volume();
+                            let scaled = gain < 0.9999;
 
                             if is_float {
                                 let mut sbuf = SampleBuffer::<f32>::new(duration, spec);
                                 sbuf.copy_interleaved_ref(audio_buf);
-                                let bytes: &[u8] = bytemuck::cast_slice(sbuf.samples());
-                                pcm_buffer.extend_from_slice(bytes);
+                                if scaled {
+                                    for &x in sbuf.samples() {
+                                        pcm_buffer.extend_from_slice(&(x * gain).to_ne_bytes());
+                                    }
+                                } else {
+                                    let bytes: &[u8] = bytemuck::cast_slice(sbuf.samples());
+                                    pcm_buffer.extend_from_slice(bytes);
+                                }
                             } else if store_bits == 16 {
                                 let mut sbuf = SampleBuffer::<i16>::new(duration, spec);
                                 sbuf.copy_interleaved_ref(audio_buf);
-                                let bytes: &[u8] = bytemuck::cast_slice(sbuf.samples());
-                                pcm_buffer.extend_from_slice(bytes);
+                                if scaled {
+                                    for &x in sbuf.samples() {
+                                        let v = (x as f32 * gain).round() as i16;
+                                        pcm_buffer.extend_from_slice(&v.to_ne_bytes());
+                                    }
+                                } else {
+                                    let bytes: &[u8] = bytemuck::cast_slice(sbuf.samples());
+                                    pcm_buffer.extend_from_slice(bytes);
+                                }
                             } else if store_bits == 32 {
                                 let mut sbuf = SampleBuffer::<i32>::new(duration, spec);
                                 sbuf.copy_interleaved_ref(audio_buf);
-                                let samples = sbuf.samples();
-                                if valid_bits == 24 {
-                                    // 24 valid bits MSB aligned in 32-bit container
-                                    for &s in samples {
-                                        let aligned = (s >> 8) << 8;
-                                        pcm_buffer.extend_from_slice(&aligned.to_ne_bytes());
-                                    }
-                                } else {
-                                    let bytes: &[u8] = bytemuck::cast_slice(samples);
-                                    pcm_buffer.extend_from_slice(bytes);
+                                for &x in sbuf.samples() {
+                                    let x = if scaled {
+                                        (x as f64 * gain as f64).round() as i32
+                                    } else {
+                                        x
+                                    };
+                                    // 24 valid bits sit MSB-aligned in the 32-bit container.
+                                    let v = if valid_bits == 24 { (x >> 8) << 8 } else { x };
+                                    pcm_buffer.extend_from_slice(&v.to_ne_bytes());
                                 }
                             } else if store_bits == 24 {
                                 // 24-bit packed: 3 bytes per sample
                                 let mut sbuf = SampleBuffer::<i32>::new(duration, spec);
                                 sbuf.copy_interleaved_ref(audio_buf);
-                                for &s in sbuf.samples() {
-                                    let val = s >> 8;
-                                    let b0 = val as u8;
-                                    let b1 = (val >> 8) as u8;
-                                    let b2 = (val >> 16) as u8;
-                                    pcm_buffer.extend_from_slice(&[b0, b1, b2]);
+                                for &x in sbuf.samples() {
+                                    let x = if scaled {
+                                        (x as f64 * gain as f64).round() as i32
+                                    } else {
+                                        x
+                                    };
+                                    let val = x >> 8;
+                                    pcm_buffer.extend_from_slice(&[
+                                        val as u8,
+                                        (val >> 8) as u8,
+                                        (val >> 16) as u8,
+                                    ]);
                                 }
                             }
                         }
@@ -858,7 +1042,10 @@ fn run_dac_playback(
 
         if actual_write_bytes > 0 {
             let chunk = &pcm_buffer[..actual_write_bytes];
-            let _ = render_client.write_to_device(chunk, None);
+            if let Err(e) = render_client.write_to_device(chunk, None) {
+                fail_device(&app, &mut state, &format!("Audio device lost: {e}"));
+                return;
+            }
             pcm_buffer.drain(..actual_write_bytes);
             current_frame += write_frames as u64;
             state.position_sec = (current_frame as f64) / (sample_rate as f64);

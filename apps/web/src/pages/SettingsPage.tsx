@@ -19,6 +19,8 @@ import { PaletteStudio } from '../components/theme/PaletteStudio';
 import { KeyboardShortcutsModal } from '../components/settings/KeyboardShortcutsModal';
 import { OurTubeLogo } from '../components/common/OurTubeLogo';
 import { isDesktopApp } from '../api/desktop';
+import { useUpdaterStore } from '../api/desktopUpdater';
+import { getVersion } from '@tauri-apps/api/app';
 import { openDesktopLogin, signOutDesktop } from '../api/desktopAuth';
 import { APP_PALETTES, PaletteStyle } from '../theme/ColorPalettes';
 import { bridgeClient } from '../api/bridgeClient';
@@ -1221,6 +1223,26 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
               {isDesktopApp() && (
                 <>
                   <SettingsSectionHeader
+                    title="Desktop App"
+                    subtitle="Tray, mini player and window behaviour"
+                  />
+                  <SettingsCard>
+                    <SettingsToggleRow
+                      icon="close_fullscreen"
+                      title="Keep playing in the tray"
+                      subtitle="Closing the window hides it to the system tray. Quit from the tray icon's menu."
+                      checked={settings.closeToTray}
+                      onChange={settings.setCloseToTray}
+                    />
+                    <SettingsDivider />
+                    <DesktopUpdateRow />
+                  </SettingsCard>
+                </>
+              )}
+
+              {isDesktopApp() && (
+                <>
+                  <SettingsSectionHeader
                     title="DAC Bit-Perfect Playback (WASAPI Exclusive)"
                     subtitle="Direct bit-exact hardware streaming bypassing the Windows Audio Engine mixer"
                   />
@@ -2018,6 +2040,70 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
       {isShortcutsModalOpen && (
         <KeyboardShortcutsModal onClose={() => setIsShortcutsModalOpen(false)} />
       )}
+    </div>
+  );
+};
+
+/** Desktop: current version, update status and a manual check. */
+const DesktopUpdateRow: React.FC = () => {
+  const { status, currentVersion, availableVersion, error, checkNow, installNow } =
+    useUpdaterStore();
+  React.useEffect(() => {
+    if (!currentVersion) {
+      getVersion()
+        .then((v) => useUpdaterStore.setState({ currentVersion: v }))
+        .catch(() => {});
+    }
+  }, [currentVersion]);
+
+  const detail =
+    status === 'checking'
+      ? 'Checking GitHub Releases…'
+      : status === 'up-to-date'
+        ? 'You have the latest version.'
+        : status === 'available'
+          ? `Version ${availableVersion} is available.`
+          : status === 'downloading' || status === 'installing'
+            ? 'Updating…'
+            : status === 'error'
+              ? `Couldn't check: ${error ?? 'unknown error'}`
+              : 'Checks automatically a few times a day.';
+
+  const canInstall = status === 'available';
+  return (
+    <div
+      style={{
+        padding: '16px 20px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 12
+      }}
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <span style={{ fontSize: '13px', fontWeight: 700 }}>
+          OurTube {currentVersion ? `v${currentVersion}` : ''}
+        </span>
+        <span style={{ fontSize: '12px', color: 'var(--md-sys-color-outline)' }}>{detail}</span>
+      </div>
+      <button
+        type="button"
+        onClick={() => (canInstall ? installNow() : checkNow(true))}
+        disabled={status === 'checking' || status === 'downloading' || status === 'installing'}
+        style={{
+          padding: '8px 14px',
+          borderRadius: '10px',
+          backgroundColor: canInstall ? 'var(--md-sys-color-primary)' : 'rgba(255, 255, 255, 0.08)',
+          color: canInstall ? 'var(--md-sys-color-on-primary)' : 'var(--md-sys-color-on-surface)',
+          fontWeight: 700,
+          fontSize: '12px',
+          border: '1px solid rgba(255, 255, 255, 0.12)',
+          cursor: 'pointer',
+          whiteSpace: 'nowrap'
+        }}
+      >
+        {canInstall ? 'Restart and update' : 'Check for updates'}
+      </button>
     </div>
   );
 };

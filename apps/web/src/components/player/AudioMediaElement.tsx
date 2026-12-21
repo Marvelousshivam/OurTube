@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { usePlayerStore } from '../../store/playerStore';
+import { usePlayerStore, SLEEP_END_OF_TRACK } from '../../store/playerStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import { getCachedStream } from '../../api/streamResolver';
 
@@ -17,6 +17,7 @@ export const AudioMediaElement: React.FC = () => {
   const lastAppliedSeekNonceRef = useRef<number>(0);
   const pendingHtmlSeekRef = useRef<number | null>(null);
   const fadeInTimerRef = useRef<number | null>(null);
+  const stallTimerRef = useRef<number | null>(null);
 
   const {
     currentTrack,
@@ -39,7 +40,11 @@ export const AudioMediaElement: React.FC = () => {
     prevTrack,
     seek,
     setActiveStreamSpec,
-    downgradeDacToStandardFallback
+    downgradeDacToStandardFallback,
+    recoverFromStreamError,
+    markStreamHealthy,
+    playbackNotice,
+    setPlaybackNotice
   } = usePlayerStore();
 
   const { audioNormalization, crossfadeEnabled, crossfadeDuration, dacBitPerfectExclusive } =
@@ -72,6 +77,13 @@ export const AudioMediaElement: React.FC = () => {
   handleEndedRef.current = () => {
     const store = usePlayerStore.getState();
     const activeDac = isDacActiveRef.current;
+
+    // Sleep timer set to "end of this track": stop here instead of advancing.
+    if (store.sleepTimerMinutes === SLEEP_END_OF_TRACK) {
+      store.setSleepTimer(null);
+      usePlayerStore.setState({ isPlaying: false });
+      return;
+    }
 
     if (store.repeatMode === 'one') {
       if (activeDac) {
@@ -254,6 +266,12 @@ export const AudioMediaElement: React.FC = () => {
         lastDacUrlRef.current = streamAudioUrl;
         setBuffering(true);
         console.log('[OurTube DAC] Starting bit-perfect WASAPI exclusive stream:', streamAudioUrl);
+        invoke('dac_set_volume', {
+          volume: getNormalizedTargetVolume(
+            usePlayerStore.getState().volume,
+            usePlayerStore.getState().isMuted
+          )
+        }).catch(() => {});
         invoke<number>('dac_play', {
           url: streamAudioUrl,
           exclusive: true,
@@ -401,11 +419,16 @@ export const AudioMediaElement: React.FC = () => {
     }
   }, [isPlaying, isDacActive, playbackMode, streamAudioUrl]);
 
-  // 4. Handle Volume, Mute & Normalization (applies to HTML5 audio; hardware DAC receives unscaled bit-perfect stream)
+  // 4. Handle Volume, Mute & Normalization for both engines. The DAC engine
+  // applies it as software gain; at 100% its output stays bit-perfect.
   useEffect(() => {
+    const target = getNormalizedTargetVolume(volume, isMuted);
     const audio = audioRef.current;
     if (audio) {
-      audio.volume = getNormalizedTargetVolume(volume, isMuted);
+      audio.volume = target;
+    }
+    if (isTauri) {
+      invoke('dac_set_volume', { volume: target }).catch(() => {});
     }
   }, [volume, isMuted, audioNormalization]);
 
@@ -502,18 +525,46 @@ export const AudioMediaElement: React.FC = () => {
     }
   }, [queue, queueIndex, streamAudioUrl, playbackMode]);
 
+  const clearStallTimer = () => {
+    if (stallTimerRef.current) {
+      window.clearTimeout(stallTimerRef.current);
+      stallTimerRef.current = null;
+    }
+  };
+
+  // A stream that stays "waiting" this long while the user wants playback is
+  // treated like an error (expired URL, refused client, dead connection).
+  const STALL_RECOVERY_MS = 12000;
+
   const handleError = () => {
+    clearStallTimer();
     if (playbackMode !== 'music' || isDacActive) return;
     const audio = audioRef.current;
-    console.warn('[OurTube Audio] Audio stream error encountered:', audio?.error);
+    // Ignore the error the element raises when we clear its src ourselves.
+    if (!audio?.src || isSwitchingAudioRef.current) return;
+    console.warn('[OurTube Audio] Audio stream error encountered:', audio.error);
     setBuffering(false);
 
     // If lossless stream failed in HTML5 audio, downgrade to fallback YouTube AAC
-    if (fallbackAudioUrl && audio && audio.src !== fallbackAudioUrl) {
+    if (fallbackAudioUrl && audio.src !== fallbackAudioUrl) {
       console.warn('[OurTube Audio] Falling back to YouTube stream');
       downgradeDacToStandardFallback();
+      return;
     }
+
+    // Otherwise the URL itself is bad (expired after ~6 h, refused mid-track):
+    // resolve a fresh one and resume at the same position.
+    recoverFromStreamError(`error (code ${audio.error?.code ?? '?'})`);
   };
+
+  // Hide the playback toast after a few seconds.
+  useEffect(() => {
+    if (!playbackNotice) return;
+    const t = window.setTimeout(() => setPlaybackNotice(null), 5000);
+    return () => window.clearTimeout(t);
+  }, [playbackNotice, setPlaybackNotice]);
+
+  useEffect(() => clearStallTimer, []);
 
   return (
     <>
@@ -573,6 +624,7 @@ export const AudioMediaElement: React.FC = () => {
           }
         }}
         onPause={() => {
+          clearStallTimer();
           const audio = audioRef.current;
           if (
             !isSwitchingAudioRef.current &&
@@ -586,15 +638,36 @@ export const AudioMediaElement: React.FC = () => {
           }
         }}
         onWaiting={() => {
-          if (playbackMode === 'music' && !isDacActive) setBuffering(true);
+          if (playbackMode !== 'music' || isDacActive) return;
+          setBuffering(true);
+          clearStallTimer();
+          stallTimerRef.current = window.setTimeout(() => {
+            stallTimerRef.current = null;
+            const audio = audioRef.current;
+            if (
+              audio?.src &&
+              usePlayerStore.getState().isPlaying &&
+              usePlayerStore.getState().playbackMode === 'music' &&
+              !isDacActiveRef.current
+            ) {
+              recoverFromStreamError(`stalled for ${STALL_RECOVERY_MS / 1000}s`);
+            }
+          }, STALL_RECOVERY_MS);
         }}
         onPlaying={() => {
-          if (playbackMode === 'music' && !isDacActive) setBuffering(false);
+          clearStallTimer();
+          if (playbackMode === 'music' && !isDacActive) {
+            setBuffering(false);
+            markStreamHealthy();
+          }
         }}
         onCanPlay={() => {
           if (playbackMode === 'music' && !isDacActive) setBuffering(false);
         }}
-        onEnded={() => handleEndedRef.current()}
+        onEnded={() => {
+          clearStallTimer();
+          handleEndedRef.current();
+        }}
         onError={handleError}
         preload="auto"
         style={{ display: 'none' }}
@@ -602,6 +675,29 @@ export const AudioMediaElement: React.FC = () => {
 
       {/* Seamless gapless audio buffer element for upcoming queue tracks */}
       <audio ref={preloadAudioRef} preload="auto" muted style={{ display: 'none' }} />
+
+      {playbackNotice && (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            position: 'fixed',
+            left: '50%',
+            bottom: 112,
+            transform: 'translateX(-50%)',
+            zIndex: 9999,
+            maxWidth: 'min(560px, calc(100vw - 32px))',
+            padding: '14px 20px',
+            borderRadius: 16,
+            background: 'var(--md-sys-color-on-surface)',
+            color: 'var(--md-sys-color-surface)',
+            font: '500 14px/20px var(--md-sys-typescale-body-font, inherit)',
+            boxShadow: '0 6px 20px rgba(0,0,0,0.28)'
+          }}
+        >
+          {playbackNotice}
+        </div>
+      )}
     </>
   );
 };

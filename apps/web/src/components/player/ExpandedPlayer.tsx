@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { usePlayerStore } from '../../store/playerStore';
+import { isDesktopApp } from '../../api/desktop';
+import { toggleMiniPlayer } from '../../api/desktopShell';
+import { usePlayerStore, SLEEP_END_OF_TRACK } from '../../store/playerStore';
 import { useTasteStore } from '../../store/tasteStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import { VideoPlayerView } from './VideoPlayerView';
@@ -18,7 +20,8 @@ import { MorphPlayer } from './styles/MorphPlayer';
 import { DialPlayer } from './styles/DialPlayer';
 
 const SPEED_STEPS = [0.8, 1.0, 1.25, 1.5, 2.0];
-const SLEEP_STEPS: (number | null)[] = [null, 15, 30, 60];
+const SLEEP_STEPS: (number | null)[] = [null, 15, 30, 60, SLEEP_END_OF_TRACK];
+const sleepLabel = (m: number | null) => (m === SLEEP_END_OF_TRACK ? 'End' : `${m}m`);
 
 export const ExpandedPlayer: React.FC = () => {
   const {
@@ -604,6 +607,32 @@ export const ExpandedPlayer: React.FC = () => {
             </button>
           )}
 
+          {/* Desktop: pop out the always-on-top mini player */}
+          {isWideScreen && isDesktopApp() && (
+            <button
+              onClick={toggleMiniPlayer}
+              title="Open mini player"
+              aria-label="Open mini player"
+              style={{
+                height: '38px',
+                width: '38px',
+                borderRadius: '50%',
+                backgroundColor: 'var(--md-sys-color-surface-container)',
+                color: 'var(--md-sys-color-on-surface)',
+                border: '1px solid var(--md-sys-color-outline-variant)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                transition: 'all 200ms ease'
+              }}
+            >
+              <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+                picture_in_picture_alt
+              </span>
+            </button>
+          )}
+
           {/* Sleep Timer Cycle Chip */}
           {isWideScreen && (
             <button
@@ -631,14 +660,14 @@ export const ExpandedPlayer: React.FC = () => {
               }}
               title={
                 sleepTimerMinutes
-                  ? `Sleep timer: ${sleepTimerMinutes}m (Click to change)`
-                  : 'Set sleep timer (15m / 30m / 60m)'
+                  ? `Sleep timer: ${sleepTimerMinutes === SLEEP_END_OF_TRACK ? 'end of this track' : `${sleepTimerMinutes}m`} (click to change)`
+                  : 'Set sleep timer (15m / 30m / 60m / end of track)'
               }
             >
               <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
                 bedtime
               </span>
-              {sleepTimerMinutes && <span>{sleepTimerMinutes}m</span>}
+              {sleepTimerMinutes && <span>{sleepLabel(sleepTimerMinutes)}</span>}
             </button>
           )}
 

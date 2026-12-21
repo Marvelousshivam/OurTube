@@ -172,10 +172,9 @@ async function handleDesktopProxyFetch(
           ...clientDefaults,
           ...(parsedBody.context.client || {})
         };
-        if (effectivePageId) {
-          parsedBody.context.user = parsedBody.context.user || {};
-          parsedBody.context.user.onBehalfOfUser = effectivePageId;
-        } else if (parsedBody.context?.user) {
+        // Identity travels in X-Goog-AuthUser / X-Goog-PageId (added in Rust).
+        // `onBehalfOfUser` is dropped: a stale value answers 400 on every call.
+        if (parsedBody.context?.user) {
           delete parsedBody.context.user.onBehalfOfUser;
           delete parsedBody.context.user.authuser;
           if (Object.keys(parsedBody.context.user).length === 0) {

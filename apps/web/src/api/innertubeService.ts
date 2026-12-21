@@ -3499,7 +3499,7 @@ export class InnertubeService {
             thumbnail ||
             (videoId && !videoId.startsWith('playlist_')
               ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`
-              : 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=500&auto=format&fit=crop&q=80');
+              : FALLBACK_ARTWORK_DATA_URI);
 
           items.push({
             id: videoId,
@@ -3562,7 +3562,7 @@ export class InnertubeService {
             (videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : '');
 
           if (videoId && title) {
-            const finalThumb = thumbnail || 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=500&auto=format&fit=crop&q=80';
+            const finalThumb = thumbnail || FALLBACK_ARTWORK_DATA_URI;
             addTrack({
               id: videoId,
               title,
@@ -3635,7 +3635,7 @@ export class InnertubeService {
           const rawThumb =
             r.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails?.slice(-1)[0]?.url ||
             (videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : '') ||
-            'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=500&auto=format&fit=crop&q=80';
+            FALLBACK_ARTWORK_DATA_URI;
 
           if (videoId && title) {
             addTrack({

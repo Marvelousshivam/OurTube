@@ -28,7 +28,11 @@ import { VideoSearchPage } from '../../pages/VideoSearchPage';
 import { VideoWatchOverlay } from '../video/VideoWatchOverlay';
 import { MiniVideoPlayer } from '../video/MiniVideoPlayer';
 import { ChannelSheet } from '../video/ChannelSheet';
-import { usePlayerStore, loadActiveVideoSnapshot } from '../../store/playerStore';
+import { usePlayerStore, loadActiveVideoSnapshot, restoreLastSession } from '../../store/playerStore';
+import { startDesktopShell } from '../../api/desktopShell';
+import { startUpdateChecks } from '../../api/desktopUpdater';
+import { UpdateBanner } from './UpdateBanner';
+import { isDesktopApp } from '../../api/desktop';
 import { VideoItem } from '../../types';
 
 const VALID_NAV_TABS: NavTab[] = ['home', 'search', 'subscriptions', 'library', 'settings'];
@@ -164,6 +168,18 @@ export const AppLayout: React.FC = () => {
     return () => unsub();
   }, [loadInitialData]);
   const [isDockHidden, setIsDockHidden] = useState(false);
+
+  // Desktop: tray, media keys and mini player sync, then bring back last session.
+  useEffect(() => {
+    if (!isDesktopApp()) return;
+    const stopShell = startDesktopShell();
+    const stopUpdates = startUpdateChecks();
+    restoreLastSession().catch((err) => console.warn('[OurTube] Session restore failed:', err));
+    return () => {
+      stopShell();
+      stopUpdates();
+    };
+  }, []);
 
   const mainScrollRef = useRef<HTMLElement>(null);
   const lastScrollTopRef = useRef(0);
@@ -353,6 +369,7 @@ export const AppLayout: React.FC = () => {
       }}
     >
       <AudioMediaElement />
+      {isDesktopApp() && <UpdateBanner />}
 
       {/* Main Scrollable Viewport (Full Width, Edge-to-Edge) */}
       <main

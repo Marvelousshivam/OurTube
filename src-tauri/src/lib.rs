@@ -4,6 +4,7 @@ mod dac;
 mod discord;
 mod lyrics;
 mod proxy;
+mod shell;
 mod stream;
 
 use tauri::Manager;
@@ -11,15 +12,46 @@ use tauri::Manager;
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // Must be registered first: a second launch hands its arguments to this
+        // instance and exits, instead of starting a second stream server and a
+        // second DAC engine that would fight over the exclusive audio device.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(main) = app.get_webview_window("main") {
+                let _ = main.unminimize();
+                let _ = main.show();
+                let _ = main.set_focus();
+            }
+        }))
         .plugin(tauri_plugin_opener::init())
+        // Signed updates from GitHub Releases (see docs/releasing.md).
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .setup(|app| {
             auth::init(app.handle());
             stream::start();
+            shell::setup(app.handle())?;
             Ok(())
         })
-        .on_window_event(|_window, event| {
-            if matches!(event, tauri::WindowEvent::CloseRequested { .. } | tauri::WindowEvent::Destroyed) {
-                let _ = dac::dac_stop();
+        .on_window_event(|window, event| {
+            // This handler fires for every window (login, hidden logout, mini
+            // player, ...). Only the main window matters for app lifetime.
+            if window.label() != "main" {
+                return;
+            }
+            match event {
+                tauri::WindowEvent::CloseRequested { api, .. } => {
+                    // Close-to-tray: hide and keep playing.
+                    if shell::hide_instead_of_close(window.app_handle()) {
+                        api.prevent_close();
+                    }
+                }
+                tauri::WindowEvent::Destroyed => {
+                    // The player lives in the main window; without it the tray
+                    // and mini player would control nothing.
+                    let _ = dac::dac_stop();
+                    window.app_handle().exit(0);
+                }
+                _ => {}
             }
         })
         .invoke_handler(tauri::generate_handler![
@@ -37,13 +69,24 @@ pub fn run() {
             dac::dac_resume,
             dac::dac_seek,
             dac::dac_stop,
+            dac::dac_set_volume,
             lyrics::lyrics_fetch,
             discord::discord_state,
             discord::discord_connect,
             discord::discord_disconnect,
             discord::discord_set_enabled,
             discord::discord_set_presence,
+            shell::shell_set_close_to_tray,
+            shell::shell_show_main,
+            shell::mini_player_toggle,
+            shell::mini_player_command,
+            shell::media_update,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|_app, event| {
+            if let tauri::RunEvent::Exit = event {
+                let _ = dac::dac_stop();
+            }
+        });
 }

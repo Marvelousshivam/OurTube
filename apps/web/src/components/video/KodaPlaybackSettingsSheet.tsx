@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { usePlayerStore } from '../../store/playerStore';
+import { usePlayerStore, SLEEP_END_OF_TRACK } from '../../store/playerStore';
 import {
   useVideoShaderStore,
   VIDEO_SHADER_PRESETS,
@@ -1029,7 +1029,7 @@ export const KodaPlaybackSettingsSheet: React.FC<KodaPlaybackSettingsSheetProps>
 
         {/* Sleep Timer Tile */}
         <OptionTile
-          label={sleepTimerMinutes ? `${sleepTimerMinutes}m left` : 'Sleep'}
+          label={sleepTimerMinutes ? (sleepTimerMinutes === SLEEP_END_OF_TRACK ? 'End of track' : `${sleepTimerMinutes}m left`) : 'Sleep'}
           selected={Boolean(sleepTimerMinutes)}
           onClick={() => setShowSleepPicker(!showSleepPicker)}
           icon={

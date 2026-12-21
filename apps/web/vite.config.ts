@@ -220,6 +220,16 @@ export default defineConfig({
       '@': resolve(__dirname, './src')
     }
   },
+  build: {
+    rollupOptions: {
+      // Two pages: the app, and the desktop mini player window (mini.html),
+      // which is a small separate bundle that only talks to the main window.
+      input: {
+        main: resolve(__dirname, 'index.html'),
+        mini: resolve(__dirname, 'mini.html')
+      }
+    }
+  },
   server: {
     port: 5173,
     host: true,

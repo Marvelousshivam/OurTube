@@ -46,6 +46,11 @@ fn is_url_allowed(url: &str) -> bool {
 
 const FIRST_CHUNK_BYTES: u64 = 1536 * 1024; // 1.5 MB fast startup chunk
 const NEXT_CHUNK_BYTES: u64 = 2 * 1024 * 1024; // 2 MB steady-state chunk
+/// One bounded chunk, body included. 2 MB in 45 s still works at ~0.4 Mbit/s.
+const CHUNK_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(45);
+/// A passthrough response is streamed to the media element for the whole
+/// track, so the client's 30 s default would cut playback off mid-song.
+const PASSTHROUGH_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(6 * 60 * 60);
 
 #[tauri::command]
 pub fn stream_port() -> u16 {
@@ -125,17 +130,18 @@ impl ChunkedGoogleVideoReader {
         let url = build_range_url(&self.base_url, self.position, chunk_end);
 
         let client = crate::proxy::http_client();
-        let mut resp = client
-            .get(&url)
-            .send()
-            .map_err(|e| io::Error::new(io::ErrorKind::Other, e.to_string()))?;
+        let send = || {
+            client
+                .get(&url)
+                .timeout(CHUNK_TIMEOUT)
+                .send()
+                .map_err(|e| io::Error::new(io::ErrorKind::Other, e.to_string()))
+        };
+        let mut resp = send()?;
 
         if resp.status().as_u16() >= 500 {
             std::thread::sleep(std::time::Duration::from_millis(250));
-            resp = client
-                .get(&url)
-                .send()
-                .map_err(|e| io::Error::new(io::ErrorKind::Other, e.to_string()))?;
+            resp = send()?;
         }
 
         let code = resp.status().as_u16();
@@ -230,7 +236,7 @@ fn handle(request: tiny_http::Request) {
         Err(_) => return respond_error(request, 400, "bad target url"),
     };
     let host = target_url.host_str().unwrap_or("");
-    let is_gv = host == "googlevideo.com" || host.ends_with(".googlevideo.com");
+    let is_gv = crate::proxy::host_is(host, "googlevideo.com");
     let is_allowed = is_gv || is_url_allowed(&target);
     if !is_allowed {
         return respond_error(request, 403, "host not allowed");
@@ -307,7 +313,9 @@ fn handle(request: tiny_http::Request) {
     } else {
         reqwest::Method::GET
     };
-    let mut req = crate::proxy::http_client().request(method, target_url.as_str());
+    let mut req = crate::proxy::http_client()
+        .request(method, target_url.as_str())
+        .timeout(PASSTHROUGH_TIMEOUT);
     if let Some(r) = range_hdr {
         req = req.header("Range", r);
     }

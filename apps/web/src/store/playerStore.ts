@@ -42,7 +42,18 @@ import type { SourceState } from '../lyrics/repository';
 let activePlaybackToken = 0;
 let isFetchingRadio = false;
 let sleepTimerHandle: any = null;
+let sleepFadeInProgress = false;
+/** `sleepTimerMinutes` value meaning "stop when the current track ends". */
+export const SLEEP_END_OF_TRACK = -1;
+const SLEEP_FADE_MS = 8000;
 let seekNonceCounter = 0;
+/** Recovery attempts for the current track's stream (P1 in the audit). */
+let streamRecovery: { trackId: string; attempts: number; inFlight: boolean } = {
+  trackId: '',
+  attempts: 0,
+  inFlight: false
+};
+const MAX_STREAM_RECOVERIES = 2;
 let lastNonWatchHash = '#home';
 
 export const ACTIVE_VIDEO_STORAGE_KEY = 'koda_last_active_video';
@@ -137,6 +148,14 @@ interface PlayerState {
   dacFailedForTrack: boolean;
   setActiveStreamSpec: (spec: StreamSpec | null) => void;
   downgradeDacToStandardFallback: () => void;
+  /** Re-resolves the current track after a stream error or long stall and
+   * resumes at the same position; after 2 failed tries it skips the track. */
+  recoverFromStreamError: (reason: string) => Promise<void>;
+  /** Called once audio is actually playing, so later errors get fresh retries. */
+  markStreamHealthy: () => void;
+  /** Short message for the playback toast (null = hidden). */
+  playbackNotice: string | null;
+  setPlaybackNotice: (notice: string | null) => void;
   isExpanded: boolean;
   isLyricsOpen: boolean;
   isQueueOpen: boolean;
@@ -190,7 +209,10 @@ interface PlayerState {
   preloadRelatedVideoStreams: (videoIds: string[]) => void;
   toggleLoop: () => void;
   toggleFitMode: () => void;
+  /** Minutes, `SLEEP_END_OF_TRACK` to stop when the current track ends, or null to cancel. */
   setSleepTimer: (minutes: number | null) => void;
+  /** Fades the volume out over a few seconds, pauses, then restores the volume. */
+  fadeOutAndPause: () => Promise<void>;
 
   // Actions
   playTrack: (track: TrackMetadata, newQueue?: TrackMetadata[], sourceTitle?: string) => Promise<void>;
@@ -284,6 +306,78 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       set({ dacFailedForTrack: true });
     }
   },
+  recoverFromStreamError: async (reason: string) => {
+    const { currentTrack, playbackMode } = get();
+    if (!currentTrack || playbackMode !== 'music') return;
+    if (streamRecovery.trackId !== currentTrack.id) {
+      streamRecovery = { trackId: currentTrack.id, attempts: 0, inFlight: false };
+    }
+    if (streamRecovery.inFlight) return;
+
+    streamRecovery.attempts += 1;
+    if (streamRecovery.attempts > MAX_STREAM_RECOVERIES) {
+      console.warn(`[OurTube Player] Giving up on "${currentTrack.title}" after ${reason}; skipping.`);
+      set({
+        isBuffering: false,
+        playbackNotice: `Couldn't play "${currentTrack.title}", skipping to the next track.`
+      });
+      await get().nextTrack();
+      return;
+    }
+
+    const token = activePlaybackToken;
+    const resumeAt = get().currentTime;
+    console.warn(
+      `[OurTube Player] Stream ${reason}; re-resolving "${currentTrack.title}" ` +
+        `(attempt ${streamRecovery.attempts}/${MAX_STREAM_RECOVERIES}) at ${resumeAt.toFixed(1)}s`
+    );
+    streamRecovery.inFlight = true;
+    set({ isBuffering: true });
+    // The cached URL is the one that just failed (expired, refused, cut off).
+    invalidateStreamCache(currentTrack.id);
+    try {
+      const res = await resolveStream({
+        videoId: currentTrack.id,
+        quality: get().videoQuality,
+        mode: 'music'
+      });
+      if (token !== activePlaybackToken || get().currentTrack?.id !== currentTrack.id) return;
+      if (!res?.audioUrl) throw new Error('no stream URL returned');
+      const latest = get().currentTime || resumeAt;
+      set({
+        streamAudioUrl: res.audioUrl,
+        fallbackAudioUrl: null,
+        isBuffering: true,
+        activeStreamSpec: {
+          isLossless: false,
+          badgeText: '256k AAC • STUDIO',
+          shortBadgeText: '256k AAC',
+          codec: 'AAC',
+          bitrateKbps: 256,
+          sourceName: 'YouTube Music',
+          outputMode: 'Standard Shared Mixer'
+        },
+        seekTarget: latest > 0.5 ? { time: latest, nonce: ++seekNonceCounter } : get().seekTarget
+      });
+    } catch (err) {
+      console.warn('[OurTube Player] Stream recovery failed:', err);
+      if (token === activePlaybackToken) {
+        streamRecovery.inFlight = false;
+        await get().recoverFromStreamError('recovery failed');
+        return;
+      }
+    } finally {
+      streamRecovery.inFlight = false;
+    }
+  },
+  markStreamHealthy: () => {
+    const id = get().currentTrack?.id;
+    if (id && streamRecovery.trackId === id) {
+      streamRecovery.attempts = 0;
+    }
+  },
+  playbackNotice: null,
+  setPlaybackNotice: (notice) => set({ playbackNotice: notice }),
   isExpanded: false,
   isLyricsOpen: false,
   isQueueOpen: false,
@@ -398,15 +492,49 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       clearTimeout(sleepTimerHandle);
       sleepTimerHandle = null;
     }
+    if (minutes === SLEEP_END_OF_TRACK) {
+      // Checked by the player when the track ends (AudioMediaElement).
+      set({ sleepTimerEndsAt: null, sleepTimerMinutes: SLEEP_END_OF_TRACK });
+      return;
+    }
     if (minutes === null || minutes <= 0) {
       set({ sleepTimerEndsAt: null, sleepTimerMinutes: null });
       return;
     }
     const endsAt = Date.now() + minutes * 60 * 1000;
     set({ sleepTimerEndsAt: endsAt, sleepTimerMinutes: minutes });
+    // Start the fade early so playback stops right at the chosen time.
+    const delay = Math.max(0, minutes * 60 * 1000 - SLEEP_FADE_MS);
     sleepTimerHandle = setTimeout(() => {
-      set({ isPlaying: false, sleepTimerEndsAt: null, sleepTimerMinutes: null });
-    }, minutes * 60 * 1000);
+      sleepTimerHandle = null;
+      set({ sleepTimerEndsAt: null, sleepTimerMinutes: null });
+      get().fadeOutAndPause();
+    }, delay);
+  },
+
+  fadeOutAndPause: async () => {
+    if (sleepFadeInProgress || !get().isPlaying) {
+      set({ isPlaying: false });
+      return;
+    }
+    sleepFadeInProgress = true;
+    const startVolume = get().volume;
+    const steps = 32;
+    try {
+      for (let i = 1; i <= steps; i++) {
+        await new Promise((r) => setTimeout(r, SLEEP_FADE_MS / steps));
+        // The user took over (paused, or moved the slider up): stop fading.
+        if (!get().isPlaying || get().volume > startVolume + 0.001) return;
+        // Ease-out curve so the drop sounds even to the ear.
+        const remaining = 1 - i / steps;
+        set({ volume: startVolume * remaining * remaining });
+      }
+      set({ isPlaying: false });
+    } finally {
+      // Paused at the old level, so the next play isn't silent.
+      if (get().volume <= startVolume) set({ volume: startVolume });
+      sleepFadeInProgress = false;
+    }
   },
 
   playVideo: async (video: VideoItem) => {
@@ -1275,3 +1403,102 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     set({ isBuffering });
   }
 }));
+
+// ---- Session restore -------------------------------------------------------
+// The queue, current track and position are saved every few seconds and
+// brought back (paused) on the next launch.
+
+const SESSION_KEY = 'ourtube_last_session_v1';
+const SESSION_SAVE_MS = 4000;
+const SESSION_MAX_QUEUE = 300;
+
+interface SavedSession {
+  version: 1;
+  savedAt: number;
+  queue: QueueEntry[];
+  queueIndex: number;
+  trackId: string;
+  position: number;
+  duration: number;
+}
+
+let sessionSaveTimer: number | null = null;
+let sessionRestored = false;
+
+function saveSessionNow(): void {
+  const { queue, queueIndex, currentTrack, currentTime, duration, playbackMode } =
+    usePlayerStore.getState();
+  if (!currentTrack || playbackMode !== 'music' || queue.length === 0) return;
+  // Keep a window around the current track so a long station stays small.
+  const start = Math.max(0, queueIndex - 50);
+  const kept = queue.slice(start, start + SESSION_MAX_QUEUE);
+  const session: SavedSession = {
+    version: 1,
+    savedAt: Date.now(),
+    queue: kept,
+    queueIndex: queueIndex - start,
+    trackId: currentTrack.id,
+    position: Math.max(0, currentTime || 0),
+    duration: duration || currentTrack.duration || 0
+  };
+  try {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  } catch {
+    // Storage full or unavailable: restoring is best effort.
+  }
+}
+
+if (typeof window !== 'undefined') {
+  usePlayerStore.subscribe((state, prev) => {
+    if (!sessionRestored) return; // don't overwrite the saved session before it is read
+    const changed =
+      state.currentTrack !== prev.currentTrack ||
+      state.queue !== prev.queue ||
+      state.queueIndex !== prev.queueIndex ||
+      state.isPlaying !== prev.isPlaying ||
+      Math.abs(state.currentTime - prev.currentTime) > 0.5;
+    if (!changed || sessionSaveTimer !== null) return;
+    sessionSaveTimer = window.setTimeout(() => {
+      sessionSaveTimer = null;
+      saveSessionNow();
+    }, SESSION_SAVE_MS);
+  });
+  window.addEventListener('beforeunload', saveSessionNow);
+}
+
+/**
+ * Brings back the last queue and track, paused at the saved position.
+ * Call once at startup; does nothing if something is already playing.
+ */
+export async function restoreLastSession(): Promise<boolean> {
+  if (sessionRestored) return false;
+  sessionRestored = true;
+  if (usePlayerStore.getState().currentTrack) return false;
+
+  let session: SavedSession | null = null;
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    session = raw ? (JSON.parse(raw) as SavedSession) : null;
+  } catch {
+    session = null;
+  }
+  if (!session || session.version !== 1 || !Array.isArray(session.queue)) return false;
+  const entry = session.queue[session.queueIndex];
+  if (!entry?.track?.id || entry.track.id !== session.trackId) return false;
+
+  const store = usePlayerStore.getState();
+  usePlayerStore.setState({ queue: session.queue, queueIndex: session.queueIndex });
+  const activation = store._streamAndActivateTrack(entry.track);
+  // _streamAndActivateTrack marks play intent synchronously; take it back
+  // before the stream resolves so the track loads paused at the saved spot.
+  // A position in the last 5 s restarts the track instead.
+  const nearEnd = session.duration > 0 && session.position > session.duration - 5;
+  const resumeAt = nearEnd ? 0 : session.position;
+  usePlayerStore.setState({
+    isPlaying: false,
+    currentTime: resumeAt,
+    seekTarget: resumeAt > 0.5 ? { time: resumeAt, nonce: ++seekNonceCounter } : null
+  });
+  await activation;
+  return true;
+}
