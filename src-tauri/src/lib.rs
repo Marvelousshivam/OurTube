@@ -2,7 +2,9 @@ mod addon;
 mod auth;
 mod dac;
 mod discord;
+mod dsp;
 mod lyrics;
+mod scrobble;
 mod proxy;
 mod shell;
 mod spectrum;
@@ -73,9 +75,15 @@ pub fn run() {
             dac::dac_seek,
             dac::dac_stop,
             dac::dac_set_volume,
+            dac::audio_output_devices,
+            dac::dac_set_output_device,
+            dac::dac_queue_next,
+            dac::dac_clear_next,
             theme::system_accent_color,
+            dsp::dsp_set_eq,
             theme::set_window_material,
             lyrics::lyrics_fetch,
+            scrobble::scrobble_http,
             discord::discord_state,
             discord::discord_connect,
             discord::discord_disconnect,

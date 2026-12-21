@@ -1,8 +1,15 @@
 import React, { useEffect, useRef } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { usePlayerStore, SLEEP_END_OF_TRACK } from '../../store/playerStore';
-import { useSettingsStore } from '../../store/settingsStore';
+import {
+  usePlayerStore,
+  SLEEP_END_OF_TRACK,
+  peekNextTrack,
+  resolvePlayableStream,
+  setGaplessHandoff,
+  type PlayableStream
+} from '../../store/playerStore';
+import { currentDeviceMode, useSettingsStore } from '../../store/settingsStore';
 import { getCachedStream, unwrapDesktopStreamUrl } from '../../api/streamResolver';
 import { attachAudioElement } from '../../audio/audioBands';
 
@@ -48,19 +55,44 @@ export const AudioMediaElement: React.FC = () => {
     setPlaybackNotice
   } = usePlayerStore();
 
-  const { audioNormalization, crossfadeEnabled, crossfadeDuration, dacBitPerfectExclusive } =
+  const { audioNormalization, crossfadeEnabled, crossfadeDuration, dacBitPerfectExclusive, outputDeviceId, gapless } =
     useSettingsStore();
 
-  // Hardware DAC mode only runs in Music mode at 1.0x speed when enabled & not failed
+  // The native engine plays lossless streams in bit-perfect mode, and every
+  // song when a specific output device is picked (the webview can only play
+  // to the Windows default). Music mode at 1.0x only; never after it failed.
+  const nativeRoute = isTauri && outputDeviceId !== null;
   const isDacActive = Boolean(
     isTauri &&
-      dacBitPerfectExclusive &&
-      activeStreamSpec?.isLossless &&
+      ((dacBitPerfectExclusive && activeStreamSpec?.isLossless) || nativeRoute) &&
       !dacFailedForTrack &&
       playbackMode === 'music' &&
       playbackSpeed === 1 &&
       streamAudioUrl
   );
+
+  // Gapless: the next track, already resolved and handed to the native engine.
+  const gaplessRef = useRef<{ trackId: string; dacUrl: string; playable: PlayableStream } | null>(null);
+  const gaplessPreparedForRef = useRef<string | null>(null);
+
+  /** Resolves the next track ahead of time; hands it to the native engine when it will play there. */
+  const prepareNextTrack = async (forTrackId: string, viaNative: boolean) => {
+    if (gaplessPreparedForRef.current === forTrackId) return;
+    gaplessPreparedForRef.current = forTrackId;
+    const next = peekNextTrack();
+    if (!next) return;
+    const st = usePlayerStore.getState();
+    const playable = await resolvePlayableStream(next, 'music', st.videoQuality, st.playbackSpeed).catch(() => null);
+    if (!playable || !viaNative || usePlayerStore.getState().currentTrack?.id !== forTrackId) return;
+    const s = useSettingsStore.getState();
+    const nextIsNative = (s.dacBitPerfectExclusive && playable.spec.isLossless) || s.outputDeviceId !== null;
+    if (!nextIsNative) return;
+    const dacUrl = playable.spec.isLossless ? unwrapDesktopStreamUrl(playable.streamAudioUrl) : playable.streamAudioUrl;
+    gaplessRef.current = { trackId: next.id, dacUrl, playable };
+    invoke('dac_queue_next', { url: dacUrl }).catch(() => {
+      gaplessRef.current = null;
+    });
+  };
 
   const isDacActiveRef = useRef(isDacActive);
   isDacActiveRef.current = isDacActive;
@@ -143,11 +175,26 @@ export const AudioMediaElement: React.FC = () => {
       }
 
       const store = usePlayerStore.getState();
-      const exclusivePref = useSettingsStore.getState().dacBitPerfectExclusive;
+      const exclusivePref = currentDeviceMode() === 'exclusive';
+
+      // A non-lossless song routed to a chosen device: report the device only.
+      if (store.activeStreamSpec && !store.activeStreamSpec.isLossless && Number(state.sampleRate) > 0) {
+        const outputMode: 'WASAPI Exclusive (Bit-Perfect)' | 'WASAPI Shared' = String(state.mode || '').includes('Exclusive')
+          ? 'WASAPI Exclusive (Bit-Perfect)'
+          : 'WASAPI Shared';
+        const badgeText = state.dsp ? '256k AAC • EQ' : '256k AAC • STUDIO';
+        if (
+          store.activeStreamSpec.dacDeviceName !== state.deviceName ||
+          store.activeStreamSpec.outputMode !== outputMode ||
+          store.activeStreamSpec.badgeText !== badgeText
+        ) {
+          store.setActiveStreamSpec({ ...store.activeStreamSpec, dacDeviceName: state.deviceName, outputMode, badgeText });
+        }
+      }
 
       // sampleRate 0 = the engine hasn't opened the device yet; keep the
       // addon's own description until the real output format is known.
-      if (store.activeStreamSpec && Number(state.sampleRate) > 0) {
+      if (store.activeStreamSpec?.isLossless && Number(state.sampleRate) > 0) {
         const sr = state.sampleRate || store.activeStreamSpec.sampleRate || 44100;
         const bd = state.bitDepth || store.activeStreamSpec.bitDepth || 16;
         const rateKhz = (sr / 1000).toFixed(sr % 1000 === 0 ? 0 : 1);
@@ -157,14 +204,14 @@ export const AudioMediaElement: React.FC = () => {
         const outputMode: 'WASAPI Exclusive (Bit-Perfect)' | 'WASAPI Shared' = isExclusive
           ? 'WASAPI Exclusive (Bit-Perfect)'
           : 'WASAPI Shared';
-        const badgeText = isExclusive
-          ? `${bd}-BIT / ${rateKhz}KHZ FLAC • BIT-PERFECT`
-          : `${bd}-BIT / ${rateKhz}KHZ FLAC • ${isHiRes ? 'HI-RES' : 'LOSSLESS'}`;
-        const shortBadgeText = isExclusive
-          ? `${bd}-BIT FLAC • BIT-PERFECT`
-          : `${bd}-BIT FLAC`;
+        const codec = store.activeStreamSpec.codec || 'FLAC';
+        // The equalizer changes the samples, so the output isn't bit-perfect while it's on.
+        const tail = state.dsp ? 'EQ' : isExclusive ? 'BIT-PERFECT' : isHiRes ? 'HI-RES' : 'LOSSLESS';
+        const badgeText = `${bd}-BIT / ${rateKhz}KHZ ${codec} • ${tail}`;
+        const shortBadgeText = state.dsp || isExclusive ? `${bd}-BIT ${codec} • ${tail}` : `${bd}-BIT ${codec}`;
 
         if (
+          store.activeStreamSpec.badgeText !== badgeText ||
           store.activeStreamSpec.sampleRate !== sr ||
           store.activeStreamSpec.bitDepth !== bd ||
           store.activeStreamSpec.dacDeviceName !== state.deviceName ||
@@ -196,6 +243,10 @@ export const AudioMediaElement: React.FC = () => {
         const dur = Number(state.durationSec) || store.currentTrack?.duration || 0;
         store.updatePlaybackProgress(cur, dur);
         store.setBuffering(false);
+        // 25 s before the end, open the next track so the engine can join it without a gap.
+        if (state.playing && dur > 30 && dur - cur < 25 && store.currentTrack && useSettingsStore.getState().gapless) {
+          void prepareNextTrack(store.currentTrack.id, true);
+        }
       }
 
       if (state.ended) {
@@ -213,10 +264,52 @@ export const AudioMediaElement: React.FC = () => {
         console.warn('[OurTube DAC] Listen error:', err);
       });
 
+    // The engine carried on into the queued next track: move the app along
+    // with it, keeping the running stream (no restart, no gap).
+    let unlistenAdvanced: (() => void) | null = null;
+    listen<{ sessionId: number; url: string; durationSec: number }>('dac-advanced', (event) => {
+      const h = gaplessRef.current;
+      gaplessRef.current = null;
+      if (!h || event.payload.sessionId !== activeDacSessionRef.current || event.payload.url !== h.dacUrl) return;
+      const store = usePlayerStore.getState();
+      if (store.currentTrack) {
+        const finished = store.currentTrack;
+        import('../../store/tasteStore')
+          .then(({ useTasteStore }) => useTasteStore.getState().recordPlayback(finished, 1.0))
+          .catch(() => {});
+      }
+      // The new track's stream URL is the one already playing in the engine.
+      lastDacUrlRef.current = h.playable.streamAudioUrl;
+      setGaplessHandoff({ ...h.playable, trackId: h.trackId });
+      void store.nextTrack();
+    })
+      .then((un) => {
+        if (cancelled) un();
+        else unlistenAdvanced = un;
+      })
+      .catch(() => {});
+
     return () => {
       cancelled = true;
       if (unlistenFn) unlistenFn();
+      if (unlistenAdvanced) unlistenAdvanced();
     };
+  }, []);
+
+  // A different next track (queue edited, shuffle, repeat changed): forget the prepared one.
+  useEffect(() => {
+    if (!isTauri) return;
+    return usePlayerStore.subscribe((s, prev) => {
+      if (s.queue === prev.queue && s.queueIndex === prev.queueIndex && s.repeatMode === prev.repeatMode) return;
+      const next = peekNextTrack();
+      if (gaplessRef.current && gaplessRef.current.trackId !== next?.id) {
+        gaplessRef.current = null;
+        invoke('dac_clear_next').catch(() => {});
+      }
+      if (s.currentTrack?.id !== prev.currentTrack?.id || gaplessRef.current === null) {
+        gaplessPreparedForRef.current = null;
+      }
+    });
   }, []);
 
   // 2. Playback activation: Clean handoff between Native DAC engine and HTML5 <audio>
@@ -276,9 +369,13 @@ export const AudioMediaElement: React.FC = () => {
           )
         }).catch(() => {});
         invoke<number>('dac_play', {
-          // The DAC engine fetches the original link itself.
-          url: unwrapDesktopStreamUrl(streamAudioUrl),
-          exclusive: true,
+          // Lossless: the engine fetches the original link itself. YouTube
+          // audio goes through the local stream server, which pages it in
+          // the chunks googlevideo serves reliably.
+          url: usePlayerStore.getState().activeStreamSpec?.isLossless
+            ? unwrapDesktopStreamUrl(streamAudioUrl)
+            : streamAudioUrl,
+          exclusive: currentDeviceMode() === 'exclusive',
           startPaused: wantPaused
         })
           .then((sessionId) => {
@@ -602,9 +699,16 @@ export const AudioMediaElement: React.FC = () => {
             const dur = audioRef.current.duration || currentTrack?.duration || 0;
             updatePlaybackProgress(cur, dur);
 
+            // Resolve the next song ahead so it starts the moment this one ends.
+            if (dur > 30 && dur - cur < 25 && currentTrack) {
+              void prepareNextTrack(currentTrack.id, false);
+            }
+
             // Real-time smooth volume crossfade ramp as track approaches end
+            // (not with gapless on: albums meant to flow shouldn't fade out).
             const baseTarget = getNormalizedTargetVolume(volume, isMuted);
             if (
+              !gapless &&
               crossfadeEnabled &&
               repeatMode !== 'one' &&
               crossfadeDuration > 0 &&

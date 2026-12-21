@@ -268,6 +268,111 @@ interface PlayerState {
   preloadUpcomingTracks: (tracks: TrackMetadata[]) => Promise<void>;
 }
 
+/** A stream ready to play: the store's fields for it. */
+export interface PlayableStream {
+  streamAudioUrl: string;
+  fallbackAudioUrl: string | null;
+  streamVideoUrl: string | null;
+  spec: StreamSpec;
+}
+
+/**
+ * Resolves what a track will play: a lossless addon stream when one is
+ * enabled and has the song (with the YouTube stream as its fallback), else
+ * the YouTube stream. Shared by normal playback and the gapless preparation.
+ */
+export async function resolvePlayableStream(
+  track: TrackMetadata,
+  mode: PlaybackMode,
+  videoQuality: VideoQuality,
+  playbackSpeed: number,
+  superseded: () => boolean = () => false
+): Promise<PlayableStream | null> {
+  const settings = useSettingsStore.getState();
+  const hasEnabledAddons = settings.losslessEnabled && settings.losslessAddons.some((a) => a.enabled);
+
+  const ytPromise = resolveStream({ videoId: track.id, quality: videoQuality, mode });
+  const losslessPromise =
+    hasEnabledAddons && mode === 'music'
+      ? resolveLosslessForTrack(track, settings.losslessAddons, settings.rzZombieTracker)
+      : Promise.resolve(null);
+  const [res, losslessRes] = await Promise.all([ytPromise, losslessPromise]);
+  if (superseded()) return null;
+
+  if (losslessRes?.url) {
+    const isDacBitPerfect =
+      settings.dacBitPerfectExclusive &&
+      playbackSpeed === 1 &&
+      typeof window !== 'undefined' &&
+      Boolean((window as any).__TAURI_INTERNALS__);
+    const sampleRate = losslessRes.sampleRate || 44100;
+    const bitDepth = losslessRes.bitDepth || 16;
+    const codec = losslessRes.codec || 'FLAC';
+    const rateKhz = (sampleRate / 1000).toFixed(sampleRate % 1000 === 0 ? 0 : 1);
+    const badgeText = isDacBitPerfect
+      ? `${bitDepth}-BIT / ${rateKhz}KHZ ${codec} • BIT-PERFECT`
+      : `${bitDepth}-BIT / ${rateKhz}KHZ ${codec} • ${bitDepth >= 24 ? 'HI-RES' : 'LOSSLESS'}`;
+    const shortBadgeText = isDacBitPerfect ? `${bitDepth}-BIT ${codec} • BIT-PERFECT` : `${bitDepth}-BIT ${codec}`;
+    // Desktop: play through the local stream server (one CORS origin for
+    // the visualizers' analyser); the DAC engine unwraps it again.
+    const playUrl = await toDesktopStreamUrl(losslessRes.url).catch(() => losslessRes.url);
+    return {
+      streamAudioUrl: playUrl,
+      fallbackAudioUrl: res?.audioUrl || null,
+      streamVideoUrl: null,
+      spec: {
+        isLossless: true,
+        badgeText,
+        shortBadgeText,
+        codec,
+        sampleRate,
+        bitDepth,
+        bitrateKbps: losslessRes.bitrateKbps,
+        sourceName: losslessRes.addonName,
+        outputMode: isDacBitPerfect ? 'WASAPI Exclusive (Bit-Perfect)' : 'Standard Shared Mixer'
+      }
+    };
+  }
+  if (res?.audioUrl) {
+    return {
+      streamAudioUrl: res.audioUrl,
+      fallbackAudioUrl: null,
+      streamVideoUrl: res.videoUrl || null,
+      spec: {
+        isLossless: false,
+        badgeText: '256k AAC • STUDIO',
+        shortBadgeText: '256k AAC',
+        codec: 'AAC',
+        bitrateKbps: 256,
+        sourceName: 'YouTube Music',
+        outputMode: 'Standard Shared Mixer'
+      }
+    };
+  }
+  return null;
+}
+
+/** The prepared stream for a gapless join, consumed by the next track start. */
+let pendingGapless: (PlayableStream & { trackId: string }) | null = null;
+
+/** The native engine has carried on into this track: start it in the app without touching the stream. */
+export function setGaplessHandoff(handoff: (PlayableStream & { trackId: string }) | null): void {
+  pendingGapless = handoff;
+}
+
+/** The track that will play after the current one, or null (end of the queue, repeat one). */
+export function peekNextTrack(): TrackMetadata | null {
+  const s = usePlayerStore.getState();
+  if (s.repeatMode === 'one') return null;
+  const next = s.queue[s.queueIndex + 1];
+  if (next) return next.track;
+  if (s.repeatMode === 'all' && s.queue.length > 1) {
+    const first = s.queue.find((e) => e.tier === 'context' || e.tier === 'user') ?? s.queue[0];
+    return first.track;
+  }
+  return null;
+}
+
 export const usePlayerStore = create<PlayerState>((set, get) => ({
   currentTrack: null,
   isPlaying: false,
@@ -315,6 +420,16 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
           badgeText: `${bd}-BIT / ${rateKhz}KHZ ${codec} • ${bd >= 24 ? 'HI-RES' : 'LOSSLESS'}`,
           shortBadgeText: `${bd}-BIT ${codec}`
         }
+      });
+      return;
+    }
+
+    // A normal song sent to the picked output device: play it through Windows instead.
+    if (from === 'dac' && state.activeStreamSpec && !state.activeStreamSpec.isLossless) {
+      set({
+        dacFailedForTrack: true,
+        playbackNotice: `Couldn't play this song on the chosen output device${opts?.reason ? ` (${opts.reason})` : ''}, so it's playing on the Windows default.`,
+        activeStreamSpec: { ...state.activeStreamSpec, outputMode: 'Standard Shared Mixer', dacDeviceName: undefined, badgeText: '256k AAC • STUDIO' }
       });
       return;
     }
@@ -994,14 +1109,19 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       highResThumbnailUrl: highRes
     };
 
+    // A gapless join: the native engine is already playing this track, so
+    // keep its stream instead of clearing it (which would stop the engine).
+    const handoff = pendingGapless?.trackId === track.id ? pendingGapless : null;
+    pendingGapless = null;
+
     // Synchronously clear previous track's audio & lyrics and mark play intent immediately
     // (so if the user clicks Pause while buffering, we honor isPlaying === false upon resolve)
     set({
       currentTrack: resolvedTrack,
-      streamAudioUrl: null,
+      streamAudioUrl: handoff ? handoff.streamAudioUrl : null,
       streamVideoUrl: null,
-      activeStreamSpec: null,
-      fallbackAudioUrl: null,
+      activeStreamSpec: handoff ? handoff.spec : null,
+      fallbackAudioUrl: handoff ? handoff.fallbackAudioUrl : null,
       dacFailedForTrack: false,
       lyricsData: null,
       isLyricsLoading: true,
@@ -1010,7 +1130,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       selectedLyricsSource: lyricsMemoryFor(resolvedTrack.id).source ?? null,
       lyricsTimingOffsetMs: lyricsMemoryFor(resolvedTrack.id).offsetMs ?? 0,
       isPlaying: true,
-      isBuffering: true,
+      isBuffering: !handoff,
       currentTime: 0,
       lastProgressAt: typeof performance !== 'undefined' ? performance.now() : 0,
       seekTarget: null,
@@ -1036,112 +1156,31 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       });
     }
 
-    // Resolve stream URLs: race lossless addon resolution if user has enabled extensions
+    // Resolve the stream (or take the one already prepared for a gapless join).
     try {
-      const mode = get().playbackMode;
-      const settings = useSettingsStore.getState();
-      const hasEnabledAddons =
-        settings.losslessEnabled && settings.losslessAddons.some((a) => a.enabled);
-
-      console.log(
-        `[OurTube Stream] Activating track "${track.title}" (mode: ${mode}, losslessEnabled: ${settings.losslessEnabled}, enabledAddons: ${settings.losslessAddons.filter((a) => a.enabled).length})`
-      );
-
-      const ytPromise = resolveStream({
-        videoId: track.id,
-        quality: get().videoQuality,
-        mode
-      });
-
-      const losslessPromise =
-        hasEnabledAddons && mode === 'music'
-          ? resolveLosslessForTrack(track, settings.losslessAddons, settings.rzZombieTracker)
-          : Promise.resolve(null);
-
-      const [res, losslessRes] = await Promise.all([ytPromise, losslessPromise]);
+      const playable =
+        handoff ??
+        (await resolvePlayableStream(track, get().playbackMode, get().videoQuality, get().playbackSpeed, () => reqToken !== activePlaybackToken));
 
       // Discard out-of-order responses if superseded by a newer track selection
       if (reqToken !== activePlaybackToken) {
         return;
       }
 
-      if (losslessRes?.url) {
-        console.log(`[OurTube Stream] Playing lossless FLAC stream via ${losslessRes.addonName}: ${losslessRes.badgeText}`);
-        const isDacBitPerfect =
-          settings.dacBitPerfectExclusive &&
-          get().playbackSpeed === 1 &&
-          typeof window !== 'undefined' &&
-          Boolean((window as any).__TAURI_INTERNALS__);
-
-        const sampleRate = losslessRes.sampleRate || 44100;
-        const bitDepth = losslessRes.bitDepth || 16;
-        const codec = losslessRes.codec || 'FLAC';
-        const rateKhz = (sampleRate / 1000).toFixed(sampleRate % 1000 === 0 ? 0 : 1);
-
-        const badgeText = isDacBitPerfect
-          ? `${bitDepth}-BIT / ${rateKhz}KHZ ${codec} • BIT-PERFECT`
-          : `${bitDepth}-BIT / ${rateKhz}KHZ ${codec} • ${bitDepth >= 24 ? 'HI-RES' : 'LOSSLESS'}`;
-        const shortBadgeText = isDacBitPerfect
-          ? `${bitDepth}-BIT ${codec} • BIT-PERFECT`
-          : `${bitDepth}-BIT ${codec}`;
-
-        // Desktop: play through the local stream server (one CORS origin for
-        // the visualizers' analyser); the DAC engine unwraps it again.
-        const playUrl = await toDesktopStreamUrl(losslessRes.url).catch(() => losslessRes.url);
-        if (reqToken !== activePlaybackToken) {
-          return;
-        }
-
+      if (playable) {
         set({
-          streamAudioUrl: playUrl,
-          fallbackAudioUrl: res?.audioUrl || null,
-          streamVideoUrl: null,
+          streamAudioUrl: playable.streamAudioUrl,
+          fallbackAudioUrl: playable.fallbackAudioUrl,
+          streamVideoUrl: playable.streamVideoUrl,
           isPlaying: get().isPlaying,
           isBuffering: false,
-          activeStreamSpec: {
-            isLossless: true,
-            badgeText,
-            shortBadgeText,
-            codec,
-            sampleRate,
-            bitDepth,
-            bitrateKbps: losslessRes.bitrateKbps,
-            sourceName: losslessRes.addonName,
-            outputMode: isDacBitPerfect ? 'WASAPI Exclusive (Bit-Perfect)' : 'Standard Shared Mixer'
-          }
-        });
-
-        // Record play into local taste profile
-        useTasteStore.getState().recordPlayback(resolvedTrack, 0.1);
-
-        // Pre-cache upcoming tracks
-        const { queue, queueIndex } = get();
-        const upcoming = queue.slice(queueIndex + 1, queueIndex + 4).map((e) => e.track);
-        if (upcoming.length > 0) {
-          get().preloadUpcomingTracks(upcoming);
-        }
-      } else if (res?.audioUrl) {
-        set({
-          streamAudioUrl: res.audioUrl,
-          fallbackAudioUrl: null,
-          streamVideoUrl: res.videoUrl || null,
-          isPlaying: get().isPlaying,
-          isBuffering: false,
-          activeStreamSpec: {
-            isLossless: false,
-            badgeText: '256k AAC • STUDIO',
-            shortBadgeText: '256k AAC',
-            codec: 'AAC',
-            bitrateKbps: 256,
-            sourceName: 'YouTube Music',
-            outputMode: 'Standard Shared Mixer'
-          }
+          activeStreamSpec: playable.spec
         });
 
         // Record play into local taste profile once stream resolves
         useTasteStore.getState().recordPlayback(resolvedTrack, 0.1);
 
-        // Pre-cache the next 2-3 tracks in queue for seamless, gapless playback
+        // Pre-cache the next 2-3 tracks in the queue so they start at once
         const { queue, queueIndex } = get();
         const upcoming = queue.slice(queueIndex + 1, queueIndex + 4).map((e) => e.track);
         if (upcoming.length > 0) {

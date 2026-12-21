@@ -16,6 +16,8 @@ import {
 import { DiscordPreviewCard } from '../components/settings/DiscordPreviewCard';
 import { PlayerStyleGallery } from '../components/settings/PlayerStyleGallery';
 import { PaletteStudio } from '../components/theme/PaletteStudio';
+import { SoundSheet } from '../components/player/SoundSheet';
+import { ScrobbleSettings, scrobbleSubtitle } from '../components/settings/ScrobbleSettings';
 import { KeyboardShortcutsModal } from '../components/settings/KeyboardShortcutsModal';
 import { OurTubeLogo } from '../components/common/OurTubeLogo';
 import { isDesktopApp } from '../api/desktop';
@@ -47,6 +49,7 @@ export type SettingsTabId =
   | 'appearance'
   | 'playback'
   | 'discord'
+  | 'scrobbling'
   | 'storage'
   | 'about';
 
@@ -86,6 +89,12 @@ const CATEGORIES: { id: SettingsTabId; label: string; icon: string; getSubtitle:
     }
   },
   {
+    id: 'scrobbling',
+    label: 'Scrobbling',
+    icon: 'history',
+    getSubtitle: () => scrobbleSubtitle()
+  },
+  {
     id: 'storage',
     label: 'Storage & Data',
     icon: 'folder',
@@ -110,6 +119,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
   const [searchQuery, setSearchQuery] = useState('');
   const [authState, setAuthState] = useState<AuthState>(bridgeClient.getAuthState());
   const [isPaletteStudioOpen, setIsPaletteStudioOpen] = useState(false);
+  const [isSoundOpen, setIsSoundOpen] = useState(false);
   const [isShortcutsModalOpen, setIsShortcutsModalOpen] = useState(false);
 
   // Storage and backup states
@@ -1236,6 +1246,34 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
                       onChange={settings.setCloseToTray}
                     />
                     <SettingsDivider />
+                    <div style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '14px' }}>
+                      <span className="material-symbols-rounded" style={{ fontSize: '24px', color: 'var(--md-sys-color-primary)' }}>
+                        graphic_eq
+                      </span>
+                      <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+                        <span style={{ fontSize: '15px', fontWeight: 700, color: 'var(--md-sys-color-on-surface)' }}>Sound</span>
+                        <span style={{ fontSize: '12px', color: 'var(--md-sys-color-outline)' }}>
+                          Output device, exclusive or shared, equalizer and gapless playback
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setIsSoundOpen(true)}
+                        style={{
+                          padding: '6px 14px',
+                          borderRadius: '9999px',
+                          backgroundColor: 'var(--md-sys-color-surface-container-highest)',
+                          border: '1px solid var(--md-sys-color-outline-variant)',
+                          color: 'var(--md-sys-color-primary)',
+                          fontSize: '12px',
+                          fontWeight: 700,
+                          cursor: 'pointer'
+                        }}
+                      >
+                        Open
+                      </button>
+                    </div>
+                    <SettingsDivider />
                     <DesktopUpdateRow />
                   </SettingsCard>
                 </>
@@ -1470,6 +1508,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
           )}
 
           {/* ================= 4. DISCORD RICH PRESENCE ================= */}
+          {activeTab === 'scrobbling' && <ScrobbleSettings />}
+
           {activeTab === 'discord' && (
             <div>
               <SettingsSectionHeader
@@ -2036,6 +2076,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
       {isPaletteStudioOpen && (
         <PaletteStudio onClose={() => setIsPaletteStudioOpen(false)} />
       )}
+      {isSoundOpen && <SoundSheet onClose={() => setIsSoundOpen(false)} />}
 
       {/* Keyboard Shortcuts Modal */}
       {isShortcutsModalOpen && (

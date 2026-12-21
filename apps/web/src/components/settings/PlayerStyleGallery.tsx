@@ -2,6 +2,7 @@ import React from 'react';
 import { PlayerStyle } from '../../types';
 import { useSettingsStore } from '../../store/settingsStore';
 import { usePlayerStore } from '../../store/playerStore';
+import { PLAYER_STYLE_CATALOG } from '../player/styles/PlayerStyleCatalog';
 
 interface StyleItem {
   id: PlayerStyle;
@@ -9,15 +10,8 @@ interface StyleItem {
   desc: string;
 }
 
-const PLAYER_STYLES: StyleItem[] = [
-  { id: 'EDITORIAL', name: 'Editorial', desc: 'Two-tone magazine layout with dynamic typography' },
-  { id: 'CLASSIC', name: 'Classic', desc: 'Button controls for playback with large centered artwork' },
-  { id: 'BENTO', name: 'Bento', desc: 'Squishy modular grid of flat interactive tiles' },
-  { id: 'CANVAS', name: 'Canvas', desc: 'Full-bleed cinematic album art backdrop' },
-  { id: 'GESTURE', name: 'Gesture', desc: 'Minimal interface with swipe navigation over artwork' },
-  { id: 'STICKER', name: 'Sticker', desc: 'Die-cut dynamic art with tactile toy physics' },
-  { id: 'HERO', name: 'Hero', desc: 'Full-bleed cover over tonal deck with morphing disc' }
-];
+// One list for every picker: the catalog the full player's style sheet uses.
+const PLAYER_STYLES: StyleItem[] = PLAYER_STYLE_CATALOG.map((m) => ({ id: m.style, name: m.label, desc: m.subtitle }));
 
 export const PlayerStyleGallery: React.FC = () => {
   const { playerStyle, setPlayerStyle } = useSettingsStore();

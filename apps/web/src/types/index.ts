@@ -14,7 +14,9 @@ export type PlayerStyle =
   | 'STICKER'
   | 'HERO'
   | 'MORPH'
-  | 'DIAL';
+  | 'DIAL'
+  | 'VINYL'
+  | 'SPECTRUM';
 
 export type QueueTier = 'context' | 'user' | 'autoplay';
 

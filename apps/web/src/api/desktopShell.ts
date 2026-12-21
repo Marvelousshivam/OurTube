@@ -16,6 +16,7 @@ import { useSettingsStore } from '../store/settingsStore';
 import { useTasteStore } from '../store/tasteStore';
 import { isDesktopApp } from './desktop';
 import { startAudioBands } from '../audio/audioBands';
+import { startSoundSync } from '../audio/soundSync';
 import { currentThemeTokens } from '../theme/themeEngine';
 
 export interface MiniPlayerSnapshot {
@@ -128,6 +129,7 @@ export function startDesktopShell(): () => void {
   if (!isDesktopApp() || started) return () => {};
   started = true;
   startAudioBands();
+  startSoundSync();
 
   const unlisteners: Promise<UnlistenFn>[] = [];
   unlisteners.push(listen<PlayerCommand>('player-command', (e) => runCommand(e.payload)));

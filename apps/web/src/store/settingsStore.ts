@@ -11,6 +11,7 @@ import {
   type ThemeBundle
 } from '../theme/themeBundle';
 import { applyTheme } from '../theme/themeEngine';
+import { FLAT_PROFILE, deviceKey, sanitizeProfile, type EqProfile } from '../audio/eq';
 import { usePlayerStore } from './playerStore';
 import { useTasteStore } from './tasteStore';
 import { clearLosslessCache, type LosslessAddonConfig } from '../api/losslessAddon';
@@ -55,6 +56,14 @@ export interface SettingsState {
   dacBitPerfectExclusive: boolean;
   /** Desktop: closing the window hides it to the tray and keeps playing. */
   closeToTray: boolean;
+  /** Output device for the native engine (null = the Windows default). */
+  outputDeviceId: string | null;
+  /** Exclusive (bit-perfect) or shared, per device id ('default' for the Windows default). */
+  deviceModes: Record<string, 'exclusive' | 'shared'>;
+  /** Equalizer settings per device ('default' for the Windows default). */
+  eqProfiles: Record<string, EqProfile>;
+  /** Play the next track straight after this one, with no gap. */
+  gapless: boolean;
   rzZombieTracker: string;
 
   // Discord Rich Presence
@@ -112,6 +121,11 @@ export interface SettingsState {
   toggleLosslessAddon: (id: string) => void;
   setDacBitPerfectExclusive: (enabled: boolean) => void;
   setCloseToTray: (enabled: boolean) => void;
+  setOutputDevice: (deviceId: string | null) => void;
+  setDeviceMode: (deviceId: string | null, mode: 'exclusive' | 'shared') => void;
+  /** Changes the equalizer of the current output device. */
+  setEqProfile: (profile: EqProfile) => void;
+  setGapless: (enabled: boolean) => void;
 
   setDiscordRpcEnabled: (enabled: boolean) => void;
   setDiscordShowElapsed: (show: boolean) => void;
@@ -210,6 +224,12 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   losslessAddons: getStored<LosslessAddonConfig[]>('ourtube_lossless_addons', []),
   dacBitPerfectExclusive: getStored<boolean>('ourtube_dac_exclusive', false),
   closeToTray: getStored<boolean>('ourtube_close_to_tray', true),
+  outputDeviceId: getStored<string | null>('ourtube_output_device', null),
+  deviceModes: getStored<Record<string, 'exclusive' | 'shared'>>('ourtube_device_modes', {}),
+  eqProfiles: Object.fromEntries(
+    Object.entries(getStored<Record<string, unknown>>('ourtube_eq_profiles', {})).map(([k, v]) => [k, sanitizeProfile(v)])
+  ),
+  gapless: getStored<boolean>('ourtube_gapless', true),
   rzZombieTracker: getOrCreateTracker(),
 
   // Discord Defaults
@@ -390,6 +410,28 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   setCloseToTray: (enabled: boolean) => {
     setStored('ourtube_close_to_tray', enabled);
     set({ closeToTray: enabled });
+  },
+
+  setOutputDevice: (deviceId: string | null) => {
+    setStored('ourtube_output_device', deviceId);
+    set({ outputDeviceId: deviceId });
+  },
+
+  setDeviceMode: (deviceId: string | null, mode: 'exclusive' | 'shared') => {
+    const next = { ...get().deviceModes, [deviceKey(deviceId)]: mode };
+    setStored('ourtube_device_modes', next);
+    set({ deviceModes: next });
+  },
+
+  setEqProfile: (profile: EqProfile) => {
+    const next = { ...get().eqProfiles, [deviceKey(get().outputDeviceId)]: sanitizeProfile(profile) };
+    setStored('ourtube_eq_profiles', next);
+    set({ eqProfiles: next });
+  },
+
+  setGapless: (enabled: boolean) => {
+    setStored('ourtube_gapless', enabled);
+    set({ gapless: enabled });
   },
 
   // Discord Actions
@@ -640,4 +682,14 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 if (typeof document !== 'undefined') {
   const { themeBundle, themeMode } = useSettingsStore.getState();
   applyTheme(themeBundle, themeMode);
+}
+
+/** The equalizer for the device currently in use. */
+export function currentEqProfile(state = useSettingsStore.getState()): EqProfile {
+  return state.eqProfiles[deviceKey(state.outputDeviceId)] ?? FLAT_PROFILE;
+}
+
+/** Exclusive (bit-perfect) or shared mode for the device currently in use. */
+export function currentDeviceMode(state = useSettingsStore.getState()): 'exclusive' | 'shared' {
+  return state.deviceModes[deviceKey(state.outputDeviceId)] ?? 'exclusive';
 }

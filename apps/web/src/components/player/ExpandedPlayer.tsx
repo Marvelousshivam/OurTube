@@ -21,7 +21,10 @@ import { DialPlayer } from './styles/DialPlayer';
 import { ExpressivePlayer } from './styles/ExpressivePlayer';
 import { StagePlayer } from './styles/StagePlayer';
 import { CompactPlayer } from './styles/CompactPlayer';
+import { VinylPlayer } from './styles/VinylPlayer';
+import { SpectrumPlayer } from './styles/SpectrumPlayer';
 import type { PlayerStyleProps } from './base/types';
+import { SoundSheet } from './SoundSheet';
 
 const SPEED_STEPS = [0.8, 1.0, 1.25, 1.5, 2.0];
 const SLEEP_STEPS: (number | null)[] = [null, 15, 30, 60, SLEEP_END_OF_TRACK];
@@ -69,6 +72,7 @@ export const ExpandedPlayer: React.FC = () => {
   const { isLiked, toggleLikeTrack } = useTasteStore();
   const { ambientIntensity, reduceMotion } = useSettingsStore();
   const [isStylePickerOpen, setIsStylePickerOpen] = useState(false);
+  const [isSoundOpen, setIsSoundOpen] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
   const [isVolumeHovered, setIsVolumeHovered] = useState(false);
   const [desktopSideTab, setDesktopSideTab] = useState<'lyrics' | 'queue' | 'stats'>('lyrics');
@@ -281,6 +285,10 @@ export const ExpandedPlayer: React.FC = () => {
         );
       case 'COMPACT':
         return <CompactPlayer {...common} />;
+      case 'VINYL':
+        return <VinylPlayer {...common} />;
+      case 'SPECTRUM':
+        return <SpectrumPlayer {...common} />;
       case 'EDITORIAL':
         return (
           <EditorialPlayer
@@ -969,6 +977,29 @@ export const ExpandedPlayer: React.FC = () => {
             </div>
           )}
 
+          {/* Sound: output device, equalizer, gapless */}
+          <button
+            onClick={() => setIsSoundOpen(true)}
+            style={{
+              background: 'var(--md-sys-color-surface-container)',
+              border: '1px solid var(--md-sys-color-outline-variant)',
+              borderRadius: '50%',
+              width: '40px',
+              height: '40px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: 'var(--md-sys-color-on-surface)',
+              cursor: 'pointer'
+            }}
+            title="Sound: output and equalizer"
+            aria-label="Sound: output and equalizer"
+          >
+            <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+              graphic_eq
+            </span>
+          </button>
+
           {/* Player Style Selector Modal Button */}
           <button
             onClick={() => setIsStylePickerOpen(true)}
@@ -1122,6 +1153,8 @@ export const ExpandedPlayer: React.FC = () => {
           )}
         </div>
       )}
+
+      {isSoundOpen && <SoundSheet onClose={() => setIsSoundOpen(false)} />}
 
       {/* Style Picker Modal */}
       <PlayerStylePickerModal

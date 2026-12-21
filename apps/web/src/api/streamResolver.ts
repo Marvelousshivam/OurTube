@@ -680,9 +680,20 @@ async function _doResolveStream(options: StreamOptions): Promise<StreamResolutio
         selectedTrack = audioTracks.find((t) => t.isOriginal) || audioTracks[0];
       }
 
-      const audioFormats = adaptiveFormats
+      const allAudio = adaptiveFormats
         .filter((f) => f.mimeType && f.mimeType.startsWith('audio/') && f.url && isMediaMimeSupported(f.mimeType, 'audio'))
         .sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0));
+      // With an output device picked, the desktop's native engine plays every
+      // song, and it decodes AAC (MP4) but not Opus (WebM).
+      const nativeEngine = (() => {
+        try {
+          return Boolean(JSON.parse(localStorage.getItem('ourtube_output_device') || 'null'));
+        } catch {
+          return false;
+        }
+      })();
+      const mp4Audio = allAudio.filter((f) => f.mimeType.includes('mp4a'));
+      const audioFormats = nativeEngine && mp4Audio.length ? mp4Audio : allAudio;
 
       // Choose audio stream respecting Audio Quality setting (High, Normal, Saver)
       let bestAudio: any;

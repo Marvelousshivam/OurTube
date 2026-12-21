@@ -34,6 +34,8 @@ import { startUpdateChecks } from '../../api/desktopUpdater';
 import { UpdateBanner } from './UpdateBanner';
 import { isDesktopApp } from '../../api/desktop';
 import { VideoItem } from '../../types';
+import { AlbumPage } from '../../pages/AlbumPage';
+import { isAlbumId } from '../../api/albumService';
 
 const VALID_NAV_TABS: NavTab[] = ['home', 'search', 'subscriptions', 'library', 'settings'];
 
@@ -571,6 +573,16 @@ export const AppLayout: React.FC = () => {
                 setViewingPlaylist(pl);
               }}
               onOpenArtist={(a) => {
+                setViewingArtist(a);
+              }}
+            />
+          ) : viewingPlaylist && isAlbumId(viewingPlaylist.id) ? (
+            <AlbumPage
+              album={viewingPlaylist}
+              onBack={() => setViewingPlaylist(null)}
+              onOpenAlbum={(a) => setViewingPlaylist(a)}
+              onOpenArtist={(a) => {
+                setViewingPlaylist(null);
                 setViewingArtist(a);
               }}
             />

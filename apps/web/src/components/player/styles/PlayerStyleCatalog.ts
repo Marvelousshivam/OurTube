@@ -29,6 +29,28 @@ export const PLAYER_STYLE_CATALOG: PlayerStyleManifest[] = [
     isNew: true
   },
   {
+    style: 'VINYL',
+    label: 'Vinyl',
+    subtitle: 'The cover as a record label on a turntable; turn the record to scrub',
+    icon: 'album',
+    shapeName: 'circle',
+    minWidth: 340,
+    supports: { lyrics: true, video: false, miniWindow: false, fullscreen: true },
+    motion: 'Platter spins up and down; the tonearm follows the song',
+    isNew: true
+  },
+  {
+    style: 'SPECTRUM',
+    label: 'Spectrum',
+    subtitle: 'Live frequency bars around the cover or across the screen, with peak caps',
+    icon: 'graphic_eq',
+    shapeName: 'circle',
+    minWidth: 340,
+    supports: { lyrics: true, video: false, miniWindow: false, fullscreen: true },
+    motion: 'Bars follow the real audio; peaks hold, then fall',
+    isNew: true
+  },
+  {
     style: 'COMPACT',
     label: 'Compact',
     subtitle: 'The mini player, large: art, title, wavy bar, three buttons',

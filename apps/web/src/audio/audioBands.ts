@@ -14,6 +14,8 @@
 import { listen } from '@tauri-apps/api/event';
 import { isDesktopApp } from '../api/desktop';
 import { isDesktopStreamUrl } from '../api/streamResolver';
+import { createEqChain, type EqChain } from './eq';
+import { currentEqProfile, useSettingsStore } from '../store/settingsStore';
 
 export const BAND_COUNT = 32;
 const MIN_HZ = 40;
@@ -84,6 +86,7 @@ function listenForDacBands(): void {
 let ctx: AudioContext | null = null;
 let analyser: AnalyserNode | null = null;
 let attached: HTMLMediaElement | null = null;
+let eqChain: EqChain | null = null;
 let freq: Float32Array | null = null;
 let time: Float32Array | null = null;
 let bandRanges: Array<[number, number, number]> = [];
@@ -167,8 +170,17 @@ export function attachAudioElement(el: HTMLAudioElement): void {
     analyser.smoothingTimeConstant = 0.55;
     analyser.minDecibels = MIN_DB;
     analyser.maxDecibels = MAX_DB;
-    source.connect(analyser);
+    // source → equalizer → analyser → speakers (the analyser hears what you hear).
+    const chain = createEqChain(ctx, currentEqProfile());
+    source.connect(chain.input);
+    chain.output.connect(analyser);
     analyser.connect(ctx.destination);
+    eqChain = chain;
+    useSettingsStore.subscribe((state, prev) => {
+      if (state.eqProfiles !== prev.eqProfiles || state.outputDeviceId !== prev.outputDeviceId) {
+        eqChain?.update(currentEqProfile(state));
+      }
+    });
     freq = new Float32Array(analyser.frequencyBinCount);
     time = new Float32Array(analyser.fftSize);
     buildBandRanges(ctx.sampleRate, analyser.fftSize);
@@ -188,4 +200,9 @@ export function attachAudioElement(el: HTMLAudioElement): void {
 /** Starts listening for the DAC engine's bands (safe to call repeatedly). */
 export function startAudioBands(): void {
   listenForDacBands();
+}
+
+/** True once the <audio> element runs through the Web Audio graph (and so the equalizer). */
+export function webAudioEqReady(): boolean {
+  return eqChain !== null;
 }
