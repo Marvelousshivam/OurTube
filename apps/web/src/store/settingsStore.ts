@@ -6,14 +6,12 @@ import {
   bundleFromPreset,
   loadStoredBundle,
   presetById,
-  sanitizeBundle,
   storeBundle,
   type ThemeBundle
 } from '../theme/themeBundle';
 import { applyTheme } from '../theme/themeEngine';
 import { FLAT_PROFILE, deviceKey, sanitizeProfile, type EqProfile } from '../audio/eq';
 import { usePlayerStore } from './playerStore';
-import { useTasteStore } from './tasteStore';
 import { clearLosslessCache, type LosslessAddonConfig } from '../api/losslessAddon';
 
 export type ThemeMode = 'system' | 'light' | 'dark' | 'amoled';
@@ -163,9 +161,6 @@ export interface SettingsState {
 
   getStorageEstimate: () => Promise<{ usedMb: string; quotaMb: string }>;
   clearLocalCache: () => Promise<boolean>;
-  exportUserData: () => void;
-  importUserData: (file: File) => Promise<boolean>;
-
   resetToDefaults: () => void;
 }
 
@@ -592,88 +587,6 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       return true;
     } catch (err) {
       console.warn('[SettingsStore] Clear cache error:', err);
-      return false;
-    }
-  },
-
-  exportUserData: () => {
-    try {
-      const tasteState = useTasteStore.getState();
-      const payload = {
-        version: 2,
-        exportedAt: new Date().toISOString(),
-        taste: {
-          likedTracks: tasteState.likedTracks,
-          history: tasteState.history,
-          savedPlaylists: tasteState.savedPlaylists,
-          followedArtists: tasteState.followedArtists,
-          subscribedChannels: tasteState.subscribedChannels,
-          likedVideos: tasteState.likedVideos,
-          pickedArtists: tasteState.pickedArtists,
-          pickedGenres: tasteState.pickedGenres,
-          deckVerdicts: tasteState.deckVerdicts
-        },
-        settings: {
-          themeMode: get().themeMode,
-          themeBundle: get().themeBundle,
-          selectedPaletteId: get().selectedPaletteId,
-          paletteStyle: get().paletteStyle,
-          playerStyle: get().playerStyle,
-          audioQuality: get().audioQuality,
-          videoQuality: get().videoQuality,
-          crossfadeEnabled: get().crossfadeEnabled,
-          crossfadeDuration: get().crossfadeDuration,
-          autoLoadQueue: get().autoLoadQueue,
-          saveListeningHistory: get().saveListeningHistory,
-          audioNormalization: get().audioNormalization,
-          homeLayoutMode: get().homeLayoutMode,
-          filterExplicit: get().filterExplicit
-        }
-      };
-
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `ourtube-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      console.warn('[SettingsStore] Export data failed:', err);
-    }
-  },
-
-  importUserData: async (file: File): Promise<boolean> => {
-    try {
-      const text = await file.text();
-      const parsed = JSON.parse(text);
-      if (parsed.taste) {
-        await useTasteStore.getState().importTasteData(parsed.taste);
-      } else if (Array.isArray(parsed.liked)) {
-        await useTasteStore.getState().importTasteData({ likedTracks: parsed.liked });
-      }
-      if (parsed.settings && typeof parsed.settings === 'object') {
-        const s = parsed.settings;
-        if (s.themeMode) get().setThemeMode(s.themeMode);
-        if (s.selectedPaletteId) get().setSelectedPaletteId(s.selectedPaletteId);
-        if (s.paletteStyle) get().setPaletteStyle(s.paletteStyle);
-        if (s.themeBundle && typeof s.themeBundle === 'object') {
-          get().setThemeBundle(sanitizeBundle(s.themeBundle, get().themeBundle));
-        }
-        if (s.playerStyle) get().setPlayerStyle(s.playerStyle);
-        if (s.audioQuality) get().setAudioQuality(s.audioQuality);
-        if (s.videoQuality) get().setVideoQuality(s.videoQuality);
-        if (typeof s.crossfadeEnabled === 'boolean') get().setCrossfadeEnabled(s.crossfadeEnabled);
-        if (typeof s.crossfadeDuration === 'number') get().setCrossfadeDuration(s.crossfadeDuration);
-        if (typeof s.autoLoadQueue === 'boolean') get().setAutoLoadQueue(s.autoLoadQueue);
-        if (typeof s.saveListeningHistory === 'boolean') get().setSaveListeningHistory(s.saveListeningHistory);
-        if (typeof s.audioNormalization === 'boolean') get().setAudioNormalization(s.audioNormalization);
-        if (s.homeLayoutMode) get().setHomeLayoutMode(s.homeLayoutMode);
-        if (typeof s.filterExplicit === 'boolean') get().setFilterExplicit(s.filterExplicit);
-      }
-      return true;
-    } catch (err) {
-      console.warn('[SettingsStore] Import data failed:', err);
       return false;
     }
   },

@@ -163,7 +163,9 @@ export function attachAudioElement(el: HTMLAudioElement): void {
     .userActivation;
   if (activation && !activation.hasBeenActive) return;
   try {
-    ctx = new AudioContext();
+    // 'playback' asks for bigger buffers: the default is tuned for games and
+    // crackles when the PC is busy.
+    ctx = new AudioContext({ latencyHint: 'playback' });
     const source = ctx.createMediaElementSource(el);
     analyser = ctx.createAnalyser();
     analyser.fftSize = 2048;

@@ -240,7 +240,7 @@ pub fn toggle_mini(app: &AppHandle) {
         .additional_browser_args(WEBVIEW_BROWSER_ARGS)
         .build();
     if let Err(e) = built {
-        eprintln!("[OurTube shell] mini player failed to open: {e}");
+        crate::logfile::note(&format!("[OurTube shell] mini player failed to open: {e}"));
     }
 }
 
@@ -282,7 +282,7 @@ fn init_media_controls(app: &AppHandle) {
     #[cfg(windows)]
     {
         if hwnd.is_none() {
-            eprintln!("[OurTube shell] no main window handle; media keys disabled");
+            crate::logfile::note(&format!("[OurTube shell] no main window handle; media keys disabled"));
             return;
         }
     }
@@ -295,7 +295,7 @@ fn init_media_controls(app: &AppHandle) {
     let mut controls = match MediaControls::new(config) {
         Ok(c) => c,
         Err(e) => {
-            eprintln!("[OurTube shell] media controls unavailable: {e:?}");
+            crate::logfile::note(&format!("[OurTube shell] media controls unavailable: {e:?}"));
             return;
         }
     };
@@ -320,7 +320,7 @@ fn init_media_controls(app: &AppHandle) {
         MediaControlEvent::OpenUri(_) => {}
     });
     if let Err(e) = attached {
-        eprintln!("[OurTube shell] media controls attach failed: {e:?}");
+        crate::logfile::note(&format!("[OurTube shell] media controls attach failed: {e:?}"));
         return;
     }
     MEDIA_CONTROLS.with(|slot| *slot.borrow_mut() = Some(controls));

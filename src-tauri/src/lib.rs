@@ -6,7 +6,9 @@ mod discord;
 mod dsp;
 mod hotkeys;
 mod library;
+mod logfile;
 mod lyrics;
+mod pcm;
 mod scrobble;
 mod proxy;
 mod shell;
@@ -39,6 +41,7 @@ pub fn run() {
             std::thread::spawn(move || responder.respond(library::art_response(request.uri().path())));
         })
         .setup(|app| {
+            logfile::init(app.handle());
             library::init(app.handle());
             auth::init(app.handle());
             stream::start();
@@ -108,6 +111,9 @@ pub fn run() {
             library::library_add_folder,
             library::library_remove_folder,
             library::library_rescan,
+            logfile::log_write,
+            logfile::log_read,
+            logfile::system_info,
             autostart::autostart_get,
             autostart::autostart_set,
             shell::mini_player_toggle,

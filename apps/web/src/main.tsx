@@ -8,8 +8,12 @@ import { isDesktopApp } from './api/desktop';
 import { startLocalLibrary } from './library/localLibrary';
 import { startRouter } from './navigation/router';
 import { useSettingsStore } from './store/settingsStore';
+import { startLog } from './diagnostics/log';
+import { logPlayback } from './diagnostics/report';
 import { startScrobbler } from './scrobble/scrobbler';
 
+startLog();
+logPlayback();
 startScrobbler();
 startRouter();
 startLocalLibrary();

@@ -42,8 +42,8 @@ const SETTINGS: [string, string, string?][] = [
   ['scrobbling', 'Last.fm', 'scrobble'],
   ['scrobbling', 'ListenBrainz', 'scrobble'],
   ['storage', 'Clear Artwork & Lyrics Cache', 'free space'],
-  ['storage', 'Export Taste Profile & Liked Tracks', 'backup'],
-  ['storage', 'Import Backup File', 'restore'],
+  ['storage', 'Back up everything', 'backup export save data'],
+  ['storage', 'Restore a backup', 'import data'],
   ['about', 'Keyboard Shortcuts', 'keys']
 ];
 const DESKTOP_SETTINGS: [string, string, string?][] = [
@@ -116,6 +116,7 @@ export function allCommands(): Command[] {
     { id: 'go-home', title: 'Home', hint: 'Page', icon: 'home', run: go('home') },
     { id: 'go-search', title: 'Search', hint: 'Page', icon: 'search', run: go('search') },
     { id: 'go-library', title: 'Library', hint: 'Page', icon: 'library_music', words: 'playlists liked songs history', run: go('library') },
+    { id: 'report', title: 'Report a problem', icon: 'bug_report', words: 'bug crash log help support issue feedback', run: () => openOverlay('report') },
     { id: 'go-settings', title: 'Settings', hint: 'Page', icon: 'settings', words: 'preferences options', run: go('settings') }
   );
   list.push(

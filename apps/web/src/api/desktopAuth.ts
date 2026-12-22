@@ -170,11 +170,31 @@ async function webSessionIndex(): Promise<string | null> {
   }
 }
 
-async function readLogin(authUser: string): Promise<YtAccount | null> {
+/** What a discovery run learned besides the accounts themselves. */
+interface Probe {
+  /** At least one account request got an answer from YouTube. */
+  reached: boolean;
+  /** YouTube treated at least one of them as signed in. */
+  loggedIn: boolean;
+}
+
+/** YouTube says in every reply whether it saw a signed-in user. */
+function saysLoggedOut(response: any): boolean {
+  const services = response?.responseContext?.serviceTrackingParams;
+  if (!Array.isArray(services)) return false;
+  const flags = services
+    .flatMap((s: any) => (Array.isArray(s?.params) ? s.params : []))
+    .filter((p: any) => p?.key === 'logged_in');
+  return flags.length > 0 && flags.every((p: any) => String(p.value) === '0');
+}
+
+async function readLogin(authUser: string, probe: Probe): Promise<YtAccount | null> {
   const identity: DesktopIdentity = { authUser, pageId: null };
   try {
     const menu = await signedFetch('account/account_menu', identity);
     if (!menu) return null;
+    probe.reached = true;
+    if (!saysLoggedOut(menu)) probe.loggedIn = true;
 
     const headers = findRenderers(menu, 'activeAccountHeaderRenderer');
     const header = headers[0];
@@ -239,9 +259,10 @@ async function readLogin(authUser: string): Promise<YtAccount | null> {
   }
 }
 
-async function discoverAccounts(): Promise<{ accounts: YtAccount[]; webIndex: string | null }> {
+async function discoverAccounts(): Promise<{ accounts: YtAccount[]; webIndex: string | null; probe: Probe }> {
+  const probe: Probe = { reached: false, loggedIn: false };
   const [results, webIndex] = await Promise.all([
-    Promise.all(Array.from({ length: MAX_LOGINS }, (_, i) => readLogin(String(i)))),
+    Promise.all(Array.from({ length: MAX_LOGINS }, (_, i) => readLogin(String(i), probe))),
     webSessionIndex()
   ]);
 
@@ -295,7 +316,7 @@ async function discoverAccounts(): Promise<{ accounts: YtAccount[]; webIndex: st
     }
   }
 
-  return { accounts, webIndex };
+  return { accounts, webIndex, probe };
 }
 
 export async function getDesktopAuthState(forceRefresh: boolean = false): Promise<AuthState> {
@@ -314,7 +335,9 @@ export async function getDesktopAuthState(forceRefresh: boolean = false): Promis
 }
 
 async function _computeDesktopAuthState(): Promise<AuthState> {
-  const signedIn = await invoke<boolean>('auth_signed_in').catch(() => false);
+  // Throws when the cookie store can't be read (the webview is still starting,
+  // say). That is not "signed out": the caller keeps the account it has.
+  const signedIn = await invoke<boolean>('auth_signed_in');
   const selectedChannelId = getSelectedChannelId();
 
   if (!signedIn) {
@@ -328,7 +351,18 @@ async function _computeDesktopAuthState(): Promise<AuthState> {
     };
   }
 
-  const { accounts, webIndex } = await discoverAccounts();
+  const { accounts, webIndex, probe } = await discoverAccounts();
+
+  // Offline or YouTube unreachable: we learned nothing, so change nothing.
+  if (accounts.length === 0 && !probe.reached) {
+    throw new Error('Could not reach YouTube to check the account');
+  }
+  // Cookies are there but YouTube no longer accepts them: Google ended the
+  // session. Show the sign-in button instead of a nameless account. The chosen
+  // channel is kept for when the same person signs in again.
+  if (accounts.length === 0 && !probe.loggedIn) {
+    return { isAuthenticated: false, accounts: [], selectedChannelId: null, selectedChannel: null };
+  }
 
   if (accounts.length === 0) {
     const fallbackChannel: YtChannel = {

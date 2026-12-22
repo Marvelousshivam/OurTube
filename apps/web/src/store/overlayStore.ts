@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { openTab } from '../navigation/router';
 
 interface OverlayState {
-  open: 'year' | 'import' | null;
+  open: 'year' | 'import' | 'report' | null;
   /** A Library tab to show next, taken by the Library page. */
   libraryTab: string | null;
 }

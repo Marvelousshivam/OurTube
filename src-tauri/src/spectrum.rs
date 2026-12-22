@@ -56,14 +56,6 @@ impl Analyzer {
         }
     }
 
-    /// Discards history, e.g. after a seek.
-    pub fn reset(&mut self) {
-        self.ring.iter_mut().for_each(|s| *s = 0.0);
-        self.write = 0;
-        self.filled = 0;
-        self.since_emit = 0;
-    }
-
     /// Feeds interleaved samples. Returns a frame when one is due.
     pub fn push_interleaved(&mut self, samples: &[f32], channels: usize) -> Option<(Vec<f32>, f32)> {
         let channels = channels.max(1);

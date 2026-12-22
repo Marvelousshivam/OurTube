@@ -61,7 +61,7 @@ pub fn start() {
     let server = match tiny_http::Server::http("127.0.0.1:0") {
         Ok(s) => s,
         Err(e) => {
-            eprintln!("[OurTube stream] failed to bind: {e}");
+            crate::logfile::note(&format!("[OurTube stream] failed to bind: {e}"));
             return;
         }
     };
@@ -71,7 +71,7 @@ pub fn start() {
         .map(|a| a.port())
         .unwrap_or(0);
     PORT.store(port, Ordering::Relaxed);
-    println!("[OurTube stream] media server on 127.0.0.1:{port}");
+    crate::logfile::note(&format!("[OurTube stream] media server on 127.0.0.1:{port}"));
 
     std::thread::spawn(move || {
         for request in server.incoming_requests() {

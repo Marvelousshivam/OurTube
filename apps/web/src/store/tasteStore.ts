@@ -131,6 +131,40 @@ function getDB(accountId: string = getActiveAccountId()) {
   return dbMap.get(dbName)!;
 }
 
+/** Accounts that have liked songs or history stored on this device. */
+export async function savedAccountIds(): Promise<string[]> {
+  const list = (await indexedDB.databases?.()) ?? [];
+  const ids = list.flatMap((d) => (d.name?.startsWith('koda-web-db-') ? [d.name.slice('koda-web-db-'.length)] : []));
+  return ids.length ? ids : [getActiveAccountId()];
+}
+
+export async function readAccount(id: string): Promise<{ liked: TrackMetadata[]; history: TasteEntry[] }> {
+  const db = await getDB(id);
+  return { liked: await db.getAll('likedTracks'), history: await db.getAll('history') };
+}
+
+/** Adds to an account without removing anything; the busier history entry wins. */
+export async function addToAccount(id: string, liked: TrackMetadata[], history: TasteEntry[]): Promise<void> {
+  const db = await getDB(id);
+  const tx = db.transaction(['likedTracks', 'history'], 'readwrite');
+  const likes = tx.objectStore('likedTracks');
+  const plays = tx.objectStore('history');
+  for (const t of liked) if (!(await likes.get(t.id))) await likes.put(t);
+  for (const h of history) {
+    const have = await plays.get(h.trackId);
+    await plays.put(
+      have
+        ? {
+            ...(h.playedAt > have.playedAt ? h : have),
+            playCount: Math.max(have.playCount || 1, h.playCount || 1),
+            completionRate: Math.max(have.completionRate || 0, h.completionRate || 0)
+          }
+        : h
+    );
+  }
+  await tx.done;
+}
+
 interface TasteStoreState {
   activeAccountId: string;
   likedTracks: TrackMetadata[];
@@ -186,7 +220,6 @@ interface TasteStoreState {
   isVideoLiked: (videoId: string) => boolean;
   toggleWatchLaterVideo: (video: Omit<LikedVideoItem, 'likedAt'>) => boolean;
   isWatchLaterVideo: (videoId: string) => boolean;
-  importTasteData: (payload: any) => Promise<void>;
   togglePickedArtist: (artist: string) => void;
   togglePickedGenre: (genre: string) => void;
   recordDeckVerdict: (trackId: string, verdict: 'YES' | 'NO' | 'LOVE') => void;
@@ -873,43 +906,5 @@ export const useTasteStore = create<TasteStoreState>((set, get) => ({
 
   isWatchLaterVideo: (videoId: string) => {
     return get().watchLaterVideos.some((v) => v.id === videoId);
-  },
-
-  importTasteData: async (payload: any) => {
-    const safeId = get().activeAccountId;
-    const db = await getDB(safeId);
-
-    if (Array.isArray(payload?.likedTracks)) {
-      for (const track of payload.likedTracks) {
-        if (track?.id) await db.put('likedTracks', track);
-      }
-    }
-    if (Array.isArray(payload?.history)) {
-      for (const entry of payload.history) {
-        if (entry?.trackId) await db.put('history', entry);
-      }
-    }
-    if (Array.isArray(payload?.savedPlaylists)) {
-      localStorage.setItem(`koda_saved_playlists_${safeId}`, JSON.stringify(payload.savedPlaylists));
-    }
-    if (Array.isArray(payload?.followedArtists)) {
-      localStorage.setItem(`koda_followed_artists_${safeId}`, JSON.stringify(payload.followedArtists));
-    }
-    if (Array.isArray(payload?.subscribedChannels)) {
-      localStorage.setItem(`koda_subscribed_channels_${safeId}`, JSON.stringify(payload.subscribedChannels));
-    }
-    if (Array.isArray(payload?.likedVideos)) {
-      localStorage.setItem(`koda_liked_videos_${safeId}`, JSON.stringify(payload.likedVideos));
-    }
-    if (Array.isArray(payload?.pickedArtists)) {
-      localStorage.setItem(`koda_picked_artists_${safeId}`, JSON.stringify(payload.pickedArtists));
-    }
-    if (Array.isArray(payload?.pickedGenres)) {
-      localStorage.setItem(`koda_picked_genres_${safeId}`, JSON.stringify(payload.pickedGenres));
-    }
-    if (payload?.deckVerdicts && typeof payload.deckVerdicts === 'object') {
-      localStorage.setItem(`koda_deck_verdicts_${safeId}`, JSON.stringify(payload.deckVerdicts));
-    }
-    await get().loadInitialData(safeId);
   }
 }));

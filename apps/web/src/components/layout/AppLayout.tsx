@@ -38,6 +38,7 @@ import type { SettingsTabId } from '../../pages/SettingsPage';
 import { ImportPlaylistModal } from '../library/ImportPlaylistModal';
 import { YearInReview } from '../stats/YearInReview';
 import { openLibraryTab, openOverlay, useOverlays } from '../../store/overlayStore';
+import { ReportProblemModal } from '../settings/ReportProblemModal';
 import { CommandPalette } from '../palette/CommandPalette';
 import { AlbumPage } from '../../pages/AlbumPage';
 import { isAlbumId } from '../../api/albumService';
@@ -716,6 +717,7 @@ export const AppLayout: React.FC = () => {
       )}
 
       {overlay === 'year' && <YearInReview onClose={() => openOverlay(null)} />}
+      {overlay === 'report' && <ReportProblemModal onClose={() => openOverlay(null)} />}
       {overlay === 'import' && (
         <ImportPlaylistModal
           onClose={() => openOverlay(null)}

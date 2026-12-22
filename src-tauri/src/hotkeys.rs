@@ -49,7 +49,7 @@ fn run(app: &AppHandle, action: &'static str) {
 pub fn hotkeys_set(app: AppHandle, bindings: Vec<Binding>) -> Vec<BindingError> {
     let shortcuts = app.global_shortcut();
     if let Err(e) = shortcuts.unregister_all() {
-        eprintln!("[OurTube hotkeys] couldn't clear the old set: {e}");
+        crate::logfile::note(&format!("[OurTube hotkeys] couldn't clear the old set: {e}"));
     }
     let mut errors = Vec::new();
     for binding in bindings {

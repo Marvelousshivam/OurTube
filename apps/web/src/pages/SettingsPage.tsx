@@ -25,6 +25,10 @@ import { OurTubeLogo } from '../components/common/OurTubeLogo';
 import { isDesktopApp } from '../api/desktop';
 import { useUpdaterStore } from '../api/desktopUpdater';
 import { getVersion } from '@tauri-apps/api/app';
+import { downloadBackup, openBackupFile, type Backup } from '../backup/backup';
+import { RestoreBackupModal } from '../components/settings/RestoreBackupModal';
+import { openInBrowser } from '../diagnostics/report';
+import { openOverlay } from '../store/overlayStore';
 import { openDesktopLogin, signOutDesktop } from '../api/desktopAuth';
 import { APP_PALETTES, PaletteStyle } from '../theme/ColorPalettes';
 import { bridgeClient } from '../api/bridgeClient';
@@ -107,7 +111,7 @@ const CATEGORIES: { id: SettingsTabId; label: string; icon: string; getSubtitle:
     id: 'about',
     label: 'System & Diagnostics',
     icon: 'info',
-    getSubtitle: () => 'OurTube Web v4.4'
+    getSubtitle: () => (isDesktopApp() ? 'About, shortcuts, report a problem' : 'OurTube Web v4.4')
   }
 ];
 
@@ -124,6 +128,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
   useEffect(() => noteSection(activeTab), [activeTab]);
   const [searchQuery, setSearchQuery] = useState('');
   const [authState, setAuthState] = useState<AuthState>(bridgeClient.getAuthState());
+  const appVersion = useUpdaterStore((s) => s.currentVersion);
   const [isPaletteStudioOpen, setIsPaletteStudioOpen] = useState(false);
   const [isSoundOpen, setIsSoundOpen] = useState(false);
   const [isShortcutsModalOpen, setIsShortcutsModalOpen] = useState(false);
@@ -134,7 +139,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
     quotaMb: '...'
   });
   const [cacheClearedToast, setCacheClearedToast] = useState(false);
-  const [importToast, setImportToast] = useState<string | null>(null);
+  const [backupNote, setBackupNote] = useState<string | null>(null);
+  const [restoreNote, setRestoreNote] = useState<string | null>(null);
+  const [backupToRestore, setBackupToRestore] = useState<Backup | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Diagnostics states
@@ -251,18 +258,26 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
     setTimeout(() => setCacheClearedToast(false), 3000);
   };
 
-  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const ok = await settings.importUserData(file);
-    if (ok) {
-      setImportToast('Taste profile restored successfully!');
-      setTimeout(() => setImportToast(null), 3500);
-    } else {
-      setImportToast('Failed to parse backup file');
-      setTimeout(() => setImportToast(null), 3500);
+  const handleBackup = async () => {
+    setBackupNote('Saving…');
+    try {
+      setBackupNote(`Saved to your downloads: ${await downloadBackup()}`);
+    } catch (err) {
+      console.warn('[OurTube] Backup failed:', err);
+      setBackupNote('Couldn’t make the backup. Nothing was saved.');
     }
-    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handleBackupFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setRestoreNote(null);
+    try {
+      setBackupToRestore(await openBackupFile(file));
+    } catch (err) {
+      setRestoreNote(err instanceof Error ? err.message : 'Couldn’t read this file.');
+    }
   };
 
   const handlePingBridge = async () => {
@@ -510,11 +525,15 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
                 }}
               />
               <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--md-sys-color-on-surface)' }}>
-                {bridgeClient.getIsAvailable() ? 'Companion Extension Active' : 'Extension Missing'}
+                {isDesktopApp()
+                  ? 'Desktop app'
+                  : bridgeClient.getIsAvailable()
+                    ? 'Companion Extension Active'
+                    : 'Extension Missing'}
               </span>
             </div>
             <span style={{ fontSize: '11px', color: 'var(--md-sys-color-outline)', fontWeight: 700 }}>
-              v1.0.0
+              {isDesktopApp() ? (appVersion ? `v${appVersion}` : '') : 'v1.0.0'}
             </span>
           </div>
         </div>
@@ -1923,15 +1942,15 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
 
               <SettingsSectionHeader
                 title="Data Portability & Backups"
-                subtitle="Export or restore your taste profile, liked songs, and settings"
+                subtitle="Move to another PC, or keep a copy in case something goes wrong"
               />
               <SettingsCard>
                 <SettingsRow
                   icon="file_download"
-                  title="Export Taste Profile & Liked Tracks"
-                  value="Download backup JSON"
-                  detail="Saves your complete listening history and liked tracks to a portable JSON file"
-                  onClick={settings.exportUserData}
+                  title="Back up everything"
+                  value={backupNote ?? 'Save one file'}
+                  detail="Settings, themes, likes, playlists and every play. Sign-ins are not included, but the addresses of your lossless addons are, so keep the file to yourself."
+                  onClick={handleBackup}
                   showChevron
                 />
 
@@ -1939,9 +1958,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
 
                 <SettingsRow
                   icon="file_upload"
-                  title="Import Backup File"
-                  value={importToast || 'Upload backup JSON'}
-                  detail="Merge a previously saved backup into your taste profile"
+                  title="Restore a backup"
+                  value={restoreNote ?? 'Choose a backup file'}
+                  detail="Adds what is in the file to what you have. Nothing is deleted."
                   onClick={() => fileInputRef.current?.click()}
                   showChevron
                 />
@@ -1949,7 +1968,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
                   ref={fileInputRef}
                   type="file"
                   accept=".json"
-                  onChange={handleImportFile}
+                  aria-label="Backup file"
+                  onChange={handleBackupFile}
                   style={{ display: 'none' }}
                 />
 
@@ -1984,7 +2004,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
                   <OurTubeLogo size={64} />
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                     <span style={{ fontSize: '20px', fontWeight: 900, color: 'var(--md-sys-color-on-surface)' }}>
-                      OurTube Web v4.4
+                      {isDesktopApp() ? `OurTube${appVersion ? ` ${appVersion}` : ''}` : 'OurTube Web v4.4'}
                     </span>
                     <span style={{ fontSize: '13px', color: 'var(--md-sys-color-outline)' }}>
                       Material 3 Expressive edition with HCT color science
@@ -2070,10 +2090,21 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
                 <SettingsDivider />
 
                 <SettingsRow
+                  icon="bug_report"
+                  title="Report a problem"
+                  value="Make a report"
+                  detail="Collects what is needed to find a bug. You see it first, and nothing is sent by itself."
+                  onClick={() => openOverlay('report')}
+                  showChevron
+                />
+
+                <SettingsDivider />
+
+                <SettingsRow
                   icon="open_in_new"
                   title="GitHub Repository"
                   value="https://github.com/Marvelousshivam/OurTube"
-                  onClick={() => window.open('https://github.com/Marvelousshivam/OurTube', '_blank')}
+                  onClick={() => openInBrowser('https://github.com/Marvelousshivam/OurTube')}
                   showChevron
                 />
               </SettingsCard>
@@ -2081,6 +2112,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
           )}
         </div>
       </div>
+
+      {backupToRestore && <RestoreBackupModal backup={backupToRestore} onClose={() => setBackupToRestore(null)} />}
 
       {/* Palette Studio Modal */}
       {isPaletteStudioOpen && (

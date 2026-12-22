@@ -86,6 +86,19 @@ export async function putPlays(account: string, plays: ArchivedPlay[]): Promise<
   }
 }
 
+/** Every archived play of an account (for a backup). */
+export async function allPlays(account: string): Promise<ArchivedPlay[]> {
+  return (await open(account)).getAll('plays');
+}
+
+/** Adds plays from a backup. Unlike putPlays, a failure is reported. */
+export async function addPlays(account: string, plays: ArchivedPlay[]): Promise<void> {
+  if (!plays.length) return;
+  const tx = (await open(account)).transaction('plays', 'readwrite');
+  for (const p of plays) void tx.store.put(p);
+  await tx.done;
+}
+
 /** Plays between two times, oldest first, from the archive and the recent log together. */
 export async function playsBetween(account: string, from: number, to: number, recent: PlayLogEntry[]): Promise<ArchivedPlay[]> {
   const all = new Map<string, ArchivedPlay>();

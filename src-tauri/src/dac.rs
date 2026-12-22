@@ -15,14 +15,9 @@ use std::sync::{Arc, Condvar, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use tauri::Emitter;
 
-use symphonia::core::audio::{AudioBufferRef, SampleBuffer, SignalSpec};
-use symphonia::core::codecs::{Decoder, DecoderOptions};
-use symphonia::core::errors::Error as SymphoniaError;
-use symphonia::core::formats::{FormatOptions, FormatReader, SeekMode, SeekTo};
-use symphonia::core::io::{MediaSource, MediaSourceStream};
-use symphonia::core::meta::MetadataOptions;
-use symphonia::core::probe::Hint;
-use symphonia::core::units::Time;
+use symphonia::core::io::MediaSource;
+
+use crate::pcm::{self, OpenTrack, OutFormat, PcmQueue, Renderer, SeekResult};
 
 use wasapi::{
     AudioClient, Direction, SampleType, StreamMode, WaveFormat,
@@ -84,6 +79,8 @@ enum DacCommand {
     Pause,
     Resume,
     Seek(f64),
+    /// The queued next track is no longer wanted.
+    DropNext,
     Stop,
 }
 
@@ -105,8 +102,8 @@ fn volume() -> f32 {
     f32::from_bits(VOLUME_BITS.load(Ordering::Relaxed))
 }
 
-/// Sets the DAC engine's software volume (0.0-1.0). Applied while decoding, so
-/// it takes effect within one device period. At 1.0 the stream is untouched.
+/// Sets the DAC engine's software volume (0.0-1.0). Applied just before the
+/// device, so it takes effect within one device buffer. At 1.0 the stream is untouched.
 #[tauri::command]
 pub fn dac_set_volume(volume: f64) {
     let v = if volume.is_finite() { volume.clamp(0.0, 1.0) } else { 1.0 } as f32;
@@ -128,6 +125,33 @@ struct SharedDownload {
     ready: Condvar,
 }
 
+const MAX_RECONNECTS: u32 = 5;
+
+fn stream_request(url: &str) -> reqwest::blocking::RequestBuilder {
+    crate::proxy::http_client()
+        .get(url)
+        .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36")
+        .header("Accept", "*/*")
+        // The body is read for the whole track by the progressive source.
+        .timeout(Duration::from_secs(6 * 60 * 60))
+}
+
+/// The rest of a file from byte `from`. None unless the server really
+/// continues there (a full reply would repeat the start of the song).
+fn resume_download(url: &str, from: usize) -> Option<reqwest::blocking::Response> {
+    let resp = stream_request(url)
+        .header("Range", format!("bytes={from}-"))
+        .send()
+        .ok()?;
+    let continues = resp.status().as_u16() == 206
+        && resp
+            .headers()
+            .get("content-range")
+            .and_then(|v| v.to_str().ok())
+            .is_some_and(|v| v.starts_with(&format!("bytes {from}-")));
+    continues.then_some(resp)
+}
+
 /// Lets Symphonia start decoding as soon as the first bytes arrive instead of
 /// after the whole file is in memory. Reads past what has been downloaded wait
 /// for the downloader; the session check keeps a stopped track from waiting.
@@ -140,6 +164,7 @@ struct ProgressiveSource {
 impl ProgressiveSource {
     fn start(
         mut resp: reqwest::blocking::Response,
+        url: String,
         session_id: u64,
     ) -> Self {
         let total = resp.content_length();
@@ -160,11 +185,26 @@ impl ProgressiveSource {
         let writer = Arc::clone(&shared);
         std::thread::spawn(move || {
             let mut chunk = vec![0u8; 128 * 1024];
+            let mut retries = 0;
             loop {
                 if !is_session_active(session_id) {
                     break;
                 }
                 let step = resp.read(&mut chunk);
+                match &step {
+                    Ok(n) if *n > 0 => retries = 0,
+                    // The connection dropped mid-song: pick up where it left off.
+                    Err(_) if retries < MAX_RECONNECTS => {
+                        retries += 1;
+                        std::thread::sleep(Duration::from_millis(400 * retries as u64));
+                        let have = writer.state.lock().unwrap_or_else(|p| p.into_inner()).data.len();
+                        if let Some(again) = resume_download(&url, have) {
+                            resp = again;
+                        }
+                        continue;
+                    }
+                    _ => {}
+                }
                 let mut st = writer.state.lock().unwrap_or_else(|p| p.into_inner());
                 match step {
                     Ok(0) => {
@@ -466,18 +506,6 @@ pub fn dac_set_output_device(device_id: Option<String>) {
 
 // ---- Gapless: the next track, opened ahead of time ---------------------------
 
-/// A track opened and probed, ready to be decoded.
-struct OpenTrack {
-    url: String,
-    reader: Box<dyn FormatReader>,
-    decoder: Box<dyn Decoder>,
-    track_id: u32,
-    sample_rate: u32,
-    channels: u16,
-    bit_depth: u16,
-    duration_sec: f64,
-}
-
 /// (session, url, opened track once ready)
 static NEXT_TRACK: Mutex<Option<(u64, String, Option<OpenTrack>)>> = Mutex::new(None);
 
@@ -516,6 +544,11 @@ pub fn dac_clear_next() {
     if let Ok(mut g) = NEXT_TRACK.lock() {
         *g = None;
     }
+    if let Ok(guard) = command_tx().lock() {
+        if let Some(tx) = guard.as_ref() {
+            let _ = tx.send(DacCommand::DropNext);
+        }
+    }
 }
 
 fn take_next_track(session_id: u64) -> Option<OpenTrack> {
@@ -541,77 +574,14 @@ struct Advanced {
 /// Fetches, probes and opens a decoder for `url`. The download keeps going in
 /// the background for as long as `session_id` is active.
 fn open_track(url: &str, session_id: u64) -> Result<OpenTrack, String> {
-    let client = crate::proxy::http_client();
-    let resp = client
-        .get(url)
-        .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36")
-        .header("Accept", "*/*")
-        // The body is read for the whole track by the progressive source.
-        .timeout(Duration::from_secs(6 * 60 * 60))
-        .send()
-        .map_err(|e| format!("Fetch error: {e}"))?;
+    let resp = stream_request(url).send().map_err(|e| format!("Fetch error: {e}"))?;
     if !resp.status().is_success() {
         return Err(format!("HTTP error {}", resp.status()));
     }
     // Decode while downloading: Symphonia reads from the progressive
     // source, which waits only for the bytes it actually needs.
-    let source = ProgressiveSource::start(resp, session_id);
-    let mss = MediaSourceStream::new(Box::new(source), Default::default());
-    let probed = symphonia::default::get_probe()
-        .format(&Hint::new(), mss, &FormatOptions::default(), &MetadataOptions::default())
-        .map_err(|e| format!("Codec probe error: {e}"))?;
-    let reader = probed.format;
-    let track = reader
-        .default_track()
-        .ok_or_else(|| "No audio track found in stream".to_string())?;
-    let track_id = track.id;
-    let params = track.codec_params.clone();
-    let decoder = symphonia::default::get_codecs()
-        .make(&params, &DecoderOptions::default())
-        .map_err(|e| format!("Decoder error: {e}"))?;
-    let duration_sec = match (params.n_frames, params.time_base) {
-        (Some(n), Some(tb)) => {
-            let t = tb.calc_time(n);
-            t.seconds as f64 + t.frac
-        }
-        _ => 0.0,
-    };
-    Ok(OpenTrack {
-        url: url.to_string(),
-        reader,
-        decoder,
-        track_id,
-        sample_rate: params.sample_rate.unwrap_or(44100),
-        channels: params.channels.map(|c| c.count() as u16).unwrap_or(2),
-        bit_depth: params.bits_per_sample.unwrap_or(16) as u16,
-        duration_sec,
-    })
-}
-
-/// Converts processed float samples to the device format.
-fn push_float_samples(
-    out: &mut Vec<u8>,
-    samples: &[f32],
-    gain: f32,
-    is_float: bool,
-    store_bits: u16,
-    valid_bits: u16,
-) {
-    for &raw in samples {
-        let x = (raw * gain).clamp(-1.0, 1.0);
-        if is_float {
-            out.extend_from_slice(&x.to_ne_bytes());
-        } else if store_bits == 16 {
-            out.extend_from_slice(&((x * 32767.0).round() as i16).to_ne_bytes());
-        } else if store_bits == 32 {
-            let v = (x as f64 * 2147483647.0).round() as i32;
-            let v = if valid_bits == 24 { (v >> 8) << 8 } else { v };
-            out.extend_from_slice(&v.to_ne_bytes());
-        } else if store_bits == 24 {
-            let v = (x as f64 * 8388607.0).round() as i32;
-            out.extend_from_slice(&[v as u8, (v >> 8) as u8, (v >> 16) as u8]);
-        }
-    }
+    let source = ProgressiveSource::start(resp, url.to_string(), session_id);
+    OpenTrack::open(url, Box::new(source))
 }
 
 #[tauri::command]
@@ -666,6 +636,11 @@ fn emit_state(app: &tauri::AppHandle, state: &DacState) {
     }
     let _ = app.emit("dac-state", state);
 }
+
+/// Shared-mode buffer: 100 ms, in 100 ns units.
+const SHARED_BUFFER_HNS: i64 = 1_000_000;
+/// How long a finished song keeps the device, so "repeat one" can rewind it.
+const AFTER_END: Duration = Duration::from_secs(3);
 
 /// Serialises device ownership between DAC sessions (see run_dac_playback).
 static DEVICE_GATE: Mutex<()> = Mutex::new(());
@@ -764,9 +739,6 @@ fn run_dac_playback(
     if !is_session_active(session_id) {
         return;
     }
-    let mut format_reader = opened.reader;
-    let mut decoder = opened.decoder;
-    let mut track_id = opened.track_id;
     let sample_rate = opened.sample_rate;
     let channels = opened.channels;
     let bit_depth = opened.bit_depth;
@@ -856,89 +828,74 @@ fn run_dac_playback(
         }
     }
 
-    let (active_format, stream_mode) = if actual_exclusive && selected_format.is_some() {
-        let fmt = selected_format.unwrap();
-        let (_def_p, min_p) = audio_client.get_device_period().unwrap_or((100000, 30000));
-        let desired_period = audio_client
-            .calculate_aligned_period_near(3 * min_p / 2, Some(128), &fmt)
-            .unwrap_or(min_p);
-        state.mode = "WASAPI Exclusive (Bit-Perfect)".into();
-        (fmt, StreamMode::EventsExclusive { period_hns: desired_period })
-    } else {
-        // Fallback to shared mode using autoconvert so source sample rate/channels match natively
-        let shared_fmt = WaveFormat::new(
-            32,
-            32,
-            SampleType::Float,
-            sample_rate as usize,
-            channels as usize,
-            None,
-        );
-        let (def_period, _) = audio_client.get_device_period().unwrap_or((100000, 30000));
-        state.mode = "WASAPI Shared".into();
-        (
-            shared_fmt,
-            StreamMode::EventsShared {
-                autoconvert: true,
-                buffer_duration_hns: def_period,
-            },
-        )
-    };
+    // Exclusive mode, with the roomiest buffer the driver takes. The engine used
+    // to ask for about 4.5 ms, which any busy moment on the PC could miss (heard
+    // as crackling); nobody notices 30 ms in a music player.
+    let mut opened_format: Option<WaveFormat> = None;
+    let mut init_error = String::new();
+    if let (true, Some(fmt)) = (actual_exclusive, selected_format) {
+        let (_, min_p) = audio_client.get_device_period().unwrap_or((100000, 30000));
+        for wanted in [300_000i64, 200_000, 100_000, 3 * min_p / 2] {
+            // A client that failed to initialize can't be used again.
+            let Ok(mut client) = device.get_iaudioclient() else { break };
+            let period = client
+                .calculate_aligned_period_near(wanted.max(min_p), Some(128), &fmt)
+                .unwrap_or(min_p);
+            match client.initialize_client(
+                &fmt,
+                Direction::Render,
+                StreamMode::EventsExclusive { period_hns: period },
+                None,
+            ) {
+                Ok(_) => {
+                    audio_client = client;
+                    opened_format = Some(fmt.clone());
+                    state.mode = "WASAPI Exclusive (Bit-Perfect)".into();
+                    break;
+                }
+                Err(e) => init_error = e.to_string(),
+            }
+        }
+        actual_exclusive = opened_format.is_some();
+    }
 
-    let active_format = match audio_client.initialize_client(
-        &active_format,
-        Direction::Render,
-        stream_mode,
-        None,
-    ) {
-        Ok(_) => active_format,
-        Err(orig_err) => {
-            if actual_exclusive {
-                // Device may be busy or rejecting exclusive lock; retry cleanly in WASAPI Shared mode
-                let fallback_client = match device.get_iaudioclient() {
-                    Ok(c) => c,
-                    Err(e) => {
-                        state.error = Some(format!("WASAPI Init error: {orig_err} / {e}"));
-                        state.playing = false;
-                        state.stopped = true;
-                        emit_state(&app, &state);
-                        return;
-                    }
-                };
-                audio_client = fallback_client;
-                let shared_fmt = WaveFormat::new(
-                    32,
-                    32,
-                    SampleType::Float,
-                    sample_rate as usize,
-                    channels as usize,
-                    None,
-                );
-                let (def_period, _) = audio_client.get_device_period().unwrap_or((100000, 30000));
-                if let Err(shared_err) = audio_client.initialize_client(
+    // Shared mode: Windows mixes and converts. Also the fallback when the
+    // device is busy or turns exclusive mode down.
+    let active_format = match opened_format {
+        Some(f) => f,
+        None => {
+            let shared_fmt = WaveFormat::new(
+                32,
+                32,
+                SampleType::Float,
+                sample_rate as usize,
+                channels as usize,
+                None,
+            );
+            let result = device.get_iaudioclient().and_then(|mut client| {
+                client.initialize_client(
                     &shared_fmt,
                     Direction::Render,
                     StreamMode::EventsShared {
                         autoconvert: true,
-                        buffer_duration_hns: def_period,
+                        buffer_duration_hns: SHARED_BUFFER_HNS,
                     },
                     None,
-                ) {
-                    state.error = Some(format!("WASAPI Init error: {orig_err} / {shared_err}"));
+                )?;
+                Ok(client)
+            });
+            match result {
+                Ok(client) => audio_client = client,
+                Err(e) => {
+                    state.error = Some(format!("WASAPI Init error: {init_error} / {e}"));
                     state.playing = false;
                     state.stopped = true;
                     emit_state(&app, &state);
                     return;
                 }
-                state.mode = "WASAPI Shared".into();
-                shared_fmt
-            } else {
-                state.error = Some(format!("WASAPI Init error: {orig_err}"));
-                state.playing = false;
-                state.stopped = true;
-                emit_state(&app, &state);
-                return;
             }
+            state.mode = "WASAPI Shared".into();
+            shared_fmt
         }
     };
 
@@ -968,373 +925,330 @@ fn run_dac_playback(
         return;
     }
 
-    // Drain any commands received while downloading/initializing BEFORE starting the hardware clock
-    let mut current_frame: u64 = 0;
-    if state.position_sec > 0.0 {
-        let secs = state.position_sec as u64;
-        let frac = state.position_sec - secs as f64;
-        let seek_to = SeekTo::Time {
-            time: Time::new(secs, frac),
-            track_id: Some(track_id),
-        };
-        if format_reader.seek(SeekMode::Accurate, seek_to).is_ok() {
-            decoder.reset();
-            current_frame = (state.position_sec * sample_rate as f64).round() as u64;
-        }
-    }
-
-    while let Ok(cmd) = rx.try_recv() {
-        match cmd {
-            DacCommand::Pause => {
-                is_paused = true;
-            }
-            DacCommand::Resume => {
-                is_paused = false;
-            }
-            DacCommand::Seek(pos) => {
-                let p = pos.max(0.0);
-                let secs = p as u64;
-                let frac = p - secs as f64;
-                let seek_to = SeekTo::Time {
-                    time: Time::new(secs, frac),
-                    track_id: Some(track_id),
-                };
-                if format_reader.seek(SeekMode::Accurate, seek_to).is_ok() {
-                    decoder.reset();
-                    current_frame = (p * sample_rate as f64).round() as u64;
-                    state.position_sec = p;
-                }
-            }
-            DacCommand::Stop => {
-                return;
-            }
-        }
-    }
-
-    state.paused = is_paused;
-    state.playing = !is_paused;
-
-    if !is_paused {
-        if let Err(e) = audio_client.start_stream() {
-            state.error = Some(format!("WASAPI Start error: {e}"));
-            state.playing = false;
-            state.stopped = true;
-            emit_state(&app, &state);
+    let buffer_frames = match audio_client.get_buffer_size() {
+        Ok(n) if n > 0 => n as usize,
+        _ => {
+            fail_device(&app, &mut state, "Audio device gave no buffer");
             return;
         }
+    };
+
+    crate::logfile::note(&format!(
+        "[OurTube DAC] {} on {}: {}-bit {} Hz source, {} bits to the device, buffer {} ms",
+        state.mode,
+        state.device_name,
+        bit_depth,
+        sample_rate,
+        active_format.get_validbitspersample(),
+        buffer_frames * 1000 / sample_rate.max(1) as usize,
+    ));
+
+    // 4. Decoder thread: keeps the queue full. It also joins the next track on
+    // (gapless) when the device can play it as it is.
+    let out_format = OutFormat {
+        float: matches!(active_format.get_subformat(), Ok(SampleType::Float)),
+        store_bits: active_format.get_bitspersample(),
+        valid_bits: active_format.get_validbitspersample(),
+    };
+    let queue = PcmQueue::new(sample_rate, channels, out_format.float);
+    /// Ends the decoder thread however this function returns.
+    struct CloseOnDrop(Arc<PcmQueue>);
+    impl Drop for CloseOnDrop {
+        fn drop(&mut self) {
+            self.0.close();
+        }
+    }
+    let _close_queue = CloseOnDrop(Arc::clone(&queue));
+    {
+        let queue = Arc::clone(&queue);
+        std::thread::spawn(move || {
+            let next = |cur: &OpenTrack| {
+                take_next_track(session_id).filter(|n| {
+                    // Exclusive (bit-perfect) output also needs the same bit
+                    // depth, or the next track would be cut down to fit.
+                    n.sample_rate == cur.sample_rate
+                        && n.channels == cur.channels
+                        && (!actual_exclusive || n.bit_depth == cur.bit_depth)
+                })
+            };
+            pcm::decode_into(&queue, opened, next, || is_session_active(session_id));
+        });
     }
 
-    emit_state(&app, &state);
+    // 5. Reporter thread: visualizer maths and messages to the UI, away from
+    // the render loop below, which must never wait for either.
+    let (report, reports) = channel::<Report>();
+    {
+        let app = app.clone();
+        std::thread::spawn(move || report_loop(app, session_id, sample_rate, channels, reports));
+    }
 
-    // 4. Playback and render loop
-    let store_bits = active_format.get_bitspersample();
-    let valid_bits = active_format.get_validbitspersample();
-    let is_float = matches!(active_format.get_subformat(), Ok(SampleType::Float));
+    // 6. Render loop: copies finished samples to the device, nothing else.
+    let _priority = audio_priority::raise();
     let frame_bytes = (active_format.get_blockalign() as usize).max(1);
-
-    let mut pcm_buffer: Vec<u8> = Vec::with_capacity(65536);
-    let mut last_emit = Instant::now();
-    // Live spectrum for the visualizers (the webview can't hear this engine).
-    let mut analyzer = crate::spectrum::Analyzer::new(sample_rate);
+    let mut renderer = Renderer::new(Arc::clone(&queue), out_format, volume());
+    let mut out: Vec<u8> = Vec::with_capacity(buffer_frames * frame_bytes);
+    let mut running = false;
+    // Set while the device buffer holds nothing (just opened or reset).
+    let mut empty_device = true;
+    let mut current_frame: u64 = 0;
     let mut missed_events: u32 = 0;
-    let mut eq = crate::dsp::Equalizer::new(sample_rate, channels as usize);
-    state.dsp = eq.is_active();
-    // Gapless: where (in frames written) the next track starts, once it has
-    // been chained on, plus what to report when playback reaches it.
-    let mut boundary: Option<(u64, String, f64, u16)> = None;
-    let mut current_bits = bit_depth;
+    let mut silent_frames: usize = 0;
+    let mut ended_at: Option<Instant> = None;
+    let mut last_emit = Instant::now();
+    state.dsp = renderer.dsp_active();
+    let _ = report.send(Report::State(state.clone()));
+
+    let failed = |state: &mut DacState, message: String| {
+        crate::logfile::note(&format!("[OurTube DAC] stopped: {message}"));
+        state.error = Some(message);
+        state.playing = false;
+        state.stopped = true;
+        let _ = report.send(Report::State(state.clone()));
+    };
 
     while is_session_active(session_id) {
-        // Handle incoming commands
         while let Ok(cmd) = rx.try_recv() {
             match cmd {
                 DacCommand::Pause => {
-                    if !is_paused {
-                        is_paused = true;
-                        let _ = audio_client.stop_stream();
-                    }
+                    is_paused = true;
                     state.paused = true;
                     state.playing = false;
-                    emit_state(&app, &state);
+                    let _ = report.send(Report::State(state.clone()));
                 }
                 DacCommand::Resume => {
-                    if is_paused {
-                        is_paused = false;
-                        let _ = audio_client.start_stream();
-                    }
+                    is_paused = false;
                     state.paused = false;
                     state.playing = true;
-                    emit_state(&app, &state);
+                    let _ = report.send(Report::State(state.clone()));
                 }
                 DacCommand::Seek(pos) => {
-                    // A seek right at the join lands in the next track: report it first.
-                    if let Some((_, next_url, next_dur, next_bits)) = boundary.take() {
-                        state.duration_sec = next_dur;
-                        state.bit_depth = next_bits;
-                        let _ = app.emit(
-                            "dac-advanced",
-                            Advanced { session_id, url: next_url, duration_sec: next_dur },
-                        );
-                    }
-                    let p = pos.max(0.0);
-                    let secs = p as u64;
-                    let frac = p - secs as f64;
-                    let seek_to = SeekTo::Time {
-                        time: Time::new(secs, frac),
-                        track_id: Some(track_id),
-                    };
-                    if format_reader.seek(SeekMode::Accurate, seek_to).is_ok() {
-                        decoder.reset();
-                        pcm_buffer.clear();
-                        analyzer.reset();
-                        eq.reset();
-                        if !is_paused {
-                            let _ = audio_client.stop_stream();
-                        }
-                        let _ = audio_client.reset_stream();
-                        if !is_paused {
-                            let _ = audio_client.start_stream();
-                        }
-                        current_frame = (p * sample_rate as f64).round() as u64;
-                        state.position_sec = p;
-                        emit_state(&app, &state);
-                    }
+                    let pos = pos.max(0.0);
+                    renderer.seek(pos);
+                    ended_at = None;
+                    silent_frames = 0;
+                    state.ended = false;
+                    state.playing = !is_paused;
+                    state.position_sec = pos;
+                    let _ = report.send(Report::State(state.clone()));
                 }
+                DacCommand::DropNext => queue.drop_next(),
                 DacCommand::Stop => {
                     let _ = audio_client.stop_stream();
-                    state.playing = false;
-                    state.stopped = true;
                     return;
                 }
             }
         }
 
-        if !is_session_active(session_id) {
-            break;
+        match renderer.poll_seek() {
+            Some(SeekResult::Done(pos)) => {
+                // Throw away what the device still holds from the old place.
+                if running {
+                    let _ = audio_client.stop_stream();
+                    running = false;
+                }
+                let _ = audio_client.reset_stream();
+                empty_device = true;
+                current_frame = (pos * sample_rate as f64).round() as u64;
+            }
+            Some(SeekResult::Failed) => {
+                state.position_sec = current_frame as f64 / sample_rate as f64;
+                let _ = report.send(Report::State(state.clone()));
+            }
+            None => {}
         }
 
-        if is_paused {
+        if is_paused || ended_at.is_some() {
+            if running {
+                let _ = audio_client.stop_stream();
+                running = false;
+            }
+            if ended_at.is_some_and(|t| t.elapsed() > AFTER_END) {
+                break;
+            }
             missed_events = 0;
-            std::thread::sleep(Duration::from_millis(35));
+            std::thread::sleep(Duration::from_millis(15));
             continue;
         }
 
-        // Wait on the buffer event. A running stream signals every period
-        // (a few ms); 2 s of silence means the device went away.
-        if h_event.wait_for_event(100).is_err() {
-            missed_events += 1;
-            if missed_events >= 20 {
-                fail_device(&app, &mut state, "Audio device stopped responding");
+        if running {
+            // A running stream signals every period; 2 s of silence means the
+            // device went away.
+            if h_event.wait_for_event(100).is_err() {
+                missed_events += 1;
+                if missed_events >= 20 {
+                    failed(&mut state, "Audio device stopped responding".into());
+                    return;
+                }
+                continue;
+            }
+            missed_events = 0;
+        } else if !empty_device {
+            // Resuming: the device still holds its last buffer.
+            if let Err(e) = audio_client.start_stream() {
+                failed(&mut state, format!("WASAPI Start error: {e}"));
                 return;
             }
+            running = true;
             continue;
         }
-        missed_events = 0;
 
-        let available_space = match audio_client.get_available_space_in_frames() {
+        let space = match audio_client.get_available_space_in_frames() {
             Ok(s) => s as usize,
             Err(e) => {
                 // AUDCLNT_E_DEVICE_INVALIDATED and friends: unplugged headphones,
                 // default device changed, driver reset.
-                fail_device(&app, &mut state, &format!("Audio device lost: {e}"));
+                failed(&mut state, format!("Audio device lost: {e}"));
                 return;
             }
         };
 
-        if available_space == 0 {
-            continue;
-        }
-
-        let needed_bytes = available_space * frame_bytes;
-
-        // Decode more frames if pcm_buffer has fewer than needed
-        while pcm_buffer.len() < needed_bytes {
-            match format_reader.next_packet() {
-                Ok(packet) => {
-                    if packet.track_id() != track_id {
-                        continue;
-                    }
-                    match decoder.decode(&packet) {
-                        Ok(audio_buf) => {
-                            let spec = *audio_buf.spec();
-                            let duration = audio_buf.capacity() as u64;
-
-                            {
-                                let mut mono_src = SampleBuffer::<f32>::new(duration, spec);
-                                mono_src.copy_interleaved_ref(audio_buf.clone());
-                                if let Some((bands, level)) = analyzer
-                                    .push_interleaved(mono_src.samples(), spec.channels.count())
-                                {
-                                    if is_session_active(session_id) {
-                                        let _ = app.emit(
-                                            "dac-bands",
-                                            crate::spectrum::BandsFrame {
-                                                session_id,
-                                                bands,
-                                                level,
-                                            },
-                                        );
-                                    }
-                                }
-                            }
-                            // Read once per packet; 1.0 skips scaling entirely.
-                            let gain = volume();
-                            let scaled = gain < 0.9999;
-                            eq.refresh();
-                            state.dsp = eq.is_active();
-
-                            if eq.is_active() {
-                                // Equalizer on: process in float, then convert.
-                                let mut sbuf = SampleBuffer::<f32>::new(duration, spec);
-                                sbuf.copy_interleaved_ref(audio_buf);
-                                eq.process(sbuf.samples_mut());
-                                push_float_samples(
-                                    &mut pcm_buffer,
-                                    sbuf.samples(),
-                                    gain,
-                                    is_float,
-                                    store_bits,
-                                    valid_bits,
-                                );
-                            } else if is_float {
-                                let mut sbuf = SampleBuffer::<f32>::new(duration, spec);
-                                sbuf.copy_interleaved_ref(audio_buf);
-                                if scaled {
-                                    for &x in sbuf.samples() {
-                                        pcm_buffer.extend_from_slice(&(x * gain).to_ne_bytes());
-                                    }
-                                } else {
-                                    let bytes: &[u8] = bytemuck::cast_slice(sbuf.samples());
-                                    pcm_buffer.extend_from_slice(bytes);
-                                }
-                            } else if store_bits == 16 {
-                                let mut sbuf = SampleBuffer::<i16>::new(duration, spec);
-                                sbuf.copy_interleaved_ref(audio_buf);
-                                if scaled {
-                                    for &x in sbuf.samples() {
-                                        let v = (x as f32 * gain).round() as i16;
-                                        pcm_buffer.extend_from_slice(&v.to_ne_bytes());
-                                    }
-                                } else {
-                                    let bytes: &[u8] = bytemuck::cast_slice(sbuf.samples());
-                                    pcm_buffer.extend_from_slice(bytes);
-                                }
-                            } else if store_bits == 32 {
-                                let mut sbuf = SampleBuffer::<i32>::new(duration, spec);
-                                sbuf.copy_interleaved_ref(audio_buf);
-                                for &x in sbuf.samples() {
-                                    let x = if scaled {
-                                        (x as f64 * gain as f64).round() as i32
-                                    } else {
-                                        x
-                                    };
-                                    // 24 valid bits sit MSB-aligned in the 32-bit container.
-                                    let v = if valid_bits == 24 { (x >> 8) << 8 } else { x };
-                                    pcm_buffer.extend_from_slice(&v.to_ne_bytes());
-                                }
-                            } else if store_bits == 24 {
-                                // 24-bit packed: 3 bytes per sample
-                                let mut sbuf = SampleBuffer::<i32>::new(duration, spec);
-                                sbuf.copy_interleaved_ref(audio_buf);
-                                for &x in sbuf.samples() {
-                                    let x = if scaled {
-                                        (x as f64 * gain as f64).round() as i32
-                                    } else {
-                                        x
-                                    };
-                                    let val = x >> 8;
-                                    pcm_buffer.extend_from_slice(&[
-                                        val as u8,
-                                        (val >> 8) as u8,
-                                        (val >> 16) as u8,
-                                    ]);
-                                }
-                            }
-                        }
-                        Err(SymphoniaError::DecodeError(_)) => continue,
-                        Err(_) => break,
-                    }
-                }
-                Err(_) => {
-                    // This track's stream finished. Carry straight on into the
-                    // queued next track if it was opened in time and the
-                    // device can play it as it is (same rate and channels).
-                    if boundary.is_none() {
-                        if let Some(next) = take_next_track(session_id) {
-                            // Exclusive (bit-perfect) output also needs the same bit
-                            // depth, or the next track would be cut down to fit.
-                            let fits = next.sample_rate == sample_rate
-                                && next.channels == channels
-                                && (!actual_exclusive || next.bit_depth == current_bits);
-                            if fits {
-                                current_bits = next.bit_depth;
-                                let start = current_frame + (pcm_buffer.len() / frame_bytes) as u64;
-                                boundary = Some((start, next.url, next.duration_sec, next.bit_depth));
-                                format_reader = next.reader;
-                                decoder = next.decoder;
-                                track_id = next.track_id;
-                                continue;
-                            }
-                        }
-                    }
-                    break;
-                }
-            }
-        }
-
-        if pcm_buffer.is_empty() {
-            // Allow hardware buffer tail (~60ms) to finish before signaling track completion
-            std::thread::sleep(Duration::from_millis(60));
-            if is_session_active(session_id) && !is_paused {
-                state.playing = false;
-                state.ended = true;
-                state.position_sec = state.duration_sec;
-                emit_state(&app, &state);
-            }
-            break;
-        }
-
-        let write_bytes = needed_bytes.min(pcm_buffer.len());
-        // Align to whole frames
-        let write_frames = write_bytes / frame_bytes;
-        let actual_write_bytes = write_frames * frame_bytes;
-
-        if actual_write_bytes > 0 {
-            let chunk = &pcm_buffer[..actual_write_bytes];
-            if let Err(e) = render_client.write_to_device(chunk, None) {
-                fail_device(&app, &mut state, &format!("Audio device lost: {e}"));
+        // Always hand over a full buffer: exclusive mode plays whatever is in
+        // the part that wasn't written.
+        if space > 0 {
+            let step = renderer.render(space, volume(), &mut out);
+            if let Err(e) = render_client.write_to_device(&out, None) {
+                failed(&mut state, format!("Audio device lost: {e}"));
                 return;
             }
-            pcm_buffer.drain(..actual_write_bytes);
-            current_frame += write_frames as u64;
-            // The next track's first frame has gone to the device: it's now
-            // the current track (positions count from its start).
-            if let Some((start, _, _, _)) = &boundary {
-                if current_frame >= *start {
-                    let (start, next_url, next_dur, next_bits) = boundary.take().unwrap();
-                    current_frame -= start;
-                    state.duration_sec = next_dur;
-                    state.bit_depth = next_bits;
-                    let _ = app.emit(
-                        "dac-advanced",
-                        Advanced { session_id, url: next_url, duration_sec: next_dur },
-                    );
-                    state.position_sec = (current_frame as f64) / (sample_rate as f64);
-                    emit_state(&app, &state);
-                    last_emit = Instant::now();
+            current_frame += step.frames as u64;
+            state.dsp = renderer.dsp_active();
+            if step.frames > 0 {
+                let _ = report.send(Report::Samples(renderer.last_samples()));
+            }
+            if let Some((next, into)) = step.advanced {
+                current_frame = into;
+                state.duration_sec = next.duration_sec;
+                state.bit_depth = next.bit_depth;
+                state.position_sec = 0.0;
+                let _ = report.send(Report::Advanced(Advanced {
+                    session_id,
+                    url: next.url,
+                    duration_sec: next.duration_sec,
+                }));
+                let _ = report.send(Report::State(state.clone()));
+                last_emit = Instant::now();
+            }
+            if step.drained {
+                if let Some(e) = step.error {
+                    failed(&mut state, e);
+                    return;
+                }
+                // Let the device play what it still holds, then report the end.
+                silent_frames += space;
+                if silent_frames >= buffer_frames * if actual_exclusive { 2 } else { 1 } {
+                    state.playing = false;
+                    state.ended = true;
+                    state.position_sec = state.duration_sec;
+                    let _ = report.send(Report::State(state.clone()));
+                    ended_at = Some(Instant::now());
+                    continue;
                 }
             }
-            state.position_sec = (current_frame as f64) / (sample_rate as f64);
+        }
+
+        if !running {
+            if let Err(e) = audio_client.start_stream() {
+                failed(&mut state, format!("WASAPI Start error: {e}"));
+                return;
+            }
+            running = true;
+            empty_device = false;
         }
 
         if last_emit.elapsed() >= Duration::from_millis(250) {
-            emit_state(&app, &state);
+            if !renderer.is_seeking() {
+                // What is heard now left here one device buffer ago.
+                let heard = current_frame.saturating_sub(buffer_frames as u64);
+                state.position_sec = heard as f64 / sample_rate as f64;
+            }
+            let _ = report.send(Report::State(state.clone()));
             last_emit = Instant::now();
         }
     }
 
     let _ = audio_client.stop_stream();
-    state.playing = false;
-    state.stopped = true;
-    emit_state(&app, &state);
+    if renderer.underruns > 0 {
+        crate::logfile::note(&format!("[OurTube DAC] the stream ran dry {} time(s)", renderer.underruns));
+    }
+    // Still the active session: the queue ended here. Nothing more to say, the
+    // `ended` report has gone out.
+}
+
+enum Report {
+    State(DacState),
+    Samples(Vec<f32>),
+    Advanced(Advanced),
+}
+
+fn report_loop(
+    app: tauri::AppHandle,
+    session_id: u64,
+    sample_rate: u32,
+    channels: u16,
+    reports: Receiver<Report>,
+) {
+    // Live spectrum for the visualizers (the webview can't hear this engine).
+    let mut analyzer = crate::spectrum::Analyzer::new(sample_rate);
+    while let Ok(r) = reports.recv() {
+        match r {
+            Report::State(state) => emit_state(&app, &state),
+            Report::Advanced(a) => {
+                if is_session_active(session_id) {
+                    let _ = app.emit("dac-advanced", a);
+                }
+            }
+            Report::Samples(samples) => {
+                if let Some((bands, level)) = analyzer.push_interleaved(&samples, channels as usize) {
+                    if is_session_active(session_id) {
+                        let _ = app.emit(
+                            "dac-bands",
+                            crate::spectrum::BandsFrame { session_id, bands, level },
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Asks Windows to run this thread ahead of ordinary work ("Pro Audio" class),
+/// so a busy PC doesn't cut into the sound. Undone when the guard is dropped.
+mod audio_priority {
+    #[cfg(windows)]
+    mod imp {
+        use std::ffi::c_void;
+
+        #[link(name = "avrt")]
+        extern "system" {
+            fn AvSetMmThreadCharacteristicsW(task: *const u16, index: *mut u32) -> *mut c_void;
+            fn AvRevertMmThreadCharacteristics(handle: *mut c_void) -> i32;
+        }
+
+        pub struct Guard(*mut c_void);
+
+        impl Drop for Guard {
+            fn drop(&mut self) {
+                if !self.0.is_null() {
+                    unsafe { AvRevertMmThreadCharacteristics(self.0) };
+                }
+            }
+        }
+
+        pub fn raise() -> Guard {
+            let task: Vec<u16> = "Pro Audio\0".encode_utf16().collect();
+            let mut index = 0u32;
+            Guard(unsafe { AvSetMmThreadCharacteristicsW(task.as_ptr(), &mut index) })
+        }
+    }
+
+    #[cfg(not(windows))]
+    mod imp {
+        pub struct Guard;
+        pub fn raise() -> Guard {
+            Guard
+        }
+    }
+
+    pub use imp::raise;
 }

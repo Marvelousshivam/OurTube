@@ -113,6 +113,9 @@ let started = false;
 export function startUpdateChecks(): () => void {
   if (!isDesktopApp() || started) return () => {};
   started = true;
+  getVersion()
+    .then((v) => useUpdaterStore.setState({ currentVersion: v }))
+    .catch(() => {});
   const first = window.setTimeout(() => useUpdaterStore.getState().checkNow(), FIRST_CHECK_DELAY_MS);
   const every = window.setInterval(() => useUpdaterStore.getState().checkNow(), CHECK_EVERY_MS);
   return () => {
