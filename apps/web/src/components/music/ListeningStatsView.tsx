@@ -4,6 +4,7 @@ import { TasteEntry, TrackMetadata } from '../../types';
 import { SHAPES } from '../../design-system/tokens';
 import { sizedArtwork, handleArtworkError } from '../../api/artworkService';
 import { PRESSABLE } from '../../design-system/pressable';
+import { playLength, useSongLengths } from '../../playback/durations';
 
 export interface SongPlayStats {
   songId: string;
@@ -81,7 +82,7 @@ export function computeListeningStats(
       : history.flatMap((h) => {
           const count = Math.max(1, h.playCount || 1);
           const base = h.playedAt || Date.now();
-          const dur = h.duration && h.duration > 0 ? h.duration : 210;
+          const dur = playLength(h);
           return Array.from({ length: Math.min(count, 25) }, (_, i) => ({
             id: `${h.trackId}_${base - i * 1000}`,
             trackId: h.trackId,
@@ -122,14 +123,14 @@ export function computeListeningStats(
 
   const totalPlays = events.length;
   const totalListenTimeMs = events.reduce(
-    (sum, e) => sum + (e.duration && e.duration > 0 ? e.duration : 210) * 1000,
+    (sum, e) => sum + playLength(e) * 1000,
     0
   );
 
   // Song stats
   const songMap = new Map<string, SongPlayStats>();
   for (const e of events) {
-    const durSec = e.duration && e.duration > 0 ? e.duration : 210;
+    const durSec = playLength(e);
     const durMs = durSec * 1000;
     const existing = songMap.get(e.trackId);
     if (existing) {
@@ -166,7 +167,7 @@ export function computeListeningStats(
   for (const e of events) {
     const cleanArtist = (e.artist || 'Unknown Artist').trim();
     const key = cleanArtist.toLowerCase();
-    const durMs = (e.duration && e.duration > 0 ? e.duration : 210) * 1000;
+    const durMs = playLength(e) * 1000;
     const existing = artistGroups.get(key);
     if (existing) {
       existing.playCount += 1;
@@ -218,7 +219,7 @@ export function computeListeningStats(
       if (dayIdx >= 0 && dayIdx < 7) {
         weeklyBuckets[dayIdx].playCount += 1;
         weeklyBuckets[dayIdx].listenTimeMs +=
-          (e.duration && e.duration > 0 ? e.duration : 210) * 1000;
+          playLength(e) * 1000;
       }
     }
   }
@@ -308,9 +309,14 @@ export const ListeningStatsView: React.FC<ListeningStatsViewProps> = ({
   onOpenLikedSongs,
   onOpenHistory
 }) => {
+  const songs = useMemo(
+    () => (playLog.length ? playLog : history).map((p) => ({ id: p.trackId, duration: p.duration ?? 0 })),
+    [playLog, history]
+  );
+  const lengths = useSongLengths(songs);
   const stats = useMemo(
     () => computeListeningStats(playLog, history, likedTracks),
-    [playLog, history, likedTracks]
+    [playLog, history, likedTracks, lengths]
   );
   const [hoveredDay, setHoveredDay] = useState<number | null>(null);
 

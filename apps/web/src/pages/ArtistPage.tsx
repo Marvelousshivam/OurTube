@@ -286,6 +286,7 @@ export const ArtistPage: React.FC<ArtistPageProps> = ({
                       title={track.title}
                       artist={track.artist}
                       album={track.album}
+                      trackId={track.id}
                       duration={track.duration}
                       imageUrl={track.thumbnailUrl}
                       isPlaying={isTrackPlaying}

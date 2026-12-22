@@ -249,6 +249,7 @@ export const PlaylistPage: React.FC<PlaylistPageProps> = ({ playlist, onBack, on
                 title={track.title}
                 artist={track.artist}
                 album={track.album}
+                trackId={track.id}
                 duration={track.duration}
                 imageUrl={track.thumbnailUrl}
                 isPlaying={isTrackPlaying}

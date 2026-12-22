@@ -43,7 +43,7 @@
 <br />
 
 ### Adaptive Material 3 Expressive Player Personas
-Switch seamlessly between **8 bespoke player layouts** engineered with real-time HCT tonal extraction, GPU ambient mist, and interactive acoustic scrubbers:
+Switch seamlessly between **18 bespoke player layouts** (four of them below) engineered with real-time HCT tonal extraction, GPU ambient mist, and interactive acoustic scrubbers:
 
 <table>
   <tr>
@@ -100,7 +100,7 @@ Switch seamlessly between **8 bespoke player layouts** engineered with real-time
 | <img src="docs/assets/icons/close.svg" width="18" height="18" align="absmiddle" alt="" /> Single-source line-by-line lyrics that frequently fail to match | <img src="docs/assets/icons/check.svg" width="18" height="18" align="absmiddle" alt="" /> **15-Provider Kinetic Lyrics Cascade**: Word-by-word &amp; syllable TTML/LRC with duet alignment |
 | <img src="docs/assets/icons/close.svg" width="18" height="18" align="absmiddle" alt="" /> Audio-only playback or unstyled iframe video embeds | <img src="docs/assets/icons/check.svg" width="18" height="18" align="absmiddle" alt="" /> **16 WebGL2 Video Shaders + SponsorBlock**: 60fps GLSL post-processing &amp; auto-skip segments |
 | <img src="docs/assets/icons/close.svg" width="18" height="18" align="absmiddle" alt="" /> Requires external desktop helper apps for Discord Rich Presence | <img src="docs/assets/icons/check.svg" width="18" height="18" align="absmiddle" alt="" /> **Native MV3 Discord Gateway**: Built-in WebSocket Rich Presence directly from the browser |
-| <img src="docs/assets/icons/close.svg" width="18" height="18" align="absmiddle" alt="" /> Cloud telemetry, analytics beacons, and remote taste profiling | <img src="docs/assets/icons/check.svg" width="18" height="18" align="absmiddle" alt="" /> **100% On-Device IndexedDB**: Listening stats, history, and taste profile never leave your machine |
+| <img src="docs/assets/icons/close.svg" width="18" height="18" align="absmiddle" alt="" /> Listening data stored and profiled on a server | <img src="docs/assets/icons/check.svg" width="18" height="18" align="absmiddle" alt="" /> **100% On-Device IndexedDB**: Listening stats, history, and taste profile never leave your machine |
 
 <img src="docs/assets/m3-sonic-divider.svg" alt="" width="100%" />
 
@@ -115,7 +115,7 @@ Switch seamlessly between **8 bespoke player layouts** engineered with real-time
 - **Tactile Mode Morph Button**: Located in the top app bar, the [`ModeMorphButton`](apps/web/src/components/layout/ModeMorphButton.tsx) executes a 90-degree spring rotation morphing between a soft lavender flower squircle (Music Mode) and a pastel rose cookie squircle (Video Mode).
 - **Dedicated Cinema Workspace**: Switching to Video Mode transforms the application into a full YouTube video client complete with a **Subscriptions Creator Avatar Rail**, **Cinema Watch Stage**, synchronized **Video Chapters**, **Live Captions**, **Comments Sheet**, and **Channel Drawer**.
 
-### 3. <img src="docs/assets/icons/personas.svg" width="20" height="20" align="absmiddle" alt="" /> 8 Adaptive Player Personas
+### 3. <img src="docs/assets/icons/personas.svg" width="20" height="20" align="absmiddle" alt="" /> 18 Adaptive Player Personas
 Switch player architectures on the fly via the Player Style Gallery ([`PlayerStyleCatalog.ts`](apps/web/src/components/player/styles/PlayerStyleCatalog.ts)):
 
 | Persona | Die-Cut Shape | Architectural Signature |
@@ -128,6 +128,8 @@ Switch player architectures on the fly via the Player Style Gallery ([`PlayerSty
 | <img src="docs/assets/icons/persona-canvas.svg" width="18" height="18" align="absmiddle" alt="" /> **Canvas** | `Diamond Gem` | Full-bleed edge-sampled artwork immersion with floating glassmorphic controls |
 | <img src="docs/assets/icons/persona-gesture.svg" width="18" height="18" align="absmiddle" alt="" /> **Gesture** | `Capsule Pill` | Compact, swipe-first expansive artwork carousel tailored for touch and narrow viewports |
 | <img src="docs/assets/icons/persona-dial.svg" width="18" height="18" align="absmiddle" alt="" /> **Dial** | `360° Chronograph` | Precision radial chronograph gauge with angular tick marks and rotational scrubbing |
+
+Plus **Expressive** (the default), **Stage**, **Compact**, **Vinyl**, **Spectrum**, **Cassette**, **Poster**, **Stack**, **Motion** and **Zen**.
 
 ### 4. <img src="docs/assets/icons/shader.svg" width="20" height="20" align="absmiddle" alt="" /> Koda WebGL2 Video Shader Studio &amp; SponsorBlock
 
@@ -188,6 +190,25 @@ OurTube implements Google's **Material Design 3 Expressive** specification acros
 <p align="center">
   <img src="docs/assets/architecture-flow.svg" alt="OurTube Dual-Engine System Architecture" width="100%" />
 </p>
+
+<img src="docs/assets/m3-sonic-divider.svg" alt="" width="100%" />
+
+## <img src="docs/assets/icons/layers.svg" width="22" height="22" align="absmiddle" alt="" /> OurTube for Windows
+
+The desktop app is the same OurTube without the browser extension, plus things a browser can't do.
+
+**Install:** download `OurTube_x.y.z_x64-setup.exe` from the [latest release](https://github.com/Marvelousshivam/OurTube/releases/latest) and run it. It needs Windows 10 or 11 (64-bit) and no admin rights. Later versions are offered inside the app.
+
+> [!NOTE]
+> The installer isn't code-signed, so Windows may warn about an unknown publisher. Only download it from this repository's Releases page. Choose **More info**, then **Run anyway**, if you trust it, or build it yourself with `npm run desktop:build`.
+
+- **Bit-perfect sound**: plays lossless audio straight to your sound card, with a choice of output device, a 10-band equalizer and gapless playback.
+- **Your own music**: add a folder of FLAC, MP3 and other files and play them next to everything else.
+- **Always at hand**: mini player, tray, media keys, global hotkeys and starting with Windows.
+- **Backup and restore**: settings, playlists, likes and every play in one file.
+- **Private**: no analytics. Your Google sign-in stays in the app's own browser storage on your PC.
+
+Something wrong? Open **Settings → System & Diagnostics → Report a problem**. You see the whole report before you share it. More about how the app is built: [docs/desktop.md](docs/desktop.md).
 
 <img src="docs/assets/m3-sonic-divider.svg" alt="" width="100%" />
 
@@ -269,6 +290,15 @@ Press <kbd>?</kbd> anywhere in the application to open the interactive Keyboard 
 
 > [!IMPORTANT]
 > **100% Local Credential &amp; Taste Isolation**: Your Google session cookies never leave your browser process. The MV3 Companion Extension mints `SAPISIDHASH` authorization headers locally in memory, and your listening history, play counts, and custom shaders are stored exclusively in your browser's local `IndexedDB`.
+
+> [!NOTE]
+> The hosted website counts page visits with Vercel Web Analytics. It never sees your account or what you play, and the desktop app doesn't include it.
+
+## Disclaimer
+
+OurTube is an unofficial, independent project. It is not made, endorsed by or connected with YouTube, Google or any other service it can talk to, and their names belong to their owners. It hosts no music or video. Lossless addons are added by you and run by other people: only use sources you have the right to use. Using an unofficial client may go against a service's terms, and doing so is your own responsibility.
+
+Fonts and icons: Roboto Flex, Figtree, Plus Jakarta Sans and Playfair Display (SIL Open Font License 1.1), Material Symbols (Apache License 2.0).
 
 ---
 

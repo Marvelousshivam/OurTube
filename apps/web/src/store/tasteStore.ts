@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { TrackMetadata, TasteEntry } from '../types';
 import { artistPhotoService } from '../api/artistPhotoService';
 import { isLikelyNonMusicVideo } from '../api/innertubeService';
+import { knownDuration } from '../playback/durations';
 import { archivePlays, forgetPlays, putPlays, takePlays, type ArchivedPlay } from '../stats/playArchive';
 
 /** What the last "clear history" removed from the archive, for its undo. */
@@ -408,6 +409,8 @@ export const useTasteStore = create<TasteStoreState>((set, get) => ({
       }
 
       artistPhotoService.setArtistPhoto(track.artist, track.highResThumbnailUrl || track.thumbnailUrl);
+      // Learnt while the song played, so no longer a placeholder.
+      const duration = knownDuration(track) ?? track.duration;
       const currentId = get().activeAccountId;
       const db = await getDB(currentId);
       const existing = await db.get('history', track.id);
@@ -420,7 +423,7 @@ export const useTasteStore = create<TasteStoreState>((set, get) => ({
         album: track.album,
         thumbnailUrl: track.thumbnailUrl,
         highResThumbnailUrl: track.highResThumbnailUrl,
-        duration: track.duration,
+        duration,
         playedAt: now,
         playCount: (existing?.playCount || 0) + 1,
         completionRate: Math.max(completionRate, existing?.completionRate || 0)
@@ -438,7 +441,7 @@ export const useTasteStore = create<TasteStoreState>((set, get) => ({
         album: track.album,
         thumbnailUrl: track.thumbnailUrl,
         highResThumbnailUrl: track.highResThumbnailUrl,
-        duration: track.duration && track.duration > 0 ? track.duration : 210,
+        duration: duration > 0 ? duration : 210,
         timestamp: now
       };
       void archivePlays(currentId, [logEntry]);

@@ -2,8 +2,11 @@ import React from 'react';
 import { COLOR_TOKENS } from '../tokens';
 import { sizedArtwork, handleArtworkError } from '../../api/artworkService';
 import { PRESSABLE, PRESSABLE_ROW } from '../pressable';
+import { lengthText, useSongLengths } from '../../playback/durations';
 
 export interface DSTrackRowProps {
+  /** With an id, a missing length is looked up. */
+  trackId?: string;
   rank?: number;
   title: string;
   artist: string;
@@ -20,6 +23,7 @@ export interface DSTrackRowProps {
 }
 
 export const DSTrackRow: React.FC<DSTrackRowProps> = ({
+  trackId = '',
   rank,
   title,
   artist,
@@ -34,12 +38,8 @@ export const DSTrackRow: React.FC<DSTrackRowProps> = ({
   onMore,
   style
 }) => {
-  const formatDuration = (secs?: number) => {
-    if (!secs || isNaN(secs)) return '3:30';
-    const m = Math.floor(secs / 60);
-    const s = Math.floor(secs % 60);
-    return `${m}:${s.toString().padStart(2, '0')}`;
-  };
+  const song = { id: trackId, duration: duration ?? 0 };
+  useSongLengths([song]);
 
   return (
     <div
@@ -289,7 +289,7 @@ export const DSTrackRow: React.FC<DSTrackRowProps> = ({
               textAlign: 'right'
             }}
           >
-            {formatDuration(duration)}
+            {lengthText(song)}
           </span>
         )}
 

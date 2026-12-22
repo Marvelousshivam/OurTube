@@ -1034,7 +1034,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
                       <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
                         <input
                           type="url"
-                          placeholder="e.g. https://rezenonance.onrender.com/manifest.json or /u/<slug>/manifest.json"
+                          placeholder="e.g. https://example.com/manifest.json"
                           value={addonUrlInput}
                           onChange={(e) => setAddonUrlInput(e.target.value)}
                           onKeyDown={(e) => {

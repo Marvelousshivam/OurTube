@@ -8,6 +8,7 @@ import {
 } from './ListeningStatsView';
 import { sizedArtwork, handleArtworkError } from '../../api/artworkService';
 import { PRESSABLE, PRESSABLE_ROW } from '../../design-system/pressable';
+import { playLength, useSongLengths } from '../../playback/durations';
 
 export type HistoryRange = 'today' | 'week' | 'all';
 
@@ -109,7 +110,7 @@ export const ListeningHistoryView: React.FC<ListeningHistoryViewProps> = ({
         : history.flatMap((h) => {
             const count = Math.max(1, h.playCount || 1);
             const base = h.playedAt || Date.now();
-            const dur = h.duration && h.duration > 0 ? h.duration : 210;
+            const dur = playLength(h);
             return Array.from({ length: Math.min(count, 25) }, (_, i) => ({
               id: `${h.trackId}_${base - i * 1000}`,
               trackId: h.trackId,
@@ -147,6 +148,9 @@ export const ListeningHistoryView: React.FC<ListeningHistoryViewProps> = ({
 
     return [...baseEvents, ...ytmExtras].sort((a, b) => b.timestamp - a.timestamp);
   }, [playLog, history, ytmHistory]);
+
+  const songs = useMemo(() => unifiedEvents.map((e) => ({ id: e.trackId, duration: e.duration })), [unifiedEvents]);
+  const lengths = useSongLengths(songs);
 
   // Build day groups + collapsed runs (matching temp_koda buildHistoryDays)
   const { days, visibleListenedMs, visiblePlays, visibleSongs, flatPlayQueue } = useMemo(() => {
@@ -208,7 +212,7 @@ export const ListeningHistoryView: React.FC<ListeningHistoryViewProps> = ({
         }
 
         const listenedMs = entries.reduce(
-          (sum, e) => sum + (e.duration && e.duration > 0 ? e.duration : 210) * 1000,
+          (sum, e) => sum + playLength(e) * 1000,
           0
         );
 
@@ -241,7 +245,7 @@ export const ListeningHistoryView: React.FC<ListeningHistoryViewProps> = ({
       visibleSongs: uniqueSongIds.size,
       flatPlayQueue: queue
     };
-  }, [unifiedEvents, range, searchQuery]);
+  }, [unifiedEvents, range, searchQuery, lengths]);
 
   const rangeLabel =
     range === 'today' ? 'today' : range === 'week' ? 'this week' : 'all time';

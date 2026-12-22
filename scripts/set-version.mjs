@@ -30,4 +30,10 @@ const updated = cargo.replace(/^version = "[^"]*"/m, `version = "${version}"`);
 writeFileSync(cargoPath, updated);
 console.log(`src-tauri/Cargo.toml -> ${version}`);
 
+// The lock file names the app's own version too.
+const lockPath = join(root, 'src-tauri/Cargo.lock');
+const lock = readFileSync(lockPath, 'utf8');
+writeFileSync(lockPath, lock.replace(/(name = "ourtube"\r?\nversion = ")[^"]*"/, `$1${version}"`));
+console.log(`src-tauri/Cargo.lock -> ${version}`);
+
 console.log(`\nNext: commit, then  git tag v${version} && git push origin v${version}`);

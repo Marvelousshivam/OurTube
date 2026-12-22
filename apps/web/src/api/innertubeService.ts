@@ -503,6 +503,28 @@ export class InnertubeService {
   }
 
   /**
+   * Real lengths for up to 50 songs in one request. Lists such as the home
+   * shelves leave them out; the queue endpoint always has them.
+   */
+  public async getSongLengths(videoIds: string[]): Promise<[string, number][]> {
+    if (!videoIds.length) return [];
+    const data = this.ensureJsonObject(await this.fetchInnerTubeEndpoint('music/get_queue', { videoIds }));
+    const items: any[] = Array.isArray(data?.queueDatas) ? data.queueDatas : [];
+    const out: [string, number][] = [];
+    items.forEach((item, i) => {
+      const wrap = item?.content?.playlistPanelVideoWrapperRenderer?.primaryRenderer;
+      const r = item?.content?.playlistPanelVideoRenderer ?? wrap?.playlistPanelVideoRenderer;
+      const text = this.getNodeText(r?.lengthText);
+      if (!/^\d+(:\d{2}){1,2}$/.test(text || '')) return;
+      const secs = this.parseDurationString(text);
+      if (r.videoId) out.push([r.videoId, secs]);
+      // A song can come back under another id (its other version); the answers keep our order.
+      if (items.length === videoIds.length && videoIds[i] !== r.videoId) out.push([videoIds[i], secs]);
+    });
+    return out;
+  }
+
+  /**
    * Parses watch next playlistPanelRenderer results
    */
   private parseWatchNextRadio(raw: any): TrackMetadata[] {

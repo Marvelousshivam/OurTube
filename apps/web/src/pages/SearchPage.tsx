@@ -888,6 +888,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ onOpenPlaylist, onOpenAr
                       title={track.title}
                       artist={track.artist}
                       album={track.album}
+                      trackId={track.id}
                       duration={track.duration}
                       imageUrl={track.thumbnailUrl}
                       isPlaying={isTrackPlaying}

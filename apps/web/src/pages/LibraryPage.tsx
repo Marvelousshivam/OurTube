@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { playLength, useSongLengths } from '../playback/durations';
 import { useTasteStore, LocalPlaylistItem } from '../store/tasteStore';
 import { usePlayerStore } from '../store/playerStore';
 import { bridgeClient } from '../api/bridgeClient';
@@ -238,9 +239,14 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
   }, []);
 
   // Listening stats summary (matching temp_koda StatsRepository)
+  const knownSongs = useMemo(
+    () => [...likedTracks, ...playLog.map((p) => ({ id: p.trackId, duration: p.duration }))],
+    [likedTracks, playLog]
+  );
+  const lengths = useSongLengths(knownSongs);
   const listeningStats = useMemo(
     () => computeListeningStats(playLog, history, likedTracks),
-    [playLog, history, likedTracks]
+    [playLog, history, likedTracks, lengths]
   );
 
   // Play counts map by trackId
@@ -633,13 +639,13 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
 
   // Total Liked Duration formatted
   const totalLikedDurationFormatted = useMemo(() => {
-    const totalSec = likedTracks.reduce((sum, t) => sum + (t.duration || 210), 0);
+    const totalSec = likedTracks.reduce((sum, t) => sum + playLength({ trackId: t.id, duration: t.duration }), 0);
     const mins = Math.floor(totalSec / 60);
     const hrs = Math.floor(mins / 60);
     const remMins = mins % 60;
     if (hrs > 0) return `${hrs} hr ${remMins} min`;
     return `${mins} min`;
-  }, [likedTracks]);
+  }, [likedTracks, lengths]);
 
   const handleOpenLikedSongs = () => {
     setActiveTab('liked');
@@ -1580,6 +1586,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                             sortBadge ? `${track.artist} • ${sortBadge}` : track.artist
                           }
                           album={track.album}
+                          trackId={track.id}
                           duration={track.duration}
                           imageUrl={track.thumbnailUrl}
                           isPlaying={isTrackPlaying}
@@ -1779,6 +1786,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                           title={track.title}
                           artist={track.artist}
                           album={track.album}
+                          trackId={track.id}
                           duration={track.duration}
                           imageUrl={track.thumbnailUrl}
                           isPlaying={currentTrack?.id === track.id && isPlaying}
@@ -2283,6 +2291,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                     title={track.title}
                     artist={track.artist}
                     album={track.album}
+                    trackId={track.id}
                     duration={track.duration}
                     imageUrl={track.thumbnailUrl}
                     isPlaying={currentTrack?.id === track.id && isPlaying}
@@ -2515,6 +2524,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                   title={track.title}
                   artist={track.artist}
                   album={track.album}
+                  trackId={track.id}
                   duration={track.duration}
                   imageUrl={track.thumbnailUrl}
                   isPlaying={isTrackPlaying}

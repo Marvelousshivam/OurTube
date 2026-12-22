@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { Analytics } from '@vercel/analytics/react';
 import App from './App';
+import './theme/fonts.css';
 import './theme/tokens.css';
 import { invoke } from '@tauri-apps/api/core';
 import { isDesktopApp } from './api/desktop';
@@ -27,6 +28,8 @@ if (isDesktopApp()) {
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <App />
-    <Analytics />
+    {/* The website only, and without the part after # (which album or artist is open).
+        The desktop app reports nothing. */}
+    {!isDesktopApp() && <Analytics beforeSend={(e) => ({ ...e, url: e.url.split('#')[0] })} />}
   </React.StrictMode>
 );

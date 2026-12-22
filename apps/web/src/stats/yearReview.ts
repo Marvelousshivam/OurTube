@@ -1,4 +1,5 @@
 /** The numbers behind Year in review, from a year of plays. */
+import { playLength } from '../playback/durations';
 import type { ArchivedPlay } from './playArchive';
 
 export interface Ranked {
@@ -41,7 +42,7 @@ function rank(plays: ArchivedPlay[], key: (p: ArchivedPlay) => string | null, ma
     if (!k) continue;
     const r = map.get(k) ?? { key: k, ...make(p), plays: 0, minutes: 0 };
     r.plays++;
-    r.minutes += p.duration / 60;
+    r.minutes += playLength(p) / 60;
     r.image ||= p.image;
     map.set(k, r);
   }
@@ -54,10 +55,10 @@ export function buildYearReview(year: number, plays: ArchivedPlay[]): YearReview
   const days = new Map<string, { date: Date; minutes: number; plays: number; songs: Map<string, number> }>();
   for (const p of plays) {
     const d = new Date(p.at);
-    months[d.getMonth()] += p.duration / 60;
+    months[d.getMonth()] += playLength(p) / 60;
     hours[d.getHours()]++;
     const day = days.get(dayKey(d)) ?? { date: d, minutes: 0, plays: 0, songs: new Map() };
-    day.minutes += p.duration / 60;
+    day.minutes += playLength(p) / 60;
     day.plays++;
     day.songs.set(p.trackId, (day.songs.get(p.trackId) ?? 0) + 1);
     days.set(dayKey(d), day);
@@ -90,7 +91,7 @@ export function buildYearReview(year: number, plays: ArchivedPlay[]): YearReview
   return {
     year,
     plays: plays.length,
-    minutes: Math.round(plays.reduce((n, p) => n + p.duration / 60, 0)),
+    minutes: Math.round(plays.reduce((n, p) => n + playLength(p) / 60, 0)),
     songs: songs.length,
     artists: artists.length,
     topSongs: songs.slice(0, 5),

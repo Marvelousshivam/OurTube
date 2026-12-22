@@ -4,6 +4,7 @@ import { sizedArtwork, handleArtworkError } from '../../api/artworkService';
 import { usePlayerStore } from '../../store/playerStore';
 import { useTasteStore } from '../../store/tasteStore';
 import { PRESSABLE, PRESSABLE_ROW } from '../../design-system/pressable';
+import { formatSpan, knownDuration, lengthText, useSongLengths } from '../../playback/durations';
 
 interface YourMixHeroProps {
   tracks: TrackMetadata[];
@@ -25,6 +26,7 @@ export const YourMixHero: React.FC<YourMixHeroProps> = ({
   const { currentTrack, isPlaying, addToQueue } = usePlayerStore();
   const { isLiked, toggleLikeTrack } = useTasteStore();
 
+  useSongLengths(tracks ?? []);
   const [previewIndex, setPreviewIndex] = useState<number>(0);
   const [tilt, setTilt] = useState<{ rx: number; ry: number; dx: number; dy: number }>({
     rx: 0,
@@ -53,17 +55,9 @@ export const YourMixHero: React.FC<YourMixHeroProps> = ({
     .slice(0, 5)
     .join(', ');
 
-  const totalMixMins = Math.max(
-    1,
-    Math.round(tracks.reduce((acc, t) => acc + (t.duration || 210), 0) / 60)
-  );
-
-  const formatDuration = (secs?: number) => {
-    const s = secs && secs > 0 ? Math.floor(secs) : 210;
-    const mins = Math.floor(s / 60);
-    const rem = String(s % 60).padStart(2, '0');
-    return `${mins}:${rem}`;
-  };
+  const lengths = tracks.map((t) => knownDuration(t));
+  // A total is only shown once every length is real.
+  const totalMix = lengths.every((l) => l !== null) ? formatSpan(lengths.reduce<number>((n, l) => n + l!, 0)) : null;
 
   const handlePlayClick = () => {
     onPlayMix(tracks);
@@ -396,7 +390,7 @@ export const YourMixHero: React.FC<YourMixHeroProps> = ({
                 fontVariantNumeric: 'tabular-nums'
               }}
             >
-              {tracks.length} tracks • {totalMixMins} min
+              {tracks.length} tracks{totalMix ? ` • ${totalMix}` : ''}
             </span>
           </div>
 
@@ -674,7 +668,7 @@ export const YourMixHero: React.FC<YourMixHeroProps> = ({
                           fontVariantNumeric: 'tabular-nums'
                         }}
                       >
-                        {formatDuration(t.duration)}
+                        {lengthText(t)}
                       </span>
                       <button
                         type="button"
