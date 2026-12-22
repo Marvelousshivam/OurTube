@@ -264,6 +264,15 @@ html[data-glow='true'] .material-symbols-rounded {
    app shell turns transparent so it shows. Grain and brushed lay a fine
    texture over everything (no blending, so it stays cheap). */
 html[data-surface='mesh'],
+/* The page behind the app follows the theme once it is applied (index.html
+   only paints the first frame), and is clear while Mica or Acrylic shows. */
+html:root {
+  background-color: var(--md-sys-color-background);
+}
+html:root[data-window-material='mica'],
+html:root[data-window-material='acrylic'] {
+  background-color: transparent;
+}
 html[data-surface='frosted'] {
   --app-shell-background: transparent;
 }
@@ -781,3 +790,16 @@ html[data-reduce-motion="true"] *::after {
   }
 }
 
+
+/* Keyboard focus: one visible ring on every control, over the inline
+   "outline: none" many of them carry. Text fields keep their own styling, and
+   a few rows draw their own ring. */
+:focus-visible:not(input:not([type='range'], [type='checkbox'], [type='radio']), textarea, select, .otq-row, .otv-record, .ota-row) {
+  outline: 2px solid var(--md-sys-color-primary) !important;
+  outline-offset: 2px;
+}
+
+/* Keep a control reached with Tab clear of the floating player and dock. */
+#main-viewport {
+  scroll-padding: 24px 0 190px;
+}

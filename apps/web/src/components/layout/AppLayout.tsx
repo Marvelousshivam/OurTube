@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { HomePage } from '../../pages/HomePage';
 import { SearchPage } from '../../pages/SearchPage';
 import { LibraryPage } from '../../pages/LibraryPage';
@@ -34,18 +34,21 @@ import { startUpdateChecks } from '../../api/desktopUpdater';
 import { UpdateBanner } from './UpdateBanner';
 import { isDesktopApp } from '../../api/desktop';
 import { VideoItem } from '../../types';
+import type { SettingsTabId } from '../../pages/SettingsPage';
+import { ImportPlaylistModal } from '../library/ImportPlaylistModal';
+import { YearInReview } from '../stats/YearInReview';
+import { openLibraryTab, openOverlay, useOverlays } from '../../store/overlayStore';
+import { CommandPalette } from '../palette/CommandPalette';
 import { AlbumPage } from '../../pages/AlbumPage';
 import { isAlbumId } from '../../api/albumService';
-
-const VALID_NAV_TABS: NavTab[] = ['home', 'search', 'subscriptions', 'library', 'settings'];
+import { goBack, openArtist, openPlaylist, openTab, reportScroll, savedScroll, setOverlayCloser, useRouter } from '../../navigation/router';
 
 function parseRouteFromWindow(): {
-  tab: NavTab | null;
   videoId: string | null;
   startTimeSec: number | null;
 } {
   if (typeof window === 'undefined') {
-    return { tab: 'home', videoId: null, startTimeSec: null };
+    return { videoId: null, startTimeSec: null };
   }
 
   const rawHash = window.location.hash.replace(/^#\/?/, '');
@@ -69,11 +72,7 @@ function parseRouteFromWindow(): {
     }
   }
 
-  const cleanTab = hashPath as NavTab;
-  const tab = VALID_NAV_TABS.includes(cleanTab) ? cleanTab : null;
-
   return {
-    tab,
     videoId: videoId ? videoId.trim() : null,
     startTimeSec
   };
@@ -132,28 +131,19 @@ export const AppLayout: React.FC = () => {
   };
 
   const [isShortcutsModalOpen, setIsShortcutsModalOpen] = useState(false);
-  useKeyboardShortcuts({ onOpenShortcuts: () => setIsShortcutsModalOpen(true) });
+  const [isPaletteOpen, setIsPaletteOpen] = useState(false);
+  const overlay = useOverlays((s) => s.open);
+  useKeyboardShortcuts({
+    onOpenShortcuts: () => setIsShortcutsModalOpen(true),
+    onTogglePalette: () => setIsPaletteOpen((v) => !v)
+  });
   const [bridgeState, setBridgeState] = useState<ExtensionConnectionState>(bridgeClient.getConnectionState());
   const [isBridgeConnected, setIsBridgeConnected] = useState(bridgeClient.getIsAvailable());
-  const [currentTab, setCurrentTab] = useState<NavTab>(() => {
-    const parsed = parseRouteFromWindow();
-    return parsed.tab || 'home';
-  });
-  const [previousTab, setPreviousTab] = useState<NavTab>('home');
-
-  const [viewingPlaylist, setViewingPlaylist] = useState<{
-    id: string;
-    title: string;
-    subtitle?: string;
-    imageUrl?: string;
-    author?: string;
-  } | null>(null);
-
-  const [viewingArtist, setViewingArtist] = useState<{
-    id?: string;
-    name: string;
-    imageUrl?: string;
-  } | null>(null);
+  const route = useRouter((r) => r.route);
+  const historyIndex = useRouter((r) => r.index);
+  const currentTab = route.tab;
+  const viewingPlaylist = route.playlist ?? null;
+  const viewingArtist = route.artist ?? null;
 
   const [isPaletteStudioOpen, setIsPaletteStudioOpen] = useState(false);
   const { loadInitialData } = useTasteStore();
@@ -181,6 +171,22 @@ export const AppLayout: React.FC = () => {
       stopShell();
       stopUpdates();
     };
+  }, []);
+
+  // Back closes the full player first, then moves through pages.
+  useEffect(() => {
+    setOverlayCloser(() => {
+      const s = usePlayerStore.getState();
+      if (s.isExpanded) {
+        s.setExpanded(false);
+        return true;
+      }
+      if (s.isVideoWatchOpen && useRouter.getState().index === 0) {
+        s.minimizeVideo();
+        return true;
+      }
+      return false;
+    });
   }, []);
 
   const mainScrollRef = useRef<HTMLElement>(null);
@@ -216,7 +222,7 @@ export const AppLayout: React.FC = () => {
     }
 
     const handleUrlRouteSync = () => {
-      const { tab, videoId, startTimeSec } = parseRouteFromWindow();
+      const { videoId, startTimeSec } = parseRouteFromWindow();
       if (videoId) {
         const playerState = usePlayerStore.getState();
         if (playerState.currentVideo?.id !== videoId || !playerState.isVideoWatchOpen) {
@@ -237,22 +243,16 @@ export const AppLayout: React.FC = () => {
           isMiniVideoPlayerOpen: Boolean(playerState.currentVideo)
         });
       }
-
-      if (tab) {
-        setCurrentTab(tab);
-        setViewingPlaylist(null);
-        setViewingArtist(null);
-      }
+      // The browser's own Back button: don't leave the player covering the page.
+      if (playerState.isExpanded) playerState.setExpanded(false);
     };
 
-    window.addEventListener('hashchange', handleUrlRouteSync);
     window.addEventListener('popstate', handleUrlRouteSync);
 
     return () => {
       unsubState();
       unsubAvail();
       discordPresenceManager.destroy();
-      window.removeEventListener('hashchange', handleUrlRouteSync);
       window.removeEventListener('popstate', handleUrlRouteSync);
     };
   }, []);
@@ -274,6 +274,7 @@ export const AppLayout: React.FC = () => {
 
   const handleViewportScroll = (e: React.UIEvent<HTMLElement>) => {
     const current = e.currentTarget.scrollTop;
+    reportScroll(current);
     const delta = current - lastScrollTopRef.current;
 
     // Reset dock to visible when near the top of the page
@@ -303,32 +304,41 @@ export const AppLayout: React.FC = () => {
   };
 
   const handleSelectTab = (tab: NavTab) => {
-    if (currentTab !== 'settings') {
-      setPreviousTab(currentTab);
-    }
-    setCurrentTab(tab);
-    setViewingPlaylist(null);
-    setViewingArtist(null);
-    window.location.hash = `#${tab}`;
+    // Pressing the tab that is already open scrolls it to the top.
+    if (!openTab(tab)) mainScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
     setIsDockHidden(false);
-    accumulatedDeltaRef.current = 0;
-    lastScrollTopRef.current = 0;
-    if (mainScrollRef.current) {
-      mainScrollRef.current.scrollTo({ top: 0, behavior: 'smooth' });
-    }
   };
+
+  // Each page opens at the top, or where it was left when going back to it.
+  // Its content loads in, so keep trying until the page is tall enough.
+  useLayoutEffect(() => {
+    const el = mainScrollRef.current;
+    if (!el) return;
+    const target = savedScroll();
+    accumulatedDeltaRef.current = 0;
+    lastScrollTopRef.current = target;
+    setIsDockHidden(false);
+    el.scrollTop = target;
+    if (target === 0 || el.scrollTop >= target - 1) return;
+    let raf = 0;
+    const until = performance.now() + 4000;
+    const stop = () => cancelAnimationFrame(raf);
+    const step = () => {
+      el.scrollTop = target;
+      reportScroll(target);
+      if (el.scrollTop < target - 1 && performance.now() < until) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    el.addEventListener('wheel', stop, { once: true, passive: true });
+    el.addEventListener('pointerdown', stop, { once: true });
+    return () => {
+      stop();
+      el.removeEventListener('wheel', stop);
+      el.removeEventListener('pointerdown', stop);
+    };
+  }, [historyIndex, bridgeState, isBridgeConnected]);
 
   const isSubView = Boolean(viewingArtist || viewingPlaylist || currentTab === 'settings');
-
-  const handleBack = () => {
-    if (viewingArtist) {
-      setViewingArtist(null);
-    } else if (viewingPlaylist) {
-      setViewingPlaylist(null);
-    } else if (currentTab === 'settings') {
-      handleSelectTab(previousTab || 'home');
-    }
-  };
 
   if (bridgeState === 'checking') {
     return (
@@ -367,7 +377,9 @@ export const AppLayout: React.FC = () => {
         overflow: 'hidden',
         backgroundColor: 'var(--app-shell-background, var(--md-sys-color-background))',
         color: 'var(--md-sys-color-on-background)',
-        position: 'relative'
+        position: 'relative',
+        // Room for the desktop title bar (0 on the web and in full screen).
+        paddingTop: 'var(--titlebar-h, 0px)'
       }}
     >
       <AudioMediaElement />
@@ -413,7 +425,7 @@ export const AppLayout: React.FC = () => {
           ) : (
             <div style={{ display: 'flex', alignItems: 'center', gap: '14px', minWidth: 0 }}>
               <button
-                onClick={handleBack}
+                onClick={goBack}
                 style={{
                   width: '42px',
                   height: '42px',
@@ -427,7 +439,7 @@ export const AppLayout: React.FC = () => {
                   cursor: 'pointer',
                   transition: 'transform 150ms var(--m3-spring-spatial-fast), background-color 150ms ease'
                 }}
-                title="Go Back"
+                title="Go back (Alt+←)"
                 onMouseEnter={(e) => {
                   e.currentTarget.style.backgroundColor = 'var(--md-sys-color-surface-container-high)';
                   e.currentTarget.style.transform = 'scale(1.06)';
@@ -443,7 +455,7 @@ export const AppLayout: React.FC = () => {
                   e.currentTarget.style.transform = 'scale(1.06)';
                 }}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '22px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '22px' }}>
                   arrow_back
                 </span>
               </button>
@@ -486,7 +498,9 @@ export const AppLayout: React.FC = () => {
                   {viewingArtist
                     ? 'Artist Profile'
                     : viewingPlaylist
-                    ? 'Playlist'
+                    ? isAlbumId(viewingPlaylist.id)
+                      ? 'Album'
+                      : 'Playlist'
                     : 'Preferences'}
                 </span>
               </div>
@@ -495,6 +509,32 @@ export const AppLayout: React.FC = () => {
 
           {/* Right Header Actions: Minimal tactile buttons */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <button
+              type="button"
+              onClick={() => setIsPaletteOpen(true)}
+              aria-label="Search and commands"
+              title="Search and commands (Ctrl+K)"
+              style={{
+                height: '42px',
+                padding: '0 14px',
+                borderRadius: '21px',
+                backgroundColor: 'var(--md-sys-color-surface-container)',
+                border: '1px solid var(--md-sys-color-outline-variant)',
+                color: 'var(--md-sys-color-on-surface-variant)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                fontSize: '13px',
+                fontWeight: 600,
+                cursor: 'pointer'
+              }}
+            >
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
+                search
+              </span>
+              Ctrl K
+            </button>
+
             {/* Koda Mode Morph Button (Music ⟷ Video) */}
             <ModeMorphButton
               videoMode={videoMode}
@@ -510,10 +550,7 @@ export const AppLayout: React.FC = () => {
             {/* Settings Button: shown when not on settings */}
             {currentTab !== 'settings' && (
               <button
-                onClick={() => {
-                  setPreviousTab(currentTab);
-                  handleSelectTab('settings');
-                }}
+                onClick={() => handleSelectTab('settings')}
                 style={{
                   width: '42px',
                   height: '42px',
@@ -535,7 +572,7 @@ export const AppLayout: React.FC = () => {
                   e.currentTarget.style.backgroundColor = 'var(--md-sys-color-surface-container)';
                 }}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
                   settings
                 </span>
               </button>
@@ -563,38 +600,23 @@ export const AppLayout: React.FC = () => {
           }}
         >
           {currentTab === 'settings' ? (
-            <SettingsPage onBack={() => handleSelectTab(previousTab || 'home')} />
+            <SettingsPage onBack={goBack} initialTab={route.section as SettingsTabId | undefined} />
           ) : viewingArtist ? (
             <ArtistPage
               artist={viewingArtist}
-              onBack={() => setViewingArtist(null)}
-              onOpenPlaylist={(pl) => {
-                setViewingArtist(null);
-                setViewingPlaylist(pl);
-              }}
-              onOpenArtist={(a) => {
-                setViewingArtist(a);
-              }}
+              onBack={goBack}
+              onOpenPlaylist={openPlaylist}
+              onOpenArtist={openArtist}
             />
           ) : viewingPlaylist && isAlbumId(viewingPlaylist.id) ? (
             <AlbumPage
               album={viewingPlaylist}
-              onBack={() => setViewingPlaylist(null)}
-              onOpenAlbum={(a) => setViewingPlaylist(a)}
-              onOpenArtist={(a) => {
-                setViewingPlaylist(null);
-                setViewingArtist(a);
-              }}
+              onBack={goBack}
+              onOpenAlbum={openPlaylist}
+              onOpenArtist={openArtist}
             />
           ) : viewingPlaylist ? (
-            <PlaylistPage
-              playlist={viewingPlaylist}
-              onBack={() => setViewingPlaylist(null)}
-              onOpenArtist={(a) => {
-                setViewingPlaylist(null);
-                setViewingArtist(a);
-              }}
-            />
+            <PlaylistPage playlist={viewingPlaylist} onBack={goBack} onOpenArtist={openArtist} />
           ) : (
             <>
               {currentTab === 'home' && (
@@ -607,8 +629,8 @@ export const AppLayout: React.FC = () => {
                 ) : (
                   <HomePage
                     key={`home_music_${accountKey}`}
-                    onOpenPlaylist={setViewingPlaylist}
-                    onOpenArtist={setViewingArtist}
+                    onOpenPlaylist={openPlaylist}
+                    onOpenArtist={openArtist}
                   />
                 )
               )}
@@ -623,13 +645,13 @@ export const AppLayout: React.FC = () => {
                   <VideoSearchPage
                     key={`search_video_${accountKey}`}
                     onPlayVideo={(video) => playVideo(video)}
-                    onOpenPlaylist={setViewingPlaylist}
+                    onOpenPlaylist={openPlaylist}
                   />
                 ) : (
                   <SearchPage
                     key={`search_music_${accountKey}`}
-                    onOpenPlaylist={setViewingPlaylist}
-                    onOpenArtist={setViewingArtist}
+                    onOpenPlaylist={openPlaylist}
+                    onOpenArtist={openArtist}
                   />
                 )
               )}
@@ -638,8 +660,8 @@ export const AppLayout: React.FC = () => {
                   key={`library_${accountKey}_${videoMode ? 'video' : 'music'}`}
                   videoMode={videoMode}
                   onPlayVideo={(video) => playVideo(video)}
-                  onOpenPlaylist={setViewingPlaylist}
-                  onOpenArtist={setViewingArtist}
+                  onOpenPlaylist={openPlaylist}
+                  onOpenArtist={openArtist}
                 />
               )}
             </>
@@ -648,7 +670,7 @@ export const AppLayout: React.FC = () => {
       </main>
 
       {/* Persistent Mini Player (Parked Directly Above Floating Dock) */}
-      <MiniPlayer isDockHidden={isDockHidden} onOpenArtist={setViewingArtist} />
+      <MiniPlayer isDockHidden={isDockHidden} onOpenArtist={openArtist} />
 
       {/* Floating Material 3 Expressive Dock */}
       <FloatingNavigationDock
@@ -692,6 +714,18 @@ export const AppLayout: React.FC = () => {
       {isPaletteStudioOpen && (
         <PaletteStudio onClose={() => setIsPaletteStudioOpen(false)} />
       )}
+
+      {overlay === 'year' && <YearInReview onClose={() => openOverlay(null)} />}
+      {overlay === 'import' && (
+        <ImportPlaylistModal
+          onClose={() => openOverlay(null)}
+          onDone={() => {
+            openOverlay(null);
+            openLibraryTab('playlists');
+          }}
+        />
+      )}
+      {isPaletteOpen && <CommandPalette onClose={() => setIsPaletteOpen(false)} />}
 
       {/* Keyboard Shortcuts Cheat Sheet Modal */}
       {isShortcutsModalOpen && (

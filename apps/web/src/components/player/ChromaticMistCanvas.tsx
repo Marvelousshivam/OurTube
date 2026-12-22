@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { extractPaletteFromImage, ExtractedAlbumColors } from '../../theme/dynamicTheme';
+import { extractPaletteFromImage, fallbackAlbumColors, ExtractedAlbumColors } from '../../theme/dynamicTheme';
+import { useIsDarkTheme } from '../../theme/useIsDarkTheme';
 
 interface ChromaticMistCanvasProps {
   artworkUrl?: string | null;
@@ -29,21 +30,19 @@ export const ChromaticMistCanvas: React.FC<ChromaticMistCanvasProps> = ({
   style
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const colorsRef = useRef<ExtractedAlbumColors>({
-    dominant: '#23477c',
-    secondary: '#3f4759',
-    accent: '#a8c7fa',
-    tertiary: '#573e5e',
-    surface: '#111318'
-  });
+  // The mist is built from the artwork's dark or light scheme to match the
+  // app: a dark base under light text, or a light one under dark text.
+  const dark = useIsDarkTheme();
+  const colorsRef = useRef<ExtractedAlbumColors>(fallbackAlbumColors(dark));
   const animFrameRef = useRef<number | null>(null);
   const elapsedRef = useRef<number>(0);
 
   useEffect(() => {
+    colorsRef.current = fallbackAlbumColors(dark);
     if (!artworkUrl) return;
     let isCurrent = true;
 
-    extractPaletteFromImage(artworkUrl).then((colors) => {
+    extractPaletteFromImage(artworkUrl, dark).then((colors) => {
       if (isCurrent) {
         colorsRef.current = colors;
       }
@@ -52,7 +51,7 @@ export const ChromaticMistCanvas: React.FC<ChromaticMistCanvasProps> = ({
     return () => {
       isCurrent = false;
     };
-  }, [artworkUrl]);
+  }, [artworkUrl, dark]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -74,13 +73,13 @@ export const ChromaticMistCanvas: React.FC<ChromaticMistCanvasProps> = ({
     const drawFrame = (elapsed: number) => {
       ctx.clearRect(0, 0, width, height);
 
-      // Deep dark base
-      ctx.fillStyle = colorsRef.current.surface || '#111318';
+      // Base: the scheme's lowest surface (near black in dark mode, near white in light).
+      ctx.fillStyle = colorsRef.current.surface;
       ctx.fillRect(0, 0, width, height);
 
       // Draw each drifting chromatic cloud
       for (const cloud of clouds) {
-        const hex = colorsRef.current[cloud.color as keyof ExtractedAlbumColors] || '#23477c';
+        const hex = colorsRef.current[cloud.color as keyof ExtractedAlbumColors];
         const t = elapsed * cloud.speed + cloud.phase;
         const cx = cloud.baseX * width + Math.cos(t) * (width * 0.14);
         const cy = cloud.baseY * height + Math.sin(t * 0.85) * (height * 0.14);
@@ -142,7 +141,7 @@ export const ChromaticMistCanvas: React.FC<ChromaticMistCanvasProps> = ({
         animFrameRef.current = null;
       }
     };
-  }, [enabled, isPlaying, opacity, artworkUrl]);
+  }, [enabled, isPlaying, opacity, artworkUrl, dark]);
 
   return (
     <canvas

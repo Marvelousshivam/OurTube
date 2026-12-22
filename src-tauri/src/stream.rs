@@ -222,6 +222,16 @@ fn handle(request: tiny_http::Request) {
         Err(_) => return respond_error(request, 400, "bad request"),
     };
 
+    // Songs and covers from the user's own music folders.
+    if let Some(kind @ ("/file" | "/art")) = Some(parsed.path()) {
+        let id = parsed.query_pairs().find(|(k, _)| k == "id").map(|(_, v)| v.into_owned());
+        return match id {
+            Some(id) if kind == "/file" => serve_file(request, &id),
+            Some(id) => serve_art(request, &id),
+            None => respond_error(request, 400, "missing id"),
+        };
+    }
+
     let target = parsed
         .query_pairs()
         .find(|(k, _)| k == "url")
@@ -359,6 +369,69 @@ fn handle(request: tiny_http::Request) {
         headers,
         upstream,
         content_length,
+        None,
+    );
+    let _ = request.respond(response);
+}
+
+fn serve_art(request: tiny_http::Request, id: &str) {
+    match crate::library::cover(id) {
+        Some((mime, bytes)) => {
+            let mut response = tiny_http::Response::from_data(bytes);
+            if let Some(h) = header(b"Content-Type", mime.as_bytes()) {
+                response.add_header(h);
+            }
+            let _ = request.respond(response);
+        }
+        None => respond_error(request, 404, "no cover"),
+    }
+}
+
+/// A local song, with byte ranges so seeking works. Only files in the scanned
+/// library can be asked for, by id, never by path.
+fn serve_file(request: tiny_http::Request, id: &str) {
+    use std::io::Seek;
+    let Some(path) = crate::library::path_of(id) else {
+        return respond_error(request, 404, "not in the library");
+    };
+    let opened = std::fs::File::open(&path).and_then(|f| Ok((f.metadata()?.len(), f)));
+    let Ok((total, mut file)) = opened else {
+        return respond_error(request, 404, "file is missing");
+    };
+    let range = request
+        .headers()
+        .iter()
+        .find(|h| h.field.equiv("range"))
+        .map(|h| h.value.as_str().to_string());
+    let bounds = match range.as_deref() {
+        Some(r) => match parse_range_header(r, total) {
+            Some(b) => Some(b),
+            None => return respond_error(request, 416, "range not satisfiable"),
+        },
+        None => None,
+    };
+    let (start, end) = bounds.unwrap_or((0, total.saturating_sub(1)));
+    if file.seek(io::SeekFrom::Start(start)).is_err() {
+        return respond_error(request, 500, "seek failed");
+    }
+    let length = if total == 0 { 0 } else { end - start + 1 };
+    let mut headers: Vec<tiny_http::Header> = [
+        header(b"Content-Type", crate::library::mime_of(&path).as_bytes()),
+        header(b"Accept-Ranges", b"bytes"),
+        header(b"Access-Control-Allow-Origin", b"*"),
+        header(b"Cache-Control", b"no-store"),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    if bounds.is_some() {
+        headers.extend(header(b"Content-Range", format!("bytes {start}-{end}/{total}").as_bytes()));
+    }
+    let response = tiny_http::Response::new(
+        tiny_http::StatusCode(if bounds.is_some() { 206 } else { 200 }),
+        headers,
+        file.take(length),
+        Some(length as usize),
         None,
     );
     let _ = request.respond(response);

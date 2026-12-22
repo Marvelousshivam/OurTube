@@ -10,6 +10,7 @@ import type { PlayerStyleProps } from '../base/types';
 import { formatTime } from '../base/types';
 import { ExpressiveButton } from '../base/ExpressiveButton';
 import { WavyRing } from '../base/WavyProgress';
+import { ArtistLink } from '../base/ArtistLink';
 import { ensureStyles } from '../base/ensureStyles';
 import { useLivePlayback } from '../base/useLivePlayback';
 
@@ -165,7 +166,7 @@ export const ExpressivePlayer: React.FC<PlayerStyleProps> = ({
         <h1 key={track.id} className="otx-title" style={{ fontSize: titleSize }} title={track.title}>
           {track.title}
         </h1>
-        <div className="otx-artist">{track.artist}</div>
+        <div className="otx-artist"><ArtistLink track={track} /></div>
       </div>
 
       {!short && !showLyrics && currentLyricLine && (

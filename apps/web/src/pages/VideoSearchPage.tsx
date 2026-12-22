@@ -13,6 +13,7 @@ import { VideoCardSkeleton } from '../components/video/VideoCardSkeleton';
 import { useSettingsStore } from '../store/settingsStore';
 import { useTasteStore } from '../store/tasteStore';
 import { usePlayerStore } from '../store/playerStore';
+import { PRESSABLE, PRESSABLE_ROW } from '../design-system/pressable';
 
 export interface VideoSearchPageProps {
   onPlayVideo: (video: VideoItem) => void;
@@ -368,7 +369,7 @@ export const VideoSearchPage: React.FC<VideoSearchPageProps> = ({
           >
             {/* Search Icon */}
             <span
-              className="material-symbols-rounded"
+              className="material-symbols-rounded" aria-hidden="true"
               style={{
                 fontSize: '22px',
                 color: 'var(--md-sys-color-on-surface-variant, #cac4d0)',
@@ -420,7 +421,7 @@ export const VideoSearchPage: React.FC<VideoSearchPageProps> = ({
                   padding: 0
                 }}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
                   close
                 </span>
               </button>
@@ -507,7 +508,7 @@ export const VideoSearchPage: React.FC<VideoSearchPageProps> = ({
                   }}
                 >
                   <span
-                    className="material-symbols-rounded"
+                    className="material-symbols-rounded" aria-hidden="true"
                     style={{
                       fontSize: '16px',
                       fontVariationSettings: isActive ? "'FILL' 1" : "'FILL' 0"
@@ -526,7 +527,7 @@ export const VideoSearchPage: React.FC<VideoSearchPageProps> = ({
             {/* Sort Selector */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
               <span
-                className="material-symbols-rounded"
+                className="material-symbols-rounded" aria-hidden="true"
                 style={{ fontSize: '15px', color: 'var(--md-sys-color-on-surface-variant, #cac4d0)' }}
               >
                 swap_vert
@@ -555,7 +556,7 @@ export const VideoSearchPage: React.FC<VideoSearchPageProps> = ({
             {/* Date Filter Selector */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
               <span
-                className="material-symbols-rounded"
+                className="material-symbols-rounded" aria-hidden="true"
                 style={{ fontSize: '15px', color: 'var(--md-sys-color-on-surface-variant, #cac4d0)' }}
               >
                 calendar_today
@@ -627,7 +628,7 @@ export const VideoSearchPage: React.FC<VideoSearchPageProps> = ({
                   flexShrink: 0
                 }}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '26px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '26px' }}>
                   link
                 </span>
               </div>
@@ -668,7 +669,7 @@ export const VideoSearchPage: React.FC<VideoSearchPageProps> = ({
               onMouseEnter={(e) => (e.currentTarget.style.transform = 'scale(1.04)')}
               onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
                 play_arrow
               </span>
               <span>Watch Now</span>
@@ -706,7 +707,7 @@ export const VideoSearchPage: React.FC<VideoSearchPageProps> = ({
                   }}
                 >
                   <span
-                    className="material-symbols-rounded"
+                    className="material-symbols-rounded" aria-hidden="true"
                     style={{ fontSize: '20px', color: 'var(--md-sys-color-primary, #ffd8e4)' }}
                   >
                     person_search
@@ -747,7 +748,7 @@ export const VideoSearchPage: React.FC<VideoSearchPageProps> = ({
                             minWidth: 0,
                             cursor: 'pointer'
                           }}
-                          onClick={() => {
+                          {...PRESSABLE} onClick={() => {
                             usePlayerStore.getState().openChannel({
                               id: channel.id,
                               name: channel.name,
@@ -839,7 +840,7 @@ export const VideoSearchPage: React.FC<VideoSearchPageProps> = ({
                   }}
                 >
                   <span
-                    className="material-symbols-rounded"
+                    className="material-symbols-rounded" aria-hidden="true"
                     style={{ fontSize: '20px', color: 'var(--md-sys-color-primary, #ffd8e4)' }}
                   >
                     playlist_play
@@ -857,7 +858,7 @@ export const VideoSearchPage: React.FC<VideoSearchPageProps> = ({
                   {playlists.map((pl) => (
                     <div
                       key={pl.id}
-                      onClick={() =>
+                      {...PRESSABLE} onClick={() =>
                         onOpenPlaylist?.({
                           id: pl.id,
                           title: pl.title,
@@ -904,7 +905,7 @@ export const VideoSearchPage: React.FC<VideoSearchPageProps> = ({
                             color: '#fff'
                           }}
                         >
-                          <span className="material-symbols-rounded" style={{ fontSize: '24px' }}>
+                          <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '24px' }}>
                             queue_music
                           </span>
                           <span style={{ fontSize: '11px', fontWeight: 700 }}>
@@ -959,7 +960,7 @@ export const VideoSearchPage: React.FC<VideoSearchPageProps> = ({
                   }}
                 >
                   <span
-                    className="material-symbols-rounded"
+                    className="material-symbols-rounded" aria-hidden="true"
                     style={{ fontSize: '20px', color: 'var(--md-sys-color-primary, #ffd8e4)' }}
                   >
                     smart_display
@@ -1011,7 +1012,7 @@ export const VideoSearchPage: React.FC<VideoSearchPageProps> = ({
                     color: 'var(--md-sys-color-on-surface-variant, #cac4d0)'
                   }}
                 >
-                  <span className="material-symbols-rounded" style={{ fontSize: '32px' }}>
+                  <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '32px' }}>
                     search_off
                   </span>
                 </div>
@@ -1052,7 +1053,7 @@ export const VideoSearchPage: React.FC<VideoSearchPageProps> = ({
                     }}
                   >
                     <span
-                      className="material-symbols-rounded"
+                      className="material-symbols-rounded" aria-hidden="true"
                       style={{
                         animation: 'spin 1s linear infinite',
                         fontSize: '20px'
@@ -1091,7 +1092,7 @@ export const VideoSearchPage: React.FC<VideoSearchPageProps> = ({
                     }}
                   >
                     <span
-                      className="material-symbols-rounded"
+                      className="material-symbols-rounded" aria-hidden="true"
                       style={{ fontSize: '18px', color: 'var(--md-sys-color-primary, #ffd8e4)' }}
                     >
                       history
@@ -1127,7 +1128,7 @@ export const VideoSearchPage: React.FC<VideoSearchPageProps> = ({
                   {recentSearches.map((item) => (
                     <div
                       key={item}
-                      onClick={() => handleSelectRecent(item)}
+                      {...PRESSABLE_ROW} onClick={() => handleSelectRecent(item)}
                       style={{
                         display: 'flex',
                         alignItems: 'center',
@@ -1154,7 +1155,7 @@ export const VideoSearchPage: React.FC<VideoSearchPageProps> = ({
                       }
                     >
                       <span
-                        className="material-symbols-rounded"
+                        className="material-symbols-rounded" aria-hidden="true"
                         style={{
                           fontSize: '16px',
                           color: 'var(--md-sys-color-on-surface-variant, #cac4d0)'
@@ -1179,7 +1180,7 @@ export const VideoSearchPage: React.FC<VideoSearchPageProps> = ({
                           marginLeft: '4px'
                         }}
                       >
-                        <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
+                        <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>
                           close
                         </span>
                       </button>
@@ -1202,7 +1203,7 @@ export const VideoSearchPage: React.FC<VideoSearchPageProps> = ({
                 }}
               >
                 <span
-                  className="material-symbols-rounded"
+                  className="material-symbols-rounded" aria-hidden="true"
                   style={{
                     fontSize: '22px',
                     color: 'var(--md-sys-color-primary, #ffd8e4)',

@@ -2,28 +2,12 @@ import React from 'react';
 import { TrackMetadata, RepeatMode } from '../../../types';
 import { M3ExpressiveMorphHero } from '../M3ExpressiveMorphHero';
 import { BottomEqualizerWave } from '../BottomEqualizerWave';
+import { ArtistLink } from '../base/ArtistLink';
+import { formatTime, type PlayerStyleProps } from '../base/types';
+import { seekProps } from '../base/PlayerRows';
 
-interface MorphPlayerProps {
-  track: TrackMetadata;
-  isPlaying: boolean;
-  currentTime: number;
-  duration: number;
-  isLiked: boolean;
-  repeatMode?: RepeatMode;
-  isShuffled?: boolean;
-  currentLyricLine?: string | null;
-  onTogglePlay: () => void;
-  onSeek: (time: number) => void;
-  onNext: () => void;
-  onPrev: () => void;
-  onToggleLike: () => void;
-  onToggleRepeat?: () => void;
-  onToggleShuffle?: () => void;
-  onOpenLyrics: () => void;
-  onOpenQueue: () => void;
-}
 
-export const MorphPlayer: React.FC<MorphPlayerProps> = ({
+export const MorphPlayer: React.FC<PlayerStyleProps> = ({
   track,
   isPlaying,
   currentTime,
@@ -42,12 +26,6 @@ export const MorphPlayer: React.FC<MorphPlayerProps> = ({
   onOpenLyrics,
   onOpenQueue
 }) => {
-  const formatTime = (secs: number) => {
-    if (isNaN(secs) || secs < 0) return '0:00';
-    const m = Math.floor(secs / 60);
-    const s = Math.floor(secs % 60);
-    return `${m}:${s.toString().padStart(2, '0')}`;
-  };
 
   const progress = duration > 0 ? Math.min(1, Math.max(0, currentTime / duration)) : 0;
 
@@ -117,7 +95,7 @@ export const MorphPlayer: React.FC<MorphPlayerProps> = ({
               whiteSpace: 'nowrap'
             }}
           >
-            {track.artist}
+            <ArtistLink track={track} />
           </p>
 
           {currentLyricLine && (
@@ -140,7 +118,7 @@ export const MorphPlayer: React.FC<MorphPlayerProps> = ({
               }}
             >
               <span
-                className="material-symbols-rounded"
+                className="material-symbols-rounded" aria-hidden="true"
                 style={{ fontSize: '14px', color: 'var(--md-sys-color-primary)' }}
               >
                 lyrics
@@ -163,6 +141,7 @@ export const MorphPlayer: React.FC<MorphPlayerProps> = ({
         {/* Waveform Scrubber & Timestamps (Matching Photo 3) */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
           <div
+            {...seekProps(currentTime, duration, onSeek)}
             onClick={(e) => {
               const rect = e.currentTarget.getBoundingClientRect();
               const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
@@ -265,7 +244,7 @@ export const MorphPlayer: React.FC<MorphPlayerProps> = ({
             title={isLiked ? 'Liked' : 'Like'}
           >
             <span
-              className="material-symbols-rounded"
+              className="material-symbols-rounded" aria-hidden="true"
               style={{
                 fontSize: '22px',
                 fontVariationSettings: isLiked ? "'FILL' 1" : "'FILL' 0"
@@ -287,7 +266,7 @@ export const MorphPlayer: React.FC<MorphPlayerProps> = ({
             }}
             title="Shuffle"
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
               shuffle
             </span>
           </button>
@@ -304,7 +283,7 @@ export const MorphPlayer: React.FC<MorphPlayerProps> = ({
             }}
             title="Previous track"
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '30px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '30px' }}>
               skip_previous
             </span>
           </button>
@@ -331,7 +310,7 @@ export const MorphPlayer: React.FC<MorphPlayerProps> = ({
             title={isPlaying ? 'Pause' : 'Play'}
           >
             <span
-              className="material-symbols-rounded"
+              className="material-symbols-rounded" aria-hidden="true"
               style={{
                 fontSize: '30px',
                 fontVariationSettings: "'FILL' 1"
@@ -353,7 +332,7 @@ export const MorphPlayer: React.FC<MorphPlayerProps> = ({
             }}
             title="Next track"
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '30px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '30px' }}>
               skip_next
             </span>
           </button>
@@ -370,7 +349,7 @@ export const MorphPlayer: React.FC<MorphPlayerProps> = ({
             }}
             title={`Repeat: ${repeatMode}`}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
               {repeatMode === 'one' ? 'repeat_one' : 'repeat'}
             </span>
           </button>
@@ -387,7 +366,7 @@ export const MorphPlayer: React.FC<MorphPlayerProps> = ({
             }}
             title="Lyrics"
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
               lyrics
             </span>
           </button>
@@ -404,7 +383,7 @@ export const MorphPlayer: React.FC<MorphPlayerProps> = ({
             }}
             title="Up Next Queue"
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
               queue_music
             </span>
           </button>

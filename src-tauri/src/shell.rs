@@ -37,6 +37,8 @@ const TRAY_ID: &str = "ourtube-tray";
 static CLOSE_TO_TRAY: AtomicBool = AtomicBool::new(true);
 /// Set once the user picks Quit, so the close request is allowed through.
 static QUITTING: AtomicBool = AtomicBool::new(false);
+/// Set once the page has called `shell_ready`.
+static PAGE_READY: AtomicBool = AtomicBool::new(false);
 
 thread_local! {
     // SMTC objects are created on, and only touched from, the main thread.
@@ -54,13 +56,14 @@ pub struct PlayerCommand {
     pub value: Option<f64>,
 }
 
-fn send_command(app: &AppHandle, action: &'static str, value: Option<f64>) {
+pub fn send_command(app: &AppHandle, action: &'static str, value: Option<f64>) {
     let _ = app.emit_to(MAIN_LABEL, "player-command", PlayerCommand { action, value });
 }
 
 pub fn setup(app: &AppHandle) -> tauri::Result<()> {
     build_tray(app)?;
     init_media_controls(app);
+    show_main_if_page_never_loads(app.clone());
     Ok(())
 }
 
@@ -90,6 +93,60 @@ fn quit(app: &AppHandle) {
     QUITTING.store(true, Ordering::SeqCst);
     let _ = crate::dac::dac_stop();
     app.exit(0);
+}
+
+/// The main window is created hidden (`visible: false` in tauri.conf.json) so
+/// it can appear already styled, or stay in the tray when Windows started it.
+/// The page calls this once its settings are read.
+#[tauri::command]
+pub fn shell_ready(app: AppHandle, custom_title_bar: bool, start_in_tray: bool) {
+    set_title_bar(&app, custom_title_bar);
+    let first = !PAGE_READY.swap(true, Ordering::SeqCst);
+    // Later calls are page reloads: leave the window as the user has it.
+    if first && !(crate::autostart::launched_at_login() && start_in_tray) {
+        show_main(&app);
+    }
+}
+
+/// Safety net: if the page fails to load, show the window anyway with the
+/// normal Windows title bar, so it can still be seen and closed.
+fn show_main_if_page_never_loads(app: AppHandle) {
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(8));
+        if !PAGE_READY.load(Ordering::SeqCst) && !crate::autostart::launched_at_login() {
+            show_main(&app);
+        }
+    });
+}
+
+fn set_title_bar(app: &AppHandle, custom: bool) {
+    if let Some(main) = app.get_webview_window(MAIN_LABEL) {
+        let _ = main.set_decorations(!custom);
+    }
+}
+
+#[tauri::command]
+pub fn shell_set_custom_title_bar(app: AppHandle, enabled: bool) {
+    set_title_bar(&app, enabled);
+}
+
+/// The custom title bar's window buttons. Close goes through the same path as
+/// the native button, so close-to-tray still applies.
+#[tauri::command]
+pub fn shell_window(app: AppHandle, action: String) {
+    let Some(main) = app.get_webview_window(MAIN_LABEL) else { return };
+    let _ = match action.as_str() {
+        "minimize" => main.minimize(),
+        "maximize" => {
+            if main.is_maximized().unwrap_or(false) {
+                main.unmaximize()
+            } else {
+                main.maximize()
+            }
+        }
+        "close" => main.close(),
+        _ => Ok(()),
+    };
 }
 
 #[tauri::command]
@@ -166,7 +223,7 @@ fn set_tray_tooltip(app: &AppHandle, text: &str) {
 
 // ---- Mini player -------------------------------------------------------------------
 
-fn toggle_mini(app: &AppHandle) {
+pub fn toggle_mini(app: &AppHandle) {
     if let Some(mini) = app.get_webview_window(MINI_LABEL) {
         let _ = mini.close();
         return;
@@ -317,12 +374,13 @@ pub fn media_update(app: AppHandle, update: MediaUpdate) {
                 let artwork = track
                     .artwork_url
                     .as_deref()
-                    .filter(|u| u.starts_with("https://") || u.starts_with("http://"));
+                    .filter(|u| u.starts_with("https://") || u.starts_with("http://"))
+                    .map(crate::library::art_url_for_windows);
                 let _ = controls.set_metadata(MediaMetadata {
                     title: Some(track.title.as_str()),
                     artist: Some(track.artist.as_str()),
                     album: track.album.as_deref(),
-                    cover_url: artwork,
+                    cover_url: artwork.as_deref(),
                     duration: track.duration_sec.map(secs),
                 });
             }

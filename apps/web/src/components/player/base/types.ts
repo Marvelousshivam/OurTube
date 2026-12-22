@@ -2,6 +2,7 @@
  * The contract every player style gets from ExpandedPlayer, plus a manifest
  * describing the style to the picker.
  */
+import type React from 'react';
 import type { PlayerStyle, RepeatMode, TrackMetadata } from '../../../types';
 
 export interface PlayerStyleProps {
@@ -28,6 +29,9 @@ export interface PlayerStyleProps {
   onToggleShuffle?: () => void;
   onOpenLyrics: () => void;
   onOpenQueue: () => void;
+  onOpenSpecs?: () => void;
+  /** The side panel, for full-bleed styles that place it themselves. */
+  aside?: React.ReactNode;
 }
 
 export interface PlayerStyleManifest {

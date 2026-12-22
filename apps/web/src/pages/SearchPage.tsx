@@ -12,6 +12,7 @@ import {
   DSTrackRow,
   M3LoadingIndicator
 } from '../design-system';
+import { PRESSABLE, PRESSABLE_ROW } from '../design-system/pressable';
 
 export interface SearchPageProps {
   onOpenPlaylist?: (playlist: { id: string; title: string; subtitle?: string; imageUrl?: string; author?: string }) => void;
@@ -272,7 +273,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ onOpenPlaylist, onOpenAr
           }}
         >
           <span
-            className="material-symbols-rounded"
+            className="material-symbols-rounded" aria-hidden="true"
             style={{
               color: isFocused ? 'var(--md-sys-color-primary)' : 'var(--md-sys-color-on-surface-variant)',
               fontSize: '24px',
@@ -341,7 +342,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ onOpenPlaylist, onOpenAr
                 e.currentTarget.style.transform = 'rotate(0deg) scale(1)';
               }}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
                 close
               </span>
             </button>
@@ -391,7 +392,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ onOpenPlaylist, onOpenAr
                   if (!isSelected) e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.05)';
                 }}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>
                   {f.icon}
                 </span>
                 {f.label}
@@ -419,7 +420,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ onOpenPlaylist, onOpenAr
                     gap: '8px'
                   }}
                 >
-                  <span className="material-symbols-rounded" style={{ fontSize: '20px', color: 'var(--md-sys-color-primary)' }}>
+                  <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px', color: 'var(--md-sys-color-primary)' }}>
                     history
                   </span>
                   Recent Searches
@@ -445,7 +446,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ onOpenPlaylist, onOpenAr
                 {recentSearches.map((item) => (
                   <div
                     key={item}
-                    onClick={() => handleSelectQuery(item)}
+                    {...PRESSABLE_ROW} onClick={() => handleSelectQuery(item)}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -465,7 +466,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ onOpenPlaylist, onOpenAr
                   >
                     <span>{item}</span>
                     <span
-                      onClick={(e) => handleRemoveRecent(e, item)}
+                      {...PRESSABLE} onClick={(e) => handleRemoveRecent(e, item)}
                       className="material-symbols-rounded"
                       style={{
                         fontSize: '16px',
@@ -499,7 +500,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ onOpenPlaylist, onOpenAr
                   gap: '8px'
                 }}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '22px', color: 'var(--md-sys-color-primary)' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '22px', color: 'var(--md-sys-color-primary)' }}>
                   stars
                 </span>
                 Artists You Listen To
@@ -520,7 +521,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ onOpenPlaylist, onOpenAr
                   return (
                     <div
                       key={`${artist.name}-${idx}`}
-                      onClick={() => onOpenArtist?.({ name: artist.name, imageUrl: photo || undefined })}
+                      {...PRESSABLE} onClick={() => onOpenArtist?.({ name: artist.name, imageUrl: photo || undefined })}
                       style={{
                         display: 'flex',
                         flexDirection: 'column',
@@ -619,7 +620,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ onOpenPlaylist, onOpenAr
               {BROWSE_CATEGORIES.map((cat) => (
                 <div
                   key={cat.id}
-                  onClick={() => handleSelectQuery(cat.query)}
+                  {...PRESSABLE} onClick={() => handleSelectQuery(cat.query)}
                   style={{
                     position: 'relative',
                     height: '130px',
@@ -646,7 +647,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ onOpenPlaylist, onOpenAr
                 >
                   {/* Subtle Background Watermark Icon */}
                   <span
-                    className="material-symbols-rounded"
+                    className="material-symbols-rounded" aria-hidden="true"
                     style={{
                       position: 'absolute',
                       right: '-10px',
@@ -736,7 +737,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ onOpenPlaylist, onOpenAr
               </span>
 
               <div
-                onClick={() => {
+                {...PRESSABLE} onClick={() => {
                   if (topResult.id.startsWith('UC') || topResult.id.startsWith('artist_')) {
                     onOpenArtist?.({
                       id: topResult.id,
@@ -853,7 +854,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ onOpenPlaylist, onOpenAr
                     flexShrink: 0
                   }}
                 >
-                  <span className="material-symbols-rounded filled" style={{ fontSize: '28px' }}>
+                  <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '28px' }}>
                     play_arrow
                   </span>
                 </div>
@@ -925,7 +926,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ onOpenPlaylist, onOpenAr
                 color: COLOR_TOKENS.onSurfaceVariant
               }}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '56px', color: COLOR_TOKENS.outline }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '56px', color: COLOR_TOKENS.outline }}>
                 search_off
               </span>
               <p style={{ fontSize: '16px', fontWeight: 700, margin: 0 }}>

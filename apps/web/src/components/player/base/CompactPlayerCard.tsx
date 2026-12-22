@@ -100,7 +100,7 @@ export const CompactIconButton: React.FC<{
 }> = ({ icon, label, onClick, filled, size = 22 }) => (
   <button type="button" className="otc-icon" aria-label={label} title={label} onClick={onClick}>
     <span
-      className="material-symbols-rounded"
+      className="material-symbols-rounded" aria-hidden="true"
       style={{ fontSize: `calc(${size}px * var(--otc-scale))`, fontVariationSettings: `'FILL' ${filled ? 1 : 0}, 'wght' 500` }}
     >
       {icon}
@@ -174,7 +174,7 @@ export const CompactPlayerCard: React.FC<CompactPlayerCardProps> = ({
         {artworkUrl ? (
           <img src={artworkUrl} alt="" draggable={false} referrerPolicy="no-referrer" />
         ) : (
-          <span className="material-symbols-rounded" style={{ fontSize: 36 * scale }}>
+          <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: 36 * scale }}>
             music_note
           </span>
         )}
@@ -210,7 +210,7 @@ export const CompactPlayerCard: React.FC<CompactPlayerCardProps> = ({
             disabled={!hasTrack}
           >
             <span
-              className="material-symbols-rounded"
+              className="material-symbols-rounded" aria-hidden="true"
               style={{ fontSize: 26 * scale, fontVariationSettings: "'FILL' 1, 'wght' 600" }}
             >
               {isBuffering ? 'progress_activity' : isPlaying ? 'pause' : 'play_arrow'}

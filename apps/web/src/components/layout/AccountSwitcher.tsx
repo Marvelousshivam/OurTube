@@ -3,6 +3,7 @@ import { bridgeClient } from '../../api/bridgeClient';
 import { isDesktopApp } from '../../api/desktop';
 import { openDesktopLogin, signOutDesktop } from '../../api/desktopAuth';
 import { AuthState, YtChannel } from '../../types';
+import { PRESSABLE } from '../../design-system/pressable';
 
 interface AccountSwitcherProps {
   onAccountChanged?: () => void;
@@ -97,7 +98,7 @@ export const AccountSwitcher: React.FC<AccountSwitcherProps> = ({ onAccountChang
                 }}
               >
                 {selectedChannel?.name ? selectedChannel.name[0].toUpperCase() : (
-                  <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>person</span>
+                  <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>person</span>
                 )}
               </div>
             )}
@@ -127,7 +128,7 @@ export const AccountSwitcher: React.FC<AccountSwitcherProps> = ({ onAccountChang
           </span>
 
           <span
-            className="material-symbols-rounded"
+            className="material-symbols-rounded" aria-hidden="true"
             style={{ fontSize: '20px', color: 'var(--md-sys-color-outline)' }}
           >
             expand_more
@@ -186,7 +187,7 @@ export const AccountSwitcher: React.FC<AccountSwitcherProps> = ({ onAccountChang
           >
             {selectedChannel?.name || 'Guest Session'}
           </span>
-          <span className="material-symbols-rounded" style={{ fontSize: '18px', color: 'var(--md-sys-color-outline)' }}>
+          <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px', color: 'var(--md-sys-color-outline)' }}>
             arrow_drop_down
           </span>
         </button>
@@ -204,7 +205,7 @@ export const AccountSwitcher: React.FC<AccountSwitcherProps> = ({ onAccountChang
             width: '320px',
             borderRadius: '24px',
             padding: '16px',
-            boxShadow: '0 16px 40px rgba(0, 0, 0, 0.6)',
+            boxShadow: '0 16px 40px var(--md-sys-elevation-shadow, rgba(0, 0, 0, 0.35))',
             zIndex: 100,
             display: 'flex',
             flexDirection: 'column',
@@ -217,7 +218,7 @@ export const AccountSwitcher: React.FC<AccountSwitcherProps> = ({ onAccountChang
               onClick={() => setIsOpen(false)}
               style={{ background: 'transparent', border: 'none', color: 'var(--md-sys-color-outline)', cursor: 'pointer' }}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
                 close
               </span>
             </button>
@@ -264,7 +265,7 @@ export const AccountSwitcher: React.FC<AccountSwitcherProps> = ({ onAccountChang
                         cursor: 'pointer'
                       }}
                     >
-                      <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>login</span>
+                      <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>login</span>
                       Sign in with Google
                     </button>
                   </>
@@ -287,7 +288,7 @@ export const AccountSwitcher: React.FC<AccountSwitcherProps> = ({ onAccountChang
                     return (
                       <div
                         key={channel.id}
-                        onClick={() => !switching && handleSelectChannel(channel)}
+                        {...PRESSABLE} onClick={() => !switching && handleSelectChannel(channel)}
                         style={{
                           display: 'flex',
                           alignItems: 'center',
@@ -337,7 +338,7 @@ export const AccountSwitcher: React.FC<AccountSwitcherProps> = ({ onAccountChang
                         </div>
 
                         {isSelected && (
-                          <span className="material-symbols-rounded filled" style={{ fontSize: '18px', color: 'var(--md-sys-color-primary)' }}>
+                          <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '18px', color: 'var(--md-sys-color-primary)' }}>
                             check_circle
                           </span>
                         )}
@@ -373,7 +374,7 @@ export const AccountSwitcher: React.FC<AccountSwitcherProps> = ({ onAccountChang
                 cursor: 'pointer'
               }}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
                 {isDesktopApp() && !isSignedIn ? 'login' : 'add'}
               </span>
               {isDesktopApp() && !isSignedIn ? 'Sign in with Google' : 'Add Another Google Account'}
@@ -399,7 +400,7 @@ export const AccountSwitcher: React.FC<AccountSwitcherProps> = ({ onAccountChang
                 cursor: 'pointer'
               }}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>refresh</span>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>refresh</span>
               Sync Google Accounts
             </button>
             {isDesktopApp() && isSignedIn && (
@@ -427,7 +428,7 @@ export const AccountSwitcher: React.FC<AccountSwitcherProps> = ({ onAccountChang
                   cursor: 'pointer'
                 }}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>logout</span>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>logout</span>
                 Sign out
               </button>
             )}

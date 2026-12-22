@@ -43,6 +43,8 @@ import { innertubeService } from '../api/innertubeService';
 import { lyricsService } from '../api/lyricsService';
 import type { LyricsSourceId } from '../lyrics/sources';
 import type { SourceState } from '../lyrics/repository';
+import { pushWatchEntry } from '../navigation/router';
+import { isLocalTrack, isLosslessCodec, localSong, localStreamUrl } from '../library/localLibrary';
 
 // Monotonic request counter for bulletproof track activation and race-condition prevention
 let activePlaybackToken = 0;
@@ -60,7 +62,9 @@ let streamRecovery: { trackId: string; attempts: number; inFlight: boolean } = {
   inFlight: false
 };
 const MAX_STREAM_RECOVERIES = 2;
-let lastNonWatchHash = '#home';
+/** Songs skipped one after another because they wouldn't play. */
+let skippedInARow = 0;
+const MAX_SKIPS_IN_A_ROW = 4;
 
 export const ACTIVE_VIDEO_STORAGE_KEY = 'koda_last_active_video';
 
@@ -92,25 +96,11 @@ export function loadActiveVideoSnapshot(videoId?: string): VideoItem | null {
 export function syncVideoWatchUrl(videoId: string | null): void {
   if (typeof window === 'undefined') return;
   try {
-    const currentHash = window.location.hash || '#home';
+    const currentHash = window.location.hash;
     if (videoId) {
-      if (!currentHash.startsWith('#watch')) {
-        lastNonWatchHash = currentHash;
-      }
-      const targetHash = `#watch?v=${encodeURIComponent(videoId)}`;
-      if (currentHash !== targetHash) {
-        window.history.pushState(
-          { kodaWatchVideoId: videoId, returnHash: lastNonWatchHash },
-          '',
-          targetHash
-        );
-      }
+      if (currentHash !== `#watch?v=${encodeURIComponent(videoId)}`) pushWatchEntry(videoId);
     } else if (currentHash.startsWith('#watch')) {
-      const returnHash =
-        (window.history.state && window.history.state.returnHash) ||
-        lastNonWatchHash ||
-        '#home';
-      window.history.pushState({ kodaWatchVideoId: null }, '', returnHash);
+      pushWatchEntry(null);
     }
   } catch {}
 }
@@ -281,6 +271,43 @@ export interface PlayableStream {
  * enabled and has the song (with the YouTube stream as its fallback), else
  * the YouTube stream. Shared by normal playback and the gapless preparation.
  */
+/** A song from the user's own folders: its own file, no network. */
+async function resolveLocalStream(id: string, playbackSpeed: number): Promise<PlayableStream | null> {
+  const url = await localStreamUrl(id);
+  const song = localSong(id);
+  if (!url || !song) return null;
+  const isLossless = isLosslessCodec(song.codec);
+  const isDacBitPerfect = isLossless && useSettingsStore.getState().dacBitPerfectExclusive && playbackSpeed === 1;
+  const kbps = song.bitrate ?? undefined;
+  const depth = song.bitDepth ?? 16;
+  const khz = ((song.sampleRate ?? 44100) / 1000).toFixed((song.sampleRate ?? 44100) % 1000 === 0 ? 0 : 1);
+  const short = isLossless ? `${depth}-BIT ${song.codec}` : `${kbps ? `${kbps}k ` : ''}${song.codec}`;
+  return {
+    streamAudioUrl: url,
+    fallbackAudioUrl: null,
+    streamVideoUrl: null,
+    spec: {
+      isLossless,
+      badgeText: isLossless ? `${depth}-BIT / ${khz}KHZ ${song.codec} • ${isDacBitPerfect ? 'BIT-PERFECT' : 'YOUR FILE'}` : `${short} • YOUR FILE`,
+      shortBadgeText: isDacBitPerfect ? `${short} • BIT-PERFECT` : short,
+      codec: song.codec,
+      sampleRate: song.sampleRate ?? undefined,
+      bitDepth: song.bitDepth ?? undefined,
+      bitrateKbps: kbps,
+      sourceName: 'Your files',
+      outputMode: isDacBitPerfect ? 'WASAPI Exclusive (Bit-Perfect)' : 'Standard Shared Mixer'
+    }
+  };
+}
+
+/** YouTube Music's radio for a song. For one of the user's files, the same song there seeds it. */
+async function radioFor(track: Pick<TrackMetadata, 'id' | 'title' | 'artist'>): Promise<TrackMetadata[]> {
+  if (!isLocalTrack(track.id)) return innertubeService.getWatchNextRadio(track.id);
+  const found = await innertubeService.search(`${track.title} ${track.artist}`, 'songs');
+  const same = found.find((t) => /^[\w-]{11}$/.test(t.id));
+  return same ? innertubeService.getWatchNextRadio(same.id) : [];
+}
+
 export async function resolvePlayableStream(
   track: TrackMetadata,
   mode: PlaybackMode,
@@ -288,6 +315,7 @@ export async function resolvePlayableStream(
   playbackSpeed: number,
   superseded: () => boolean = () => false
 ): Promise<PlayableStream | null> {
+  if (isLocalTrack(track.id)) return resolveLocalStream(track.id, playbackSpeed);
   const settings = useSettingsStore.getState();
   const hasEnabledAddons = settings.losslessEnabled && settings.losslessAddons.some((a) => a.enabled);
 
@@ -478,7 +506,22 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     if (streamRecovery.inFlight) return;
 
     streamRecovery.attempts += 1;
-    if (streamRecovery.attempts > MAX_STREAM_RECOVERIES) {
+    // One of the user's own files either opens or it doesn't: no retries.
+    const isFile = isLocalTrack(currentTrack.id);
+    if (isFile || streamRecovery.attempts > MAX_STREAM_RECOVERIES) {
+      skippedInARow += 1;
+      if (skippedInARow >= MAX_SKIPS_IN_A_ROW) {
+        // Offline, or a drive was unplugged: don't run through the whole queue.
+        skippedInARow = 0;
+        set({
+          isPlaying: false,
+          isBuffering: false,
+          playbackNotice: isFile
+            ? 'Stopped: these files can’t be opened. Check that their drive is connected.'
+            : 'Stopped: several songs in a row couldn’t be played. Check your connection.'
+        });
+        return;
+      }
       console.warn(`[OurTube Player] Giving up on "${currentTrack.title}" after ${reason}; skipping.`);
       set({
         isBuffering: false,
@@ -1043,7 +1086,8 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     if ((!get().autoplay && !mood) || isFetchingRadio) return;
     isFetchingRadio = true;
     try {
-      let candidates = await innertubeService.getWatchNextRadio(trackId);
+      const seed = get().queue.find((e) => e.track.id === trackId)?.track ?? get().currentTrack;
+      let candidates = await radioFor(seed?.id === trackId ? seed : { id: trackId, title: '', artist: '' });
       const filterExplicit = localStorage.getItem('koda_filter_explicit') === 'true';
       if (filterExplicit) {
         candidates = candidates.filter((c) => !c.isExplicit);
@@ -1316,7 +1360,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
         // Extend radio queue ONLY when queue is genuinely exhausted
         const lastEntry = queue[queue.length - 1];
         if (lastEntry) {
-          const candidates = await innertubeService.getWatchNextRadio(lastEntry.track.id);
+          const candidates = await radioFor(lastEntry.track);
           let extendedQueue: QueueEntry[] = [];
           set((state) => {
             const additional = extendStation(state.queue, candidates, 25);
@@ -1546,6 +1590,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   },
 
   updatePlaybackProgress: (currentTime: number, duration: number, bufferedTime?: number) => {
+    if (skippedInARow && currentTime > 2) skippedInARow = 0;
     if (duration > 0) rememberDuration(get().currentTrack?.id, duration);
     set({
       currentTime,

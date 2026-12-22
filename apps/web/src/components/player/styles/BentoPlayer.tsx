@@ -4,31 +4,12 @@ import { sizedArtwork, handleArtworkError } from '../../../api/artworkService';
 import { TopographicalWaveform } from '../TopographicalWaveform';
 import { usePlayerStore } from '../../../store/playerStore';
 import { getLivePlayheadSnapshot } from '../../../hooks/useSmoothPlayhead';
+import { PRESSABLE } from '../../../design-system/pressable';
+import { ArtistLink } from '../base/ArtistLink';
+import { formatTime, type PlayerStyleProps } from '../base/types';
 
-interface BentoPlayerProps {
-  track: TrackMetadata;
-  isPlaying: boolean;
-  currentTime: number;
-  duration: number;
-  isLiked: boolean;
-  repeatMode?: RepeatMode;
-  isShuffled?: boolean;
-  stageMode?: boolean;
-  isWideScreen?: boolean;
-  showLyrics?: boolean;
-  onTogglePlay: () => void;
-  onSeek: (time: number) => void;
-  onNext: () => void;
-  onPrev: () => void;
-  onToggleLike: () => void;
-  onToggleRepeat?: () => void;
-  onToggleShuffle?: () => void;
-  onToggleLyrics?: () => void;
-  onOpenQueue?: () => void;
-  currentLyricPreview?: string | null;
-}
 
-export const BentoPlayer: React.FC<BentoPlayerProps> = ({
+export const BentoPlayer: React.FC<PlayerStyleProps> = ({
   track,
   isPlaying,
   currentTime,
@@ -46,9 +27,9 @@ export const BentoPlayer: React.FC<BentoPlayerProps> = ({
   onToggleLike,
   onToggleRepeat,
   onToggleShuffle,
-  onToggleLyrics,
+  onOpenLyrics,
   onOpenQueue,
-  currentLyricPreview = null
+  currentLyricLine = null
 }) => {
   const [tilt, setTilt] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const activeStreamSpec = usePlayerStore((s) => s.activeStreamSpec);
@@ -57,12 +38,6 @@ export const BentoPlayer: React.FC<BentoPlayerProps> = ({
   const pillFillRef = useRef<HTMLDivElement | null>(null);
   const elapsedTextRef = useRef<HTMLSpanElement | null>(null);
 
-  const formatTime = (secs: number) => {
-    if (isNaN(secs) || secs < 0) return '0:00';
-    const m = Math.floor(secs / 60);
-    const s = Math.floor(secs % 60);
-    return `${m}:${s.toString().padStart(2, '0')}`;
-  };
 
   useEffect(() => {
     let rafId = 0;
@@ -154,12 +129,12 @@ export const BentoPlayer: React.FC<BentoPlayerProps> = ({
           textOverflow: 'ellipsis'
         }}
       >
-        {track.artist}
+        <ArtistLink track={track} />
       </span>
 
-      {currentLyricPreview && !showLyrics && (
+      {currentLyricLine && !showLyrics && (
         <div
-          onClick={onToggleLyrics}
+          {...PRESSABLE} onClick={onOpenLyrics}
           style={{
             marginTop: '4px',
             paddingTop: '6px',
@@ -174,13 +149,13 @@ export const BentoPlayer: React.FC<BentoPlayerProps> = ({
           }}
         >
           <span
-            className="material-symbols-rounded"
+            className="material-symbols-rounded" aria-hidden="true"
             style={{ fontSize: '14px', color: 'var(--md-sys-color-primary)' }}
           >
             lyrics
           </span>
           <span
-            key={currentLyricPreview}
+            key={currentLyricLine}
             style={{
               whiteSpace: 'nowrap',
               overflow: 'hidden',
@@ -188,7 +163,7 @@ export const BentoPlayer: React.FC<BentoPlayerProps> = ({
               animation: 'm3TextSlideUp 220ms ease'
             }}
           >
-            “{currentLyricPreview}”
+            “{currentLyricLine}”
           </span>
         </div>
       )}
@@ -308,7 +283,7 @@ export const BentoPlayer: React.FC<BentoPlayerProps> = ({
         onMouseDown={(e) => (e.currentTarget.style.transform = 'translateX(-3px) scale(0.94)')}
         onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
       >
-        <span className="material-symbols-rounded" style={{ fontSize: '28px' }}>
+        <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '28px' }}>
           skip_previous
         </span>
       </button>
@@ -335,7 +310,7 @@ export const BentoPlayer: React.FC<BentoPlayerProps> = ({
         onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
       >
         <span
-          className="material-symbols-rounded"
+          className="material-symbols-rounded" aria-hidden="true"
           style={{ fontSize: '32px', fontVariationSettings: "'FILL' 1" }}
         >
           {isPlaying ? 'pause' : 'play_arrow'}
@@ -362,7 +337,7 @@ export const BentoPlayer: React.FC<BentoPlayerProps> = ({
         onMouseDown={(e) => (e.currentTarget.style.transform = 'translateX(3px) scale(0.94)')}
         onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
       >
-        <span className="material-symbols-rounded" style={{ fontSize: '28px' }}>
+        <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '28px' }}>
           skip_next
         </span>
       </button>
@@ -392,7 +367,7 @@ export const BentoPlayer: React.FC<BentoPlayerProps> = ({
         title={isLiked ? 'Unlike' : 'Like'}
       >
         <span
-          className="material-symbols-rounded"
+          className="material-symbols-rounded" aria-hidden="true"
           style={{
             fontSize: '22px',
             fontVariationSettings: isLiked ? "'FILL' 1" : "'FILL' 0"
@@ -421,7 +396,7 @@ export const BentoPlayer: React.FC<BentoPlayerProps> = ({
         }}
         title={isShuffled ? 'Shuffle enabled' : 'Shuffle disabled'}
       >
-        <span className="material-symbols-rounded" style={{ fontSize: '22px' }}>
+        <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '22px' }}>
           shuffle
         </span>
       </button>
@@ -449,14 +424,14 @@ export const BentoPlayer: React.FC<BentoPlayerProps> = ({
         }}
         title={`Repeat: ${repeatMode}`}
       >
-        <span className="material-symbols-rounded" style={{ fontSize: '22px' }}>
+        <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '22px' }}>
           {repeatMode === 'one' ? 'repeat_one' : 'repeat'}
         </span>
       </button>
 
       {/* 4. Lyrics Toggle Button */}
       <button
-        onClick={onToggleLyrics}
+        onClick={onOpenLyrics}
         style={{
           width: isFullWidescreenSpread ? '52px' : '46px',
           height: isFullWidescreenSpread ? '52px' : '46px',
@@ -473,7 +448,7 @@ export const BentoPlayer: React.FC<BentoPlayerProps> = ({
         }}
         title={showLyrics ? 'Hide synced lyrics' : 'Show synced lyrics'}
       >
-        <span className="material-symbols-rounded" style={{ fontSize: '22px' }}>
+        <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '22px' }}>
           lyrics
         </span>
       </button>
@@ -499,7 +474,7 @@ export const BentoPlayer: React.FC<BentoPlayerProps> = ({
         title="Playback Queue"
       >
         <span
-          className="material-symbols-rounded"
+          className="material-symbols-rounded" aria-hidden="true"
           style={{ fontSize: '20px', flexShrink: 0, color: 'var(--md-sys-color-primary)' }}
         >
           playlist_play

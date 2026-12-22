@@ -24,6 +24,7 @@ import {
   fetchCaptionCues
 } from '../../api/sponsorBlockAndDislikes';
 import { M3LoadingIndicator } from '../common/M3LoadingIndicator';
+import { PRESSABLE } from '../../design-system/pressable';
 
 export const VideoWatchOverlay: React.FC = () => {
   const {
@@ -657,6 +658,7 @@ export const VideoWatchOverlay: React.FC = () => {
       style={{
         position: 'fixed',
         inset: 0,
+        paddingTop: 'var(--titlebar-h, 0px)',
         zIndex: 95,
         backgroundColor: 'var(--md-sys-color-surface, #111318)',
         color: 'var(--md-sys-color-on-surface, #e2e2e9)',
@@ -698,7 +700,7 @@ export const VideoWatchOverlay: React.FC = () => {
             }}
             title="Minimize video player"
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '22px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '22px' }}>
               expand_more
             </span>
           </button>
@@ -722,7 +724,7 @@ export const VideoWatchOverlay: React.FC = () => {
             }}
             title={isTheaterMode ? 'Exit theater mode (T)' : 'Theater mode (T)'}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
               {isTheaterMode ? 'crop_square' : 'crop_16_9'}
             </span>
           </button>
@@ -744,7 +746,7 @@ export const VideoWatchOverlay: React.FC = () => {
             }}
             title="Close video"
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
               close
             </span>
           </button>
@@ -960,7 +962,7 @@ export const VideoWatchOverlay: React.FC = () => {
                     }}
                   >
                     <span
-                      className="material-symbols-rounded"
+                      className="material-symbols-rounded" aria-hidden="true"
                       style={{ fontSize: '18px', fontVariationSettings: isDisliked ? "'FILL' 1" : "'FILL' 0" }}
                     >
                       thumb_down
@@ -996,7 +998,7 @@ export const VideoWatchOverlay: React.FC = () => {
                     e.currentTarget.style.transform = 'scale(1)';
                   }}
                 >
-                  <span className="material-symbols-rounded" style={{ fontSize: '18px', fontVariationSettings: "'FILL' 1" }}>
+                  <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px', fontVariationSettings: "'FILL' 1" }}>
                     headphones
                   </span>
                   <span>Listen as music</span>
@@ -1039,7 +1041,7 @@ export const VideoWatchOverlay: React.FC = () => {
                     transition: 'background-color 150ms ease'
                   }}
                 >
-                  <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+                  <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
                     {isSaved ? 'task_alt' : 'schedule'}
                   </span>
                   <span>{isSaved ? 'In Watch Later' : 'Watch Later'}</span>
@@ -1075,7 +1077,7 @@ export const VideoWatchOverlay: React.FC = () => {
                     e.currentTarget.style.backgroundColor = 'var(--md-sys-color-surface-container-highest, #33353a)';
                   }}
                 >
-                  <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+                  <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
                     share
                   </span>
                   <span>Share</span>
@@ -1107,7 +1109,7 @@ export const VideoWatchOverlay: React.FC = () => {
                   transition: 'background-color 150ms ease'
                 }}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
                   auto_fix_high
                 </span>
                 <span>{activeShaderBadge ? `Shader: ${activeShaderBadge}` : 'Shaders'}</span>
@@ -1140,7 +1142,7 @@ export const VideoWatchOverlay: React.FC = () => {
                   e.currentTarget.style.backgroundColor = 'var(--md-sys-color-surface-container-highest, #33353a)';
                 }}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
                   tune
                 </span>
                 <span>Settings</span>
@@ -1163,7 +1165,7 @@ export const VideoWatchOverlay: React.FC = () => {
               }}
             >
               <div
-                onClick={() =>
+                {...PRESSABLE} onClick={() =>
                   openChannel({
                     id: channelId,
                     name: channelName,
@@ -1230,7 +1232,7 @@ export const VideoWatchOverlay: React.FC = () => {
                     </h3>
                     {isVerified && (
                       <span
-                        className="material-symbols-rounded"
+                        className="material-symbols-rounded" aria-hidden="true"
                         style={{
                           fontSize: '16px',
                           color: 'var(--md-sys-color-primary, #ffd8e4)',
@@ -1351,7 +1353,7 @@ export const VideoWatchOverlay: React.FC = () => {
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <span
-                    className="material-symbols-rounded"
+                    className="material-symbols-rounded" aria-hidden="true"
                     style={{
                       fontSize: '22px',
                       color: 'var(--md-sys-color-primary, #ffd8e4)',
@@ -1385,7 +1387,7 @@ export const VideoWatchOverlay: React.FC = () => {
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--md-sys-color-on-surface-variant, #94a3b8)' }}>
                   <span style={{ fontSize: '12px', fontWeight: 600 }}>Open</span>
-                  <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+                  <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
                     expand_more
                   </span>
                 </div>
@@ -1515,7 +1517,7 @@ export const VideoWatchOverlay: React.FC = () => {
                 {relatedVideos.map((item, idx) => (
                   <div
                     key={item.id}
-                    onClick={() => {
+                    {...PRESSABLE} onClick={() => {
                       playVideo(item);
                       if (mainScrollRef.current) {
                         mainScrollRef.current.scrollTo({ top: 0, behavior: 'instant' });
@@ -1631,7 +1633,7 @@ export const VideoWatchOverlay: React.FC = () => {
                         </span>
                         {item.isVerified && (
                           <span
-                            className="material-symbols-rounded"
+                            className="material-symbols-rounded" aria-hidden="true"
                             style={{ fontSize: '13px', color: 'var(--md-sys-color-primary, #a8c7fa)', fontVariationSettings: "'FILL' 1" }}
                           >
                             check_circle
@@ -1775,7 +1777,7 @@ export const VideoWatchOverlay: React.FC = () => {
                 }}
               >
                 <span
-                  className="material-symbols-rounded"
+                  className="material-symbols-rounded" aria-hidden="true"
                   style={{ fontSize: '20px', color: 'var(--md-sys-color-primary, #a8c7fa)' }}
                 >
                   fast_forward
@@ -1806,7 +1808,7 @@ export const VideoWatchOverlay: React.FC = () => {
                   animation: 'kodaRippleFade 450ms ease-out forwards'
                 }}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '38px', color: '#fff' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '38px', color: '#fff' }}>
                   {seekRipple.side === 'left' ? 'replay_10' : 'forward_10'}
                 </span>
                 <span style={{ fontSize: '13px', fontWeight: 800, color: '#fff', marginTop: '4px' }}>
@@ -1884,7 +1886,7 @@ export const VideoWatchOverlay: React.FC = () => {
                     }}
                   />
                 )}
-                <span className="material-symbols-rounded" style={{ fontSize: '18px', color: '#a8c7fa' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px', color: '#a8c7fa' }}>
                   lock
                 </span>
                 <span>Hold to Unlock Controls</span>
@@ -1918,7 +1920,7 @@ export const VideoWatchOverlay: React.FC = () => {
                   }}
                 >
                   <span
-                    className="material-symbols-rounded"
+                    className="material-symbols-rounded" aria-hidden="true"
                     style={{ fontSize: '38px', fontVariationSettings: "'FILL' 1" }}
                   >
                     {clickPlayRipple === 'play' ? 'play_arrow' : 'pause'}
@@ -1985,7 +1987,7 @@ export const VideoWatchOverlay: React.FC = () => {
                     justifyContent: 'center'
                   }}
                 >
-                  <span className="material-symbols-rounded" style={{ fontSize: '26px' }}>
+                  <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '26px' }}>
                     error_outline
                   </span>
                 </div>
@@ -2079,7 +2081,7 @@ export const VideoWatchOverlay: React.FC = () => {
                 }}
                 title="Exit Fullscreen (f / Esc)"
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
                   arrow_back
                 </span>
               </button>
@@ -2147,7 +2149,7 @@ export const VideoWatchOverlay: React.FC = () => {
                     : 'Enable Closed Captions (c)'
                 }
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
                   {selectedCaptionTrackId ? 'closed_caption' : 'closed_caption_off'}
                 </span>
                 <span>CC</span>
@@ -2182,7 +2184,7 @@ export const VideoWatchOverlay: React.FC = () => {
               }}
               title="Video Shaders & Picture Tuning (16 Presets + Custom GLSL)"
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
                 auto_fix_high
               </span>
               {activeShaderBadge && <span>{activeShaderBadge}</span>}
@@ -2217,7 +2219,7 @@ export const VideoWatchOverlay: React.FC = () => {
               }}
               title="Playback Settings (Quality, Speed, Audio, Shaders)"
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
                 tune
               </span>
             </button>
@@ -2251,7 +2253,7 @@ export const VideoWatchOverlay: React.FC = () => {
               }}
               title={isFullscreen ? 'Exit Fullscreen (f)' : 'Fullscreen (f)'}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
                 {isFullscreen ? 'fullscreen_exit' : 'fullscreen'}
               </span>
             </button>
@@ -2310,7 +2312,7 @@ export const VideoWatchOverlay: React.FC = () => {
             }}
             title="Rewind 10s (j)"
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '26px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '26px' }}>
               replay_10
             </span>
           </button>
@@ -2394,7 +2396,7 @@ export const VideoWatchOverlay: React.FC = () => {
             }}
             title="Forward 10s (l)"
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '26px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '26px' }}>
               forward_10
             </span>
           </button>
@@ -2435,7 +2437,7 @@ export const VideoWatchOverlay: React.FC = () => {
         {activeTimedComment && !screenLocked && (
           <div
             key={activeTimedComment.id}
-            onClick={(e) => {
+            {...PRESSABLE} onClick={(e) => {
               e.stopPropagation();
               setIsCommentsSheetOpen(true);
             }}
@@ -2630,7 +2632,7 @@ export const VideoWatchOverlay: React.FC = () => {
                   animation: 'kodaToastIn 180ms cubic-bezier(0.2, 0, 0, 1)'
                 }}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '17px', color: activeManualSponsorSegment.color }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '17px', color: activeManualSponsorSegment.color }}>
                   fast_forward
                 </span>
                 <span>Skip {activeManualSponsorSegment.label}</span>
@@ -2657,7 +2659,7 @@ export const VideoWatchOverlay: React.FC = () => {
                   animation: 'kodaToastIn 200ms cubic-bezier(0.2, 0, 0, 1)'
                 }}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '16px', color: '#a8c7fa' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px', color: '#a8c7fa' }}>
                   history
                 </span>
                 <span>Resumed from {formatTime(resumedFromSeconds)}</span>
@@ -3027,7 +3029,7 @@ export const VideoWatchOverlay: React.FC = () => {
                   }}
                   title={isMuted ? 'Unmute (m)' : 'Mute (m)'}
                 >
-                  <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+                  <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
                     {isMuted || volume === 0
                       ? 'volume_off'
                       : volume < 0.5
@@ -3080,7 +3082,7 @@ export const VideoWatchOverlay: React.FC = () => {
                   title="View all video chapters"
                 >
                   <span
-                    className="material-symbols-rounded"
+                    className="material-symbols-rounded" aria-hidden="true"
                     style={{ fontSize: '15px', color: '#a8c7fa', flexShrink: 0 }}
                   >
                     bookmarks
@@ -3095,7 +3097,7 @@ export const VideoWatchOverlay: React.FC = () => {
                     {activeChapter.title}
                   </span>
                   <span
-                    className="material-symbols-rounded"
+                    className="material-symbols-rounded" aria-hidden="true"
                     style={{ fontSize: '15px', opacity: 0.7, flexShrink: 0 }}
                   >
                     chevron_right
@@ -3132,7 +3134,7 @@ export const VideoWatchOverlay: React.FC = () => {
                   }}
                   title={isTheaterMode ? 'Exit theater mode (t)' : 'Theater mode (t)'}
                 >
-                  <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
+                  <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>
                     {isTheaterMode ? 'crop_square' : 'crop_16_9'}
                   </span>
                   <span>{isTheaterMode ? 'Standard' : 'Theater'}</span>
@@ -3179,7 +3181,7 @@ export const VideoWatchOverlay: React.FC = () => {
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span className="material-symbols-rounded" style={{ fontSize: '20px', color: '#a8c7fa' }}>
+                  <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px', color: '#a8c7fa' }}>
                     bookmarks
                   </span>
                   <span style={{ fontSize: '15px', fontWeight: 700, color: '#fff' }}>
@@ -3201,7 +3203,7 @@ export const VideoWatchOverlay: React.FC = () => {
                     justifyContent: 'center'
                   }}
                 >
-                  <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+                  <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
                     close
                   </span>
                 </button>

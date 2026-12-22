@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, useId } from 'react';
 import { sizedArtwork } from '../../api/artworkService';
 import { useSettingsStore } from '../../store/settingsStore';
 import { getLivePlayheadSnapshot } from '../../hooks/useSmoothPlayhead';
+import { PRESSABLE } from '../../design-system/pressable';
 
 interface M3ExpressiveMorphHeroProps {
   artworkUrl: string | null | undefined;
@@ -296,7 +297,7 @@ export const M3ExpressiveMorphHero: React.FC<M3ExpressiveMorphHeroProps> = ({
 
         {/* 3. Living Center Morphing Artwork Hero */}
         <g
-          onClick={onPlayPause}
+          {...PRESSABLE} aria-label={isPlaying ? 'Pause' : 'Play'} onClick={onPlayPause}
           style={{
             cursor: 'pointer',
             transformOrigin: '150px 150px'

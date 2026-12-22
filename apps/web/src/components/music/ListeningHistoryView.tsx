@@ -7,6 +7,7 @@ import {
   M3_EXPRESSIVE_SHAPES
 } from './ListeningStatsView';
 import { sizedArtwork, handleArtworkError } from '../../api/artworkService';
+import { PRESSABLE, PRESSABLE_ROW } from '../../design-system/pressable';
 
 export type HistoryRange = 'today' | 'week' | 'all';
 
@@ -321,7 +322,7 @@ export const ListeningHistoryView: React.FC<ListeningHistoryViewProps> = ({
                 display: 'flex'
               }}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
                 close
               </span>
             </button>
@@ -358,7 +359,7 @@ export const ListeningHistoryView: React.FC<ListeningHistoryViewProps> = ({
               flexShrink: 0
             }}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '28px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '28px' }}>
               history
             </span>
           </div>
@@ -401,7 +402,7 @@ export const ListeningHistoryView: React.FC<ListeningHistoryViewProps> = ({
                   fontWeight: 750
                 }}
               >
-                <span className="material-symbols-rounded filled" style={{ fontSize: '15px' }}>
+                <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '15px' }}>
                   local_fire_department
                 </span>
                 <span>{streakDays} day streak</span>
@@ -429,7 +430,7 @@ export const ListeningHistoryView: React.FC<ListeningHistoryViewProps> = ({
                 cursor: 'pointer'
               }}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '17px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '17px' }}>
                 insights
               </span>
               <span>Stats & Insights</span>
@@ -453,7 +454,7 @@ export const ListeningHistoryView: React.FC<ListeningHistoryViewProps> = ({
             }}
             title={saveMusicHistory ? 'Pause listening history' : 'Resume listening history'}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '17px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '17px' }}>
               {saveMusicHistory ? 'pause_circle' : 'play_circle'}
             </span>
             <span>{saveMusicHistory ? 'Pause history' : 'Resume history'}</span>
@@ -477,7 +478,7 @@ export const ListeningHistoryView: React.FC<ListeningHistoryViewProps> = ({
               }}
               title="Clear listening history"
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '17px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '17px' }}>
                 delete_sweep
               </span>
               <span>Clear</span>
@@ -551,7 +552,7 @@ export const ListeningHistoryView: React.FC<ListeningHistoryViewProps> = ({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <span className="material-symbols-rounded" style={{ fontSize: '22px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '22px' }}>
               pause_circle
             </span>
             <span style={{ fontSize: '13px', fontWeight: 600 }}>
@@ -647,7 +648,7 @@ export const ListeningHistoryView: React.FC<ListeningHistoryViewProps> = ({
           }}
         >
           <span
-            className="material-symbols-rounded"
+            className="material-symbols-rounded" aria-hidden="true"
             style={{ fontSize: '48px', color: 'var(--md-sys-color-outline)' }}
           >
             history
@@ -750,7 +751,7 @@ export const ListeningHistoryView: React.FC<ListeningHistoryViewProps> = ({
                   return (
                     <div
                       key={run.key}
-                      onClick={() => onPlayTrack(run.track, flatPlayQueue)}
+                      {...PRESSABLE_ROW} onClick={() => onPlayTrack(run.track, flatPlayQueue)}
                       style={{
                         position: 'relative',
                         display: 'flex',
@@ -815,7 +816,7 @@ export const ListeningHistoryView: React.FC<ListeningHistoryViewProps> = ({
                           {run.track.title}
                         </div>
                         <div
-                          onClick={(e) => {
+                          {...PRESSABLE} onClick={(e) => {
                             if (onOpenArtist) {
                               e.stopPropagation();
                               onOpenArtist({ name: run.track.artist });
@@ -895,7 +896,7 @@ export const ListeningHistoryView: React.FC<ListeningHistoryViewProps> = ({
                           title={liked ? 'Unlike' : 'Like'}
                         >
                           <span
-                            className={`material-symbols-rounded ${liked ? 'filled' : ''}`}
+                            className={`material-symbols-rounded ${liked ? 'filled' : ''}`} aria-hidden="true"
                             style={{ fontSize: '19px' }}
                           >
                             favorite
@@ -919,7 +920,7 @@ export const ListeningHistoryView: React.FC<ListeningHistoryViewProps> = ({
                             }}
                             title="More options"
                           >
-                            <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+                            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
                               more_vert
                             </span>
                           </button>
@@ -949,7 +950,7 @@ export const ListeningHistoryView: React.FC<ListeningHistoryViewProps> = ({
                                 }}
                                 style={menuItemStyle}
                               >
-                                <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+                                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
                                   play_arrow
                                 </span>
                                 <span>Play</span>
@@ -958,7 +959,7 @@ export const ListeningHistoryView: React.FC<ListeningHistoryViewProps> = ({
                                 onClick={() => handleRemoveRun(run, false)}
                                 style={menuItemStyle}
                               >
-                                <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+                                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
                                   delete
                                 </span>
                                 <span>
@@ -974,7 +975,7 @@ export const ListeningHistoryView: React.FC<ListeningHistoryViewProps> = ({
                                   color: 'var(--md-sys-color-error)'
                                 }}
                               >
-                                <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+                                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
                                   delete_sweep
                                 </span>
                                 <span>Remove all plays of song</span>

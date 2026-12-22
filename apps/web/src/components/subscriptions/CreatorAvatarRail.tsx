@@ -141,7 +141,7 @@ export const CreatorAvatarRail: React.FC<CreatorAvatarRailProps> = ({
             e.currentTarget.style.transform = 'translateY(-50%) scale(1)';
           }}
         >
-          <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+          <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
             chevron_left
           </span>
         </button>
@@ -178,7 +178,7 @@ export const CreatorAvatarRail: React.FC<CreatorAvatarRailProps> = ({
             e.currentTarget.style.transform = 'translateY(-50%) scale(1)';
           }}
         >
-          <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+          <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
             chevron_right
           </span>
         </button>
@@ -244,7 +244,7 @@ export const CreatorAvatarRail: React.FC<CreatorAvatarRailProps> = ({
               e.currentTarget.style.transform = 'scale(1)';
             }}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '22px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '22px' }}>
               subscriptions
             </span>
           </div>

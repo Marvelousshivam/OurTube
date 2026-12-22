@@ -1,4 +1,5 @@
 import React from 'react';
+import { PRESSABLE } from '../../design-system/pressable';
 
 // Section Header with uppercase tracking
 export const SettingsSectionHeader: React.FC<{ title: string; subtitle?: string }> = ({ title, subtitle }) => (
@@ -88,7 +89,7 @@ export const SettingsRow: React.FC<SettingsRowProps> = ({
 
   return (
     <div
-      onClick={isClickable ? onClick : undefined}
+      {...(isClickable ? PRESSABLE : {})} onClick={isClickable ? onClick : undefined}
       style={{
         display: 'flex',
         alignItems: 'center',
@@ -125,7 +126,7 @@ export const SettingsRow: React.FC<SettingsRowProps> = ({
               flexShrink: 0
             }}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '22px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '22px' }}>
               {icon}
             </span>
           </div>
@@ -177,7 +178,7 @@ export const SettingsRow: React.FC<SettingsRowProps> = ({
         {trailing}
         {showChevron && (
           <span
-            className="material-symbols-rounded"
+            className="material-symbols-rounded" aria-hidden="true"
             style={{ fontSize: '20px', color: 'var(--md-sys-color-outline)' }}
           >
             chevron_right
@@ -208,7 +209,19 @@ export const SettingsToggleRow: React.FC<SettingsToggleRowProps> = ({
 }) => {
   return (
     <div
+      role="switch"
+      aria-checked={checked}
+      aria-disabled={disabled || undefined}
+      aria-label={title}
+      aria-description={subtitle}
+      tabIndex={disabled ? -1 : 0}
       onClick={() => {
+        if (!disabled) onChange(!checked);
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== ' ' && e.key !== 'Enter') return;
+        e.preventDefault();
+        e.stopPropagation();
         if (!disabled) onChange(!checked);
       }}
       style={{
@@ -243,7 +256,7 @@ export const SettingsToggleRow: React.FC<SettingsToggleRowProps> = ({
               flexShrink: 0
             }}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '22px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '22px' }}>
               {icon}
             </span>
           </div>
@@ -296,7 +309,7 @@ export const SettingsToggleRow: React.FC<SettingsToggleRowProps> = ({
         >
           {checked && (
             <span
-              className="material-symbols-rounded"
+              className="material-symbols-rounded" aria-hidden="true"
               style={{ fontSize: '14px', color: 'var(--md-sys-color-primary)', fontWeight: 800 }}
             >
               check
@@ -354,7 +367,7 @@ export function SettingsChoiceRow<T extends string>({
               flexShrink: 0
             }}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '22px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '22px' }}>
               {icon}
             </span>
           </div>
@@ -406,7 +419,7 @@ export function SettingsChoiceRow<T extends string>({
               }}
             >
               {opt.icon && (
-                <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>
                   {opt.icon}
                 </span>
               )}
@@ -454,7 +467,7 @@ export const SettingsSliderRow: React.FC<{
                 justifyContent: 'center'
               }}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
                 {icon}
               </span>
             </div>
@@ -481,6 +494,8 @@ export const SettingsSliderRow: React.FC<{
 
       <input
         type="range"
+        aria-label={title}
+        aria-valuetext={`${value}${unit ?? ''}`}
         min={min}
         max={max}
         step={step}

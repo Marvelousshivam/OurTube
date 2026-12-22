@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { usePlayerStore } from '../../store/playerStore';
 import { NativeVideoPlayerEngine } from './NativeVideoPlayerEngine';
+import { PRESSABLE_ROW } from '../../design-system/pressable';
 
 const formatMiniTime = (sec: number) => {
   if (!sec || !Number.isFinite(sec) || sec < 0) return '0:00';
@@ -69,7 +70,7 @@ export const MiniVideoPlayer: React.FC = () => {
     >
       {/* Live 16:9 PiP Video Viewport */}
       <div
-        onClick={handleExpand}
+        {...PRESSABLE_ROW} onClick={handleExpand}
         style={{
           position: 'relative',
           width: '100%',
@@ -127,7 +128,7 @@ export const MiniVideoPlayer: React.FC = () => {
               }}
               title="Expand to full player"
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '15px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '15px' }}>
                 open_in_full
               </span>
               Expand
@@ -153,7 +154,7 @@ export const MiniVideoPlayer: React.FC = () => {
                 }}
                 title="Listen as Music"
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>
                   headphones
                 </span>
               </button>
@@ -177,7 +178,7 @@ export const MiniVideoPlayer: React.FC = () => {
                 }}
                 title="Close Mini Player"
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>
                   close
                 </span>
               </button>
@@ -212,7 +213,7 @@ export const MiniVideoPlayer: React.FC = () => {
               }}
               title="Rewind 10s"
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
                 replay_10
               </span>
             </button>
@@ -239,7 +240,7 @@ export const MiniVideoPlayer: React.FC = () => {
               title={isPlaying ? 'Pause' : 'Play'}
             >
               <span
-                className="material-symbols-rounded"
+                className="material-symbols-rounded" aria-hidden="true"
                 style={{ fontSize: '26px', fontVariationSettings: "'FILL' 1" }}
               >
                 {isPlaying ? 'pause' : 'play_arrow'}
@@ -265,7 +266,7 @@ export const MiniVideoPlayer: React.FC = () => {
               }}
               title="Forward 10s"
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
                 forward_10
               </span>
             </button>
@@ -324,7 +325,7 @@ export const MiniVideoPlayer: React.FC = () => {
 
       {/* Metadata Footer Bar */}
       <div
-        onClick={handleExpand}
+        {...PRESSABLE_ROW} onClick={handleExpand}
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -384,7 +385,7 @@ export const MiniVideoPlayer: React.FC = () => {
           title={isPlaying ? 'Pause' : 'Play'}
         >
           <span
-            className="material-symbols-rounded"
+            className="material-symbols-rounded" aria-hidden="true"
             style={{ fontSize: '20px', fontVariationSettings: "'FILL' 1" }}
           >
             {isPlaying ? 'pause' : 'play_arrow'}

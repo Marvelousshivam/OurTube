@@ -350,7 +350,7 @@ export const DiscordPreviewCard: React.FC = () => {
               }}
             >
               <span>{btn1Label}</span>
-              <span className="material-symbols-rounded" style={{ fontSize: '14px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '14px' }}>
                 open_in_new
               </span>
             </button>

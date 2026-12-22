@@ -1,6 +1,7 @@
 import React from 'react';
 import { COLOR_TOKENS } from '../tokens';
 import { sizedArtwork, handleArtworkError } from '../../api/artworkService';
+import { PRESSABLE, PRESSABLE_ROW } from '../pressable';
 
 export interface DSTrackRowProps {
   rank?: number;
@@ -42,7 +43,7 @@ export const DSTrackRow: React.FC<DSTrackRowProps> = ({
 
   return (
     <div
-      onClick={onPlay}
+      {...(onPlay ? PRESSABLE_ROW : {})} onClick={onPlay}
       style={{
         display: 'flex',
         alignItems: 'center',
@@ -173,7 +174,7 @@ export const DSTrackRow: React.FC<DSTrackRowProps> = ({
                 justifyContent: 'center'
               }}
             >
-              <span className="material-symbols-rounded" style={{ color: COLOR_TOKENS.primary, fontSize: '20px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ color: COLOR_TOKENS.primary, fontSize: '20px' }}>
                 play_arrow
               </span>
             </div>
@@ -197,7 +198,7 @@ export const DSTrackRow: React.FC<DSTrackRowProps> = ({
           {title}
         </div>
         <div
-          onClick={(e) => {
+          {...PRESSABLE} onClick={(e) => {
             if (onArtistClick) {
               e.stopPropagation();
               onArtistClick(e);
@@ -266,7 +267,7 @@ export const DSTrackRow: React.FC<DSTrackRowProps> = ({
             title={isLiked ? 'Unlike track' : 'Like track'}
           >
             <span
-              className={`material-symbols-rounded ${isLiked ? 'filled' : ''}`}
+              className={`material-symbols-rounded ${isLiked ? 'filled' : ''}`} aria-hidden="true"
               style={{
                 fontSize: '18px',
                 animation: isLiked ? 'm3HeartBurst 400ms var(--motion-spring-joyful)' : 'none'
@@ -308,7 +309,7 @@ export const DSTrackRow: React.FC<DSTrackRowProps> = ({
               alignItems: 'center'
             }}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
               more_vert
             </span>
           </button>

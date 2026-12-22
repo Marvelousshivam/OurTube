@@ -51,6 +51,61 @@ export const PLAYER_STYLE_CATALOG: PlayerStyleManifest[] = [
     isNew: true
   },
   {
+    style: 'CASSETTE',
+    label: 'Cassette',
+    subtitle: 'The song on tape: reels wind from left to right as it plays',
+    icon: 'voicemail',
+    shapeName: 'cassette',
+    minWidth: 360,
+    supports: ALL,
+    motion: 'Reels turn at the speed their tape calls for; the door swings on a new song',
+    isNew: true
+  },
+  {
+    style: 'POSTER',
+    label: 'Poster',
+    subtitle: 'The title as large as it will go, getting heavier with the music',
+    icon: 'format_size',
+    shapeName: 'poster',
+    minWidth: 360,
+    supports: ALL,
+    motion: 'Letter weight follows loudness',
+    isNew: true
+  },
+  {
+    style: 'STACK',
+    label: 'Stack',
+    subtitle: 'The queue as a pile of covers; throw the top one to skip',
+    icon: 'stacks',
+    shapeName: 'stack',
+    minWidth: 340,
+    supports: ALL,
+    motion: 'Cards fly off with your throw and the pile settles',
+    isNew: true
+  },
+  {
+    style: 'MOTION',
+    label: 'Motion',
+    subtitle: 'The cover across the whole window, moving slowly like film',
+    icon: 'animated_images',
+    shapeName: 'stage',
+    minWidth: 360,
+    supports: ALL,
+    motion: 'A slow pan and zoom, crossfading between songs',
+    isNew: true
+  },
+  {
+    style: 'ZEN',
+    label: 'Zen',
+    subtitle: 'Drifting colour and one line of text, for long sessions',
+    icon: 'spa',
+    shapeName: 'stage',
+    minWidth: 340,
+    supports: ALL,
+    motion: 'Very slow drift; controls appear when you move',
+    isNew: true
+  },
+  {
     style: 'COMPACT',
     label: 'Compact',
     subtitle: 'The mini player, large: art, title, wavy bar, three buttons',

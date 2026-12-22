@@ -302,7 +302,7 @@ export const VideoHomePage: React.FC<VideoHomePageProps> = ({
             }}
           >
             <span
-              className="material-symbols-rounded"
+              className="material-symbols-rounded" aria-hidden="true"
               style={{
                 fontSize: '19px',
                 animation: isRefreshing ? 'otSpin 800ms linear infinite' : 'none'
@@ -357,7 +357,7 @@ export const VideoHomePage: React.FC<VideoHomePageProps> = ({
                   title="Scroll left"
                   style={navArrowButtonStyle}
                 >
-                  <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+                  <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
                     chevron_left
                   </span>
                 </button>
@@ -448,7 +448,7 @@ export const VideoHomePage: React.FC<VideoHomePageProps> = ({
                   title="Scroll right"
                   style={navArrowButtonStyle}
                 >
-                  <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+                  <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
                     chevron_right
                   </span>
                 </button>
@@ -546,7 +546,7 @@ export const VideoHomePage: React.FC<VideoHomePageProps> = ({
               }
             >
               <span
-                className="material-symbols-rounded"
+                className="material-symbols-rounded" aria-hidden="true"
                 style={{
                   fontSize: '18px',
                   animation: isRefreshing ? 'otSpin 800ms linear infinite' : 'none'
@@ -580,7 +580,7 @@ export const VideoHomePage: React.FC<VideoHomePageProps> = ({
             borderRadius: '24px'
           }}
         >
-          <span className="material-symbols-rounded" style={{ fontSize: '48px', color: 'var(--md-sys-color-outline)' }}>
+          <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '48px', color: 'var(--md-sys-color-outline)' }}>
             smart_display
           </span>
           <p style={{ marginTop: '12px', fontSize: '16px', fontWeight: 600, color: 'var(--md-sys-color-on-surface)' }}>
@@ -627,7 +627,7 @@ export const VideoHomePage: React.FC<VideoHomePageProps> = ({
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <span
-                    className="material-symbols-rounded filled"
+                    className="material-symbols-rounded filled" aria-hidden="true"
                     style={{ fontSize: '19px', color: 'var(--md-sys-color-primary)' }}
                   >
                     subscriptions
@@ -747,7 +747,7 @@ export const VideoHomePage: React.FC<VideoHomePageProps> = ({
 
                     {creator.isVerified && (
                       <span
-                        className="material-symbols-rounded filled"
+                        className="material-symbols-rounded filled" aria-hidden="true"
                         style={{
                           fontSize: '14px',
                           color: 'var(--md-sys-color-primary)',
@@ -775,7 +775,7 @@ export const VideoHomePage: React.FC<VideoHomePageProps> = ({
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <span
-                  className="material-symbols-rounded filled"
+                  className="material-symbols-rounded filled" aria-hidden="true"
                   style={{ fontSize: '20px', color: 'var(--md-sys-color-primary)' }}
                 >
                   smart_display

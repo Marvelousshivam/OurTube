@@ -56,6 +56,13 @@ export interface SettingsState {
   dacBitPerfectExclusive: boolean;
   /** Desktop: closing the window hides it to the tray and keeps playing. */
   closeToTray: boolean;
+  /** Desktop: OurTube's own title bar instead of the Windows one. */
+  customTitleBar: boolean;
+  /** Desktop: when Windows starts the app at sign-in, stay in the tray. */
+  startInTray: boolean;
+  /** Desktop: shortcuts that work in any app. Only keys the user changed are stored. */
+  hotkeysEnabled: boolean;
+  hotkeys: Partial<Record<string, string>>;
   /** Output device for the native engine (null = the Windows default). */
   outputDeviceId: string | null;
   /** Exclusive (bit-perfect) or shared, per device id ('default' for the Windows default). */
@@ -121,6 +128,11 @@ export interface SettingsState {
   toggleLosslessAddon: (id: string) => void;
   setDacBitPerfectExclusive: (enabled: boolean) => void;
   setCloseToTray: (enabled: boolean) => void;
+  setCustomTitleBar: (enabled: boolean) => void;
+  setStartInTray: (enabled: boolean) => void;
+  setHotkeysEnabled: (enabled: boolean) => void;
+  /** null = back to the default, '' = no shortcut. */
+  setHotkey: (action: string, keys: string | null) => void;
   setOutputDevice: (deviceId: string | null) => void;
   setDeviceMode: (deviceId: string | null, mode: 'exclusive' | 'shared') => void;
   /** Changes the equalizer of the current output device. */
@@ -224,6 +236,10 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   losslessAddons: getStored<LosslessAddonConfig[]>('ourtube_lossless_addons', []),
   dacBitPerfectExclusive: getStored<boolean>('ourtube_dac_exclusive', false),
   closeToTray: getStored<boolean>('ourtube_close_to_tray', true),
+  customTitleBar: getStored<boolean>('ourtube_custom_title_bar', true),
+  startInTray: getStored<boolean>('ourtube_start_in_tray', true),
+  hotkeysEnabled: getStored<boolean>('ourtube_hotkeys_enabled', false),
+  hotkeys: getStored<Partial<Record<string, string>>>('ourtube_hotkeys', {}),
   outputDeviceId: getStored<string | null>('ourtube_output_device', null),
   deviceModes: getStored<Record<string, 'exclusive' | 'shared'>>('ourtube_device_modes', {}),
   eqProfiles: Object.fromEntries(
@@ -410,6 +426,25 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   setCloseToTray: (enabled: boolean) => {
     setStored('ourtube_close_to_tray', enabled);
     set({ closeToTray: enabled });
+  },
+  setCustomTitleBar: (enabled: boolean) => {
+    setStored('ourtube_custom_title_bar', enabled);
+    set({ customTitleBar: enabled });
+  },
+  setStartInTray: (enabled: boolean) => {
+    setStored('ourtube_start_in_tray', enabled);
+    set({ startInTray: enabled });
+  },
+  setHotkeysEnabled: (enabled: boolean) => {
+    setStored('ourtube_hotkeys_enabled', enabled);
+    set({ hotkeysEnabled: enabled });
+  },
+  setHotkey: (action: string, keys: string | null) => {
+    const next = { ...get().hotkeys };
+    if (keys === null) delete next[action];
+    else next[action] = keys;
+    setStored('ourtube_hotkeys', next);
+    set({ hotkeys: next });
   },
 
   setOutputDevice: (deviceId: string | null) => {

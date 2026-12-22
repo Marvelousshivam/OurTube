@@ -266,7 +266,7 @@ export const KodaVideoTitleCard: React.FC<KodaVideoTitleCardProps> = ({
             }}
           >
             <span
-              className="material-symbols-rounded"
+              className="material-symbols-rounded" aria-hidden="true"
               style={{
                 fontSize: '22px',
                 color: isExpanded

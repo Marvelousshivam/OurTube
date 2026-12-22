@@ -110,7 +110,7 @@ export const TroubleshootingSheet: React.FC = () => {
             color: 'var(--md-sys-color-primary, #a8c7fa)'
           }}
         >
-          <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+          <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
             help_outline
           </span>
         </div>
@@ -162,7 +162,7 @@ export const TroubleshootingSheet: React.FC = () => {
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <span
-                    className="material-symbols-rounded"
+                    className="material-symbols-rounded" aria-hidden="true"
                     style={{ fontSize: '18px', color: 'var(--md-sys-color-primary, #a8c7fa)' }}
                   >
                     {item.icon}
@@ -170,7 +170,7 @@ export const TroubleshootingSheet: React.FC = () => {
                   <span>{item.question}</span>
                 </div>
                 <span
-                  className="material-symbols-rounded"
+                  className="material-symbols-rounded" aria-hidden="true"
                   style={{
                     fontSize: '18px',
                     color: '#8e9099',

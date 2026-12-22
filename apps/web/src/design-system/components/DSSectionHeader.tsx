@@ -32,7 +32,7 @@ export const DSSectionHeader: React.FC<DSSectionHeaderProps> = ({
       <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           {icon && (
-            <span className="material-symbols-rounded" style={{ color: COLOR_TOKENS.primary, fontSize: '24px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ color: COLOR_TOKENS.primary, fontSize: '24px' }}>
               {icon}
             </span>
           )}
@@ -81,7 +81,7 @@ export const DSSectionHeader: React.FC<DSSectionHeaderProps> = ({
           }}
         >
           <span>{actionLabel}</span>
-          <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
+          <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>
             arrow_forward
           </span>
         </button>

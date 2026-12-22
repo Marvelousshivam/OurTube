@@ -2,27 +2,11 @@ import React, { useState } from 'react';
 import { TrackMetadata, RepeatMode } from '../../../types';
 import { ExpressiveScrubber } from '../ExpressiveScrubber';
 import { sizedArtwork, handleArtworkError } from '../../../api/artworkService';
+import { ArtistLink } from '../base/ArtistLink';
+import type { PlayerStyleProps } from '../base/types';
 
-interface GesturePlayerProps {
-  track: TrackMetadata;
-  isPlaying: boolean;
-  currentTime: number;
-  duration: number;
-  isLiked: boolean;
-  repeatMode?: RepeatMode;
-  isShuffled?: boolean;
-  onTogglePlay: () => void;
-  onSeek: (time: number) => void;
-  onNext: () => void;
-  onPrev: () => void;
-  onToggleLike: () => void;
-  onToggleRepeat?: () => void;
-  onToggleShuffle?: () => void;
-  onOpenLyrics: () => void;
-  onOpenQueue: () => void;
-}
 
-export const GesturePlayer: React.FC<GesturePlayerProps> = ({
+export const GesturePlayer: React.FC<PlayerStyleProps> = ({
   track,
   isPlaying,
   currentTime,
@@ -86,6 +70,8 @@ export const GesturePlayer: React.FC<GesturePlayerProps> = ({
         </span>
         <div style={{ display: 'flex', gap: '8px' }}>
           <button
+            aria-label={isLiked ? 'Unlike' : 'Like'}
+            aria-pressed={isLiked}
             onClick={onToggleLike}
             style={{
               background: 'transparent',
@@ -95,7 +81,7 @@ export const GesturePlayer: React.FC<GesturePlayerProps> = ({
               padding: '6px'
             }}
           >
-            <span className={`material-symbols-rounded ${isLiked ? 'filled' : ''}`}>favorite</span>
+            <span className={`material-symbols-rounded ${isLiked ? 'filled' : ''}`} aria-hidden="true">favorite</span>
           </button>
           <button
             onClick={onOpenLyrics}
@@ -108,7 +94,7 @@ export const GesturePlayer: React.FC<GesturePlayerProps> = ({
             }}
             title="Lyrics"
           >
-            <span className="material-symbols-rounded">lyrics</span>
+            <span className="material-symbols-rounded" aria-hidden="true">lyrics</span>
           </button>
           <button
             onClick={onOpenQueue}
@@ -121,7 +107,7 @@ export const GesturePlayer: React.FC<GesturePlayerProps> = ({
             }}
             title="Up Next Queue"
           >
-            <span className="material-symbols-rounded">queue_music</span>
+            <span className="material-symbols-rounded" aria-hidden="true">queue_music</span>
           </button>
         </div>
       </div>
@@ -169,7 +155,7 @@ export const GesturePlayer: React.FC<GesturePlayerProps> = ({
       <div style={{ textAlign: 'center', margin: '12px 0' }}>
         <h2 style={{ fontSize: '24px', fontWeight: 800, margin: '0 0 4px 0' }}>{track.title}</h2>
         <p style={{ fontSize: '16px', fontWeight: 600, color: 'var(--md-sys-color-primary)', margin: 0 }}>
-          {track.artist}
+          <ArtistLink track={track} />
         </p>
       </div>
 
@@ -194,7 +180,7 @@ export const GesturePlayer: React.FC<GesturePlayerProps> = ({
             }}
             title="Shuffle"
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '22px' }}>shuffle</span>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '22px' }}>shuffle</span>
           </button>
 
           <button
@@ -202,7 +188,7 @@ export const GesturePlayer: React.FC<GesturePlayerProps> = ({
             style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'inherit' }}
             title="Previous track"
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '36px' }}>skip_previous</span>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '36px' }}>skip_previous</span>
           </button>
 
           <button
@@ -221,7 +207,7 @@ export const GesturePlayer: React.FC<GesturePlayerProps> = ({
             }}
             title={isPlaying ? 'Pause' : 'Play'}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '32px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '32px' }}>
               {isPlaying ? 'pause' : 'play_arrow'}
             </span>
           </button>
@@ -231,7 +217,7 @@ export const GesturePlayer: React.FC<GesturePlayerProps> = ({
             style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'inherit' }}
             title="Next track"
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '36px' }}>skip_next</span>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '36px' }}>skip_next</span>
           </button>
 
           <button
@@ -245,7 +231,7 @@ export const GesturePlayer: React.FC<GesturePlayerProps> = ({
             }}
             title={`Repeat: ${repeatMode}`}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '22px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '22px' }}>
               {repeatMode === 'one' ? 'repeat_one' : 'repeat'}
             </span>
           </button>

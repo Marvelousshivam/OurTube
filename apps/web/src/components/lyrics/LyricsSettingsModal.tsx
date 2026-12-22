@@ -5,6 +5,7 @@ import { sourceById } from '../../lyrics/sources';
 import { forgetLyricsCache } from '../../lyrics/repository';
 import { bridgeClient } from '../../api/bridgeClient';
 import { usePlayerStore } from '../../store/playerStore';
+import { PRESSABLE } from '../../design-system/pressable';
 
 interface LyricsSettingsModalProps {
   isOpen: boolean;
@@ -127,7 +128,7 @@ export const LyricsSettingsModal: React.FC<LyricsSettingsModalProps> = ({
                 placeItems: 'center'
               }}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '22px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '22px' }}>
                 lyrics
               </span>
             </div>
@@ -170,7 +171,7 @@ export const LyricsSettingsModal: React.FC<LyricsSettingsModalProps> = ({
               cursor: 'pointer'
             }}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
               close
             </span>
           </button>
@@ -188,7 +189,7 @@ export const LyricsSettingsModal: React.FC<LyricsSettingsModalProps> = ({
         >
           {/* Prefer Syllable Timing Card */}
           <div
-            onClick={() => setPreferSyllables(!preferSyllables)}
+            {...PRESSABLE} onClick={() => setPreferSyllables(!preferSyllables)}
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -208,7 +209,7 @@ export const LyricsSettingsModal: React.FC<LyricsSettingsModalProps> = ({
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
-              <span className="material-symbols-rounded" style={{ fontSize: '22px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '22px' }}>
                 auto_awesome
               </span>
               <div style={{ minWidth: 0 }}>
@@ -265,7 +266,7 @@ export const LyricsSettingsModal: React.FC<LyricsSettingsModalProps> = ({
               >
                 {preferSyllables && (
                   <span
-                    className="material-symbols-rounded"
+                    className="material-symbols-rounded" aria-hidden="true"
                     style={{
                       fontSize: '14px',
                       color: 'var(--md-sys-color-primary)',
@@ -294,7 +295,7 @@ export const LyricsSettingsModal: React.FC<LyricsSettingsModalProps> = ({
             }}
           >
             <span
-              className="material-symbols-rounded"
+              className="material-symbols-rounded" aria-hidden="true"
               style={{
                 fontSize: '18px',
                 color: extConnected
@@ -443,7 +444,7 @@ export const LyricsSettingsModal: React.FC<LyricsSettingsModalProps> = ({
                         }}
                       >
                         <span
-                          className="material-symbols-rounded"
+                          className="material-symbols-rounded" aria-hidden="true"
                           style={{ fontSize: '18px' }}
                         >
                           keyboard_arrow_up
@@ -468,7 +469,7 @@ export const LyricsSettingsModal: React.FC<LyricsSettingsModalProps> = ({
                         }}
                       >
                         <span
-                          className="material-symbols-rounded"
+                          className="material-symbols-rounded" aria-hidden="true"
                           style={{ fontSize: '18px' }}
                         >
                           keyboard_arrow_down

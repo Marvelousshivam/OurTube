@@ -13,6 +13,7 @@ import {
   MediaCard,
   M3LoadingIndicator
 } from '../design-system';
+import { PRESSABLE, PRESSABLE_ROW } from '../design-system/pressable';
 
 export interface HomePageProps {
   onOpenPlaylist?: (playlist: { id: string; title: string; subtitle?: string; imageUrl?: string; author?: string }) => void;
@@ -59,7 +60,7 @@ const ScrollNavButtons: React.FC<{
         }}
         title="Scroll left"
       >
-        <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+        <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
           chevron_left
         </span>
       </button>
@@ -89,7 +90,7 @@ const ScrollNavButtons: React.FC<{
         }}
         title="Scroll right"
       >
-        <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+        <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
           chevron_right
         </span>
       </button>
@@ -457,7 +458,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenPlaylist, onOpenArtist
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span
-                className="material-symbols-rounded filled"
+                className="material-symbols-rounded filled" aria-hidden="true"
                 style={{ fontSize: '20px', color: 'var(--md-sys-color-primary)' }}
               >
                 bolt
@@ -498,7 +499,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenPlaylist, onOpenArtist
                   key={`quick-${item.id}-${qIdx}`}
                   onMouseEnter={() => setHoveredQuickId(item.id)}
                   onMouseLeave={() => setHoveredQuickId(null)}
-                  onClick={() => {
+                  {...PRESSABLE_ROW} onClick={() => {
                     if (currentTrack?.id === item.id) {
                       togglePlay();
                     } else {
@@ -608,7 +609,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenPlaylist, onOpenArtist
                         title={liked ? 'Unlike' : 'Like'}
                       >
                         <span
-                          className={`material-symbols-rounded ${liked ? 'filled' : ''}`}
+                          className={`material-symbols-rounded ${liked ? 'filled' : ''}`} aria-hidden="true"
                           style={{
                             fontSize: '18px',
                             animation: liked ? 'm3HeartBurst 380ms var(--m3-spring-spatial-fast)' : 'none'
@@ -639,7 +640,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenPlaylist, onOpenArtist
                         transform: isHovered ? 'scale(1.06)' : 'scale(1)'
                       }}
                     >
-                      <span className="material-symbols-rounded filled" style={{ fontSize: '20px' }}>
+                      <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '20px' }}>
                         {isItemPlaying ? 'pause' : 'play_arrow'}
                       </span>
                     </div>
@@ -703,7 +704,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenPlaylist, onOpenArtist
                   key={track.id}
                   onMouseEnter={() => setHoveredRecentId(track.id)}
                   onMouseLeave={() => setHoveredRecentId(null)}
-                  onClick={() => playTrack(track, recentlyPlayed)}
+                  {...PRESSABLE_ROW} onClick={() => playTrack(track, recentlyPlayed)}
                   style={{
                     flex: '0 0 auto',
                     width: isWideScreen ? '174px' : '140px',
@@ -785,7 +786,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenPlaylist, onOpenArtist
                           }}
                           title="Add to queue"
                         >
-                          <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
+                          <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>
                             queue_music
                           </span>
                         </button>
@@ -812,7 +813,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenPlaylist, onOpenArtist
                         title={liked ? 'Unlike' : 'Like'}
                       >
                         <span
-                          className={`material-symbols-rounded ${liked ? 'filled' : ''}`}
+                          className={`material-symbols-rounded ${liked ? 'filled' : ''}`} aria-hidden="true"
                           style={{
                             fontSize: '16px',
                             animation: liked ? 'm3HeartBurst 380ms var(--m3-spring-spatial-fast)' : 'none'
@@ -844,7 +845,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenPlaylist, onOpenArtist
                         zIndex: 3
                       }}
                     >
-                      <span className="material-symbols-rounded filled" style={{ fontSize: '22px' }}>
+                      <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '22px' }}>
                         {isThisPlaying ? 'graphic_eq' : 'play_arrow'}
                       </span>
                     </div>
@@ -923,7 +924,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenPlaylist, onOpenArtist
                   key={`${item.id}-${idx}`}
                   onMouseEnter={() => setHoveredAlbumId(`${item.id}-${idx}`)}
                   onMouseLeave={() => setHoveredAlbumId(null)}
-                  onClick={() => handleCardClick(item, recentAlbums)}
+                  {...PRESSABLE} onClick={() => handleCardClick(item, recentAlbums)}
                   style={{
                     flex: '0 0 auto',
                     width: isWideScreen ? '174px' : '140px',
@@ -985,7 +986,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenPlaylist, onOpenArtist
                         transition: 'all 200ms var(--m3-spring-spatial-fast)'
                       }}
                     >
-                      <span className="material-symbols-rounded filled" style={{ fontSize: '22px' }}>
+                      <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '22px' }}>
                         play_arrow
                       </span>
                     </div>
@@ -1055,7 +1056,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenPlaylist, onOpenArtist
             }}
             title="View all playlists"
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
               arrow_forward
             </span>
           </button>
@@ -1072,7 +1073,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenPlaylist, onOpenArtist
         >
           {/* Card 1: Liked Songs with 3-Cover Fanned Artwork Stack & Softburst Star Badge */}
           <div
-            onClick={() => {
+            {...PRESSABLE} onClick={() => {
               if (onOpenPlaylist) {
                 onOpenPlaylist({
                   id: 'playlist_LM',
@@ -1149,7 +1150,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenPlaylist, onOpenArtist
                   boxShadow: '0 8px 24px rgba(0,0,0,0.3)'
                 }}
               >
-                <span className="material-symbols-rounded filled" style={{ fontSize: '30px' }}>
+                <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '30px' }}>
                   favorite
                 </span>
               </div>
@@ -1194,7 +1195,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenPlaylist, onOpenArtist
 
           {/* Card 2: Instant Personal Radio / Mix */}
           <div
-            onClick={() => {
+            {...PRESSABLE} onClick={() => {
               if (mixTracks.length > 0) {
                 playTrack(mixTracks[0], mixTracks);
               } else if (onOpenPlaylist) {
@@ -1244,7 +1245,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenPlaylist, onOpenArtist
                   justifyContent: 'center'
                 }}
               >
-                <span className="material-symbols-rounded filled" style={{ fontSize: '30px' }}>
+                <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '30px' }}>
                   radio
                 </span>
               </div>
@@ -1355,7 +1356,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenPlaylist, onOpenArtist
                   key={`${artist.name}-${idx}`}
                   onMouseEnter={() => setHoveredArtistIdx(idx)}
                   onMouseLeave={() => setHoveredArtistIdx(null)}
-                  onClick={() => onOpenArtist?.({ name: artist.name, imageUrl: photo || undefined })}
+                  {...PRESSABLE} onClick={() => onOpenArtist?.({ name: artist.name, imageUrl: photo || undefined })}
                   style={{
                     display: 'flex',
                     flexDirection: 'column',
@@ -1501,7 +1502,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenPlaylist, onOpenArtist
               onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'var(--md-sys-color-surface-container)')}
               title="Play all"
             >
-              <span className="material-symbols-rounded filled" style={{ fontSize: '16px', color: 'var(--md-sys-color-primary)' }}>
+              <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '16px', color: 'var(--md-sys-color-primary)' }}>
                 play_arrow
               </span>
               <span>Play All</span>

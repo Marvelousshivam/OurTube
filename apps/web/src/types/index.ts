@@ -16,7 +16,12 @@ export type PlayerStyle =
   | 'MORPH'
   | 'DIAL'
   | 'VINYL'
-  | 'SPECTRUM';
+  | 'SPECTRUM'
+  | 'CASSETTE'
+  | 'POSTER'
+  | 'STACK'
+  | 'MOTION'
+  | 'ZEN';
 
 export type QueueTier = 'context' | 'user' | 'autoplay';
 

@@ -9,6 +9,7 @@ import type { PlayerStyleProps } from '../base/types';
 import { formatTime } from '../base/types';
 import { ExpressiveButton } from '../base/ExpressiveButton';
 import { WavyBar } from '../base/WavyProgress';
+import { ArtistLink } from '../base/ArtistLink';
 import { ensureStyles } from '../base/ensureStyles';
 import { useLivePlayback } from '../base/useLivePlayback';
 import { readBands } from '../../../audio/audioBands';
@@ -22,32 +23,32 @@ const PEAK_HOLD = 0.35;
 const PEAK_FALL = 1.1;
 
 const CSS = `
-.ots { width: 100%; height: 100%; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: clamp(12px, 2.5vh, 24px); padding: clamp(8px, 2vh, 24px) 20px; box-sizing: border-box; color: var(--md-sys-color-on-surface); max-width: 1180px; margin: 0 auto; }
-.ots-stage { position: relative; min-height: 220px; }
-.ots-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.ots-art { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; overflow: hidden; box-shadow: 0 16px 40px var(--md-sys-elevation-shadow, rgba(0,0,0,0.35)); background: var(--md-sys-color-surface-container-high); }
-.ots-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.ots[data-view='bars'] .ots-art { display: none; }
-.ots-meta { display: flex; align-items: center; gap: 14px; }
-.ots-meta > div { min-width: 0; }
-.ots-thumb { width: 56px; height: 56px; flex: none; border-radius: 14px; object-fit: cover; display: none; }
-.ots[data-view='bars'] .ots-thumb { display: block; }
-.ots-hint { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); font-size: 12.5px; color: var(--md-sys-color-on-surface-variant); white-space: nowrap; }
-.ots-bottom { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 20px; align-items: center; }
-.ots-meta { min-width: 0; }
-.ots-title { margin: 0; font-family: var(--font-display); font-stretch: var(--font-display-stretch, 100%); font-weight: var(--font-display-weight, 800); font-size: clamp(1.3rem, 2.6vw, 2rem); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ots-artist { margin: 2px 0 0; font-size: 15px; font-weight: 600; color: var(--md-sys-color-on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ots-views { display: inline-flex; padding: 4px; gap: 2px; border-radius: 999px; background: var(--md-sys-color-surface-container-high); }
-.ots-views button { border: 0; padding: 8px 14px; border-radius: 999px; background: transparent; color: var(--md-sys-color-on-surface-variant); font: 700 13px/1 var(--font-body, inherit); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background-color 200ms ease, color 200ms ease; }
-.ots-views button[aria-pressed='true'] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
-.ots-views .material-symbols-rounded { font-size: 18px; }
-.ots-progress { grid-column: 1 / -1; }
-.ots-times { grid-column: 1 / -1; display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--md-sys-color-on-surface-variant); margin-top: -6px; }
-.ots-controls { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.ots-controls > div { display: flex; align-items: center; gap: 8px; }
+.otsp { width: 100%; height: 100%; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: clamp(12px, 2.5vh, 24px); padding: clamp(8px, 2vh, 24px) 20px; box-sizing: border-box; color: var(--md-sys-color-on-surface); max-width: 1180px; margin: 0 auto; }
+.otsp-stage { position: relative; min-height: 220px; }
+.otsp-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.otsp-art { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; overflow: hidden; box-shadow: 0 16px 40px var(--md-sys-elevation-shadow, rgba(0,0,0,0.35)); background: var(--md-sys-color-surface-container-high); }
+.otsp-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.otsp[data-view='bars'] .otsp-art { display: none; }
+.otsp-meta { display: flex; align-items: center; gap: 14px; }
+.otsp-meta > div { min-width: 0; }
+.otsp-thumb { width: 56px; height: 56px; flex: none; border-radius: 14px; object-fit: cover; display: none; }
+.otsp[data-view='bars'] .otsp-thumb { display: block; }
+.otsp-hint { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); font-size: 12.5px; color: var(--md-sys-color-on-surface-variant); white-space: nowrap; }
+.otsp-bottom { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 20px; align-items: center; }
+.otsp-meta { min-width: 0; }
+.otsp-title { margin: 0; font-family: var(--font-display); font-stretch: var(--font-display-stretch, 100%); font-weight: var(--font-display-weight, 800); font-size: clamp(1.3rem, 2.6vw, 2rem); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.otsp-artist { margin: 2px 0 0; font-size: 15px; font-weight: 600; color: var(--md-sys-color-on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.otsp-views { display: inline-flex; padding: 4px; gap: 2px; border-radius: 999px; background: var(--md-sys-color-surface-container-high); }
+.otsp-views button { border: 0; padding: 8px 14px; border-radius: 999px; background: transparent; color: var(--md-sys-color-on-surface-variant); font: 700 13px/1 var(--font-body, inherit); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background-color 200ms ease, color 200ms ease; }
+.otsp-views button[aria-pressed='true'] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.otsp-views .material-symbols-rounded { font-size: 18px; }
+.otsp-progress { grid-column: 1 / -1; }
+.otsp-times { grid-column: 1 / -1; display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--md-sys-color-on-surface-variant); margin-top: -6px; }
+.otsp-controls { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.otsp-controls > div { display: flex; align-items: center; gap: 8px; }
 @media (max-width: 560px) {
-  .ots-controls { justify-content: space-between; }
-  .ots-controls > .ots-transport { order: -1; flex-basis: 100%; justify-content: center; }
+  .otsp-controls { justify-content: space-between; }
+  .otsp-controls > .otsp-transport { order: -1; flex-basis: 100%; justify-content: center; }
 }
 `;
 
@@ -96,7 +97,7 @@ export const SpectrumPlayer: React.FC<PlayerStyleProps> = ({
   onOpenLyrics,
   onOpenQueue
 }) => {
-  ensureStyles('ots-spectrum', CSS);
+  ensureStyles('otsp-spectrum', CSS);
   const { getProgress, getLevel, reduceMotion } = useLivePlayback();
   const [view, setView] = useState<View>(readView);
   const [artSize, setArtSize] = useState(160);
@@ -204,34 +205,34 @@ export const SpectrumPlayer: React.FC<PlayerStyleProps> = ({
   const art = sizedArtwork(track.highResThumbnailUrl || track.thumbnailUrl, 544);
 
   return (
-    <div ref={rootRef} className="ots" data-view={view}>
-      <div ref={stageRef} className="ots-stage">
+    <div ref={rootRef} className="otsp" data-view={view}>
+      <div ref={stageRef} className="otsp-stage">
         <canvas ref={canvasRef} aria-hidden="true" />
-        <div className="ots-art" data-keep-round={view === 'radial' ? true : undefined} style={{ width: artSize, height: artSize }}>
+        <div className="otsp-art" data-keep-round={view === 'radial' ? true : undefined} style={{ width: artSize, height: artSize }}>
           {art && <img src={art} alt="" referrerPolicy="no-referrer" onError={handleArtworkError} />}
         </div>
-        {noData && <div className="ots-hint">No sound data from this source yet</div>}
+        {noData && <div className="otsp-hint">No sound data from this source yet</div>}
       </div>
 
-      <div className="ots-bottom">
-        <div className="ots-meta">
-          {art && <img className="ots-thumb" src={art} alt="" referrerPolicy="no-referrer" onError={handleArtworkError} />}
+      <div className="otsp-bottom">
+        <div className="otsp-meta">
+          {art && <img className="otsp-thumb" src={art} alt="" referrerPolicy="no-referrer" onError={handleArtworkError} />}
           <div>
-            <h2 className="ots-title">{track.title}</h2>
-            <p className="ots-artist">{track.artist}</p>
+            <h2 className="otsp-title">{track.title}</h2>
+            <p className="otsp-artist"><ArtistLink track={track} /></p>
           </div>
         </div>
-        <div className="ots-views" role="group" aria-label="Visualizer view">
+        <div className="otsp-views" role="group" aria-label="Visualizer view">
           <button type="button" aria-pressed={view === 'radial'} onClick={() => chooseView('radial')}>
-            <span className="material-symbols-rounded">radio_button_checked</span>
+            <span className="material-symbols-rounded" aria-hidden="true">radio_button_checked</span>
             {isWideScreen && 'Radial'}
           </button>
           <button type="button" aria-pressed={view === 'bars'} onClick={() => chooseView('bars')}>
-            <span className="material-symbols-rounded">equalizer</span>
+            <span className="material-symbols-rounded" aria-hidden="true">equalizer</span>
             {isWideScreen && 'Bars'}
           </button>
         </div>
-        <div className="ots-progress">
+        <div className="otsp-progress">
           <WavyBar
             isPlaying={isPlaying}
             reduceMotion={reduceMotion}
@@ -241,16 +242,16 @@ export const SpectrumPlayer: React.FC<PlayerStyleProps> = ({
             redrawKey={`${track.id}-${view}`}
           />
         </div>
-        <div className="ots-times">
+        <div className="otsp-times">
           <span>{formatTime(currentTime)}</span>
           <span>{formatTime(total)}</span>
         </div>
-        <div className="ots-controls">
+        <div className="otsp-controls">
           <div>
             <ExpressiveButton icon="favorite" label={isLiked ? 'Unlike' : 'Like'} selected={isLiked} onClick={onToggleLike} />
             {onToggleShuffle && <ExpressiveButton icon="shuffle" label="Shuffle" selected={Boolean(isShuffled)} onClick={onToggleShuffle} />}
           </div>
-          <div className="ots-transport">
+          <div className="otsp-transport">
             <ExpressiveButton icon="skip_previous" label="Previous" variant="tonal" size={52} onClick={onPrev} />
             <ExpressiveButton
               icon={isPlaying ? 'pause' : 'play_arrow'}

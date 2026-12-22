@@ -176,7 +176,7 @@ const Row: React.FC<RowProps> = ({
           title="Drag to reorder"
           aria-hidden
         >
-          <span className="material-symbols-rounded">drag_indicator</span>
+          <span className="material-symbols-rounded" aria-hidden="true">drag_indicator</span>
         </span>
       ) : (
         <span style={{ width: current ? 0 : 22, flex: `0 0 ${current ? 0 : 22}px` }} />
@@ -203,12 +203,12 @@ const Row: React.FC<RowProps> = ({
         <div className="otq-actions" onClick={(e) => e.stopPropagation()}>
           {onPlayNext && (
             <button type="button" className="otq-icon" onClick={onPlayNext} title="Play next" aria-label="Play next">
-              <span className="material-symbols-rounded">queue_play_next</span>
+              <span className="material-symbols-rounded" aria-hidden="true">queue_play_next</span>
             </button>
           )}
           {onRemove && (
             <button type="button" className="otq-icon" onClick={onRemove} title="Remove from queue" aria-label="Remove from queue">
-              <span className="material-symbols-rounded">close</span>
+              <span className="material-symbols-rounded" aria-hidden="true">close</span>
             </button>
           )}
         </div>
@@ -407,13 +407,13 @@ export const QueueSheet: React.FC<QueueSheetProps> = ({ isEmbedded = false }) =>
       {!isEmbedded && (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span className="material-symbols-rounded" style={{ color: 'var(--md-sys-color-primary)', fontSize: '22px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ color: 'var(--md-sys-color-primary)', fontSize: '22px' }}>
               queue_music
             </span>
             <h2 style={{ fontSize: '20px', fontWeight: 800, margin: 0 }}>Up next</h2>
           </div>
           <button type="button" className="otq-icon" onClick={() => setQueueOpen(false)} aria-label="Close queue">
-            <span className="material-symbols-rounded">close</span>
+            <span className="material-symbols-rounded" aria-hidden="true">close</span>
           </button>
         </div>
       )}
@@ -421,7 +421,7 @@ export const QueueSheet: React.FC<QueueSheetProps> = ({ isEmbedded = false }) =>
       <div className="otq-summary">
         <span className="otq-summary-text">{summary}</span>
         <button type="button" className="otq-icon" onClick={shuffleUpcoming} disabled={ahead < 2} title="Shuffle what's up next" aria-label="Shuffle what's up next">
-          <span className="material-symbols-rounded">shuffle</span>
+          <span className="material-symbols-rounded" aria-hidden="true">shuffle</span>
         </button>
         <button
           type="button"
@@ -432,7 +432,7 @@ export const QueueSheet: React.FC<QueueSheetProps> = ({ isEmbedded = false }) =>
           aria-label="Save queue as a playlist"
           aria-expanded={saving}
         >
-          <span className="material-symbols-rounded">playlist_add</span>
+          <span className="material-symbols-rounded" aria-hidden="true">playlist_add</span>
         </button>
         <button
           type="button"
@@ -450,7 +450,7 @@ export const QueueSheet: React.FC<QueueSheetProps> = ({ isEmbedded = false }) =>
           title={clearArmed ? 'Click again to clear' : 'Clear up next'}
           aria-label={clearArmed ? 'Click again to clear up next' : 'Clear up next'}
         >
-          <span className="material-symbols-rounded">{clearArmed ? 'delete_forever' : 'clear_all'}</span>
+          <span className="material-symbols-rounded" aria-hidden="true">{clearArmed ? 'delete_forever' : 'clear_all'}</span>
         </button>
       </div>
 
@@ -490,7 +490,7 @@ export const QueueSheet: React.FC<QueueSheetProps> = ({ isEmbedded = false }) =>
               aria-expanded={showHistory}
               style={{ background: 'none', border: 0, cursor: 'pointer', color: 'var(--md-sys-color-on-surface-variant)' }}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '16px', transform: showHistory ? 'rotate(90deg)' : 'none', transition: 'transform 260ms var(--m3-spring-spatial-fast)' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px', transform: showHistory ? 'rotate(90deg)' : 'none', transition: 'transform 260ms var(--m3-spring-spatial-fast)' }}>
                 chevron_right
               </span>
               History ({history.length})

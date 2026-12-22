@@ -7,6 +7,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { TrackMetadata } from '../../types';
 import { sizedArtwork } from '../../api/artworkService';
+import { useModalFocus } from '../../hooks/useModalFocus';
 
 type Shape = 'portrait' | 'square' | 'story';
 type Look = 'artwork' | 'colour';
@@ -175,6 +176,7 @@ async function draw(
 }
 
 export const LyricCardModal: React.FC<Props> = ({ track, lines, onClose }) => {
+  const dialogRef = useModalFocus<HTMLDivElement>();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [shape, setShape] = useState<Shape>('portrait');
   const [look, setLook] = useState<Look>('artwork');
@@ -264,7 +266,9 @@ export const LyricCardModal: React.FC<Props> = ({ track, lines, onClose }) => {
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
+        aria-modal="true"
         aria-label="Lyric card"
         onClick={(e) => e.stopPropagation()}
         style={{

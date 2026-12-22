@@ -17,6 +17,8 @@ import { DiscordPreviewCard } from '../components/settings/DiscordPreviewCard';
 import { PlayerStyleGallery } from '../components/settings/PlayerStyleGallery';
 import { PaletteStudio } from '../components/theme/PaletteStudio';
 import { SoundSheet } from '../components/player/SoundSheet';
+import { noteSection } from '../navigation/router';
+import { DesktopStartupRows, HotkeyRows } from '../components/settings/DesktopSettings';
 import { ScrobbleSettings, scrobbleSubtitle } from '../components/settings/ScrobbleSettings';
 import { KeyboardShortcutsModal } from '../components/settings/KeyboardShortcutsModal';
 import { OurTubeLogo } from '../components/common/OurTubeLogo';
@@ -34,6 +36,7 @@ import {
   testLosslessAddon,
   type LosslessAddonConfig
 } from '../api/losslessAddon';
+import { PRESSABLE } from '../design-system/pressable';
 
 interface DacDeviceInfo {
   deviceName: string;
@@ -116,6 +119,9 @@ function capitalize(str: string): string {
 export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab = 'appearance' }) => {
   const settings = useSettingsStore();
   const [activeTab, setActiveTab] = useState<SettingsTabId>(initialTab);
+  // Opened again at another section (command palette, Back).
+  useEffect(() => setActiveTab(initialTab), [initialTab]);
+  useEffect(() => noteSection(activeTab), [activeTab]);
   const [searchQuery, setSearchQuery] = useState('');
   const [authState, setAuthState] = useState<AuthState>(bridgeClient.getAuthState());
   const [isPaletteStudioOpen, setIsPaletteStudioOpen] = useState(false);
@@ -340,7 +346,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
             maxWidth: '100%'
           }}
         >
-          <span className="material-symbols-rounded" style={{ fontSize: '18px', color: 'var(--md-sys-color-outline)' }}>
+          <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px', color: 'var(--md-sys-color-outline)' }}>
             search
           </span>
           <input
@@ -363,7 +369,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
               onClick={() => setSearchQuery('')}
               style={{ background: 'transparent', border: 'none', color: 'var(--md-sys-color-outline)', cursor: 'pointer', padding: 0 }}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>
                 close
               </span>
             </button>
@@ -394,7 +400,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
                 <React.Fragment key={cat.id}>
                   {idx > 0 && <SettingsDivider />}
                   <div
-                    onClick={() => setActiveTab(cat.id)}
+                    {...PRESSABLE} onClick={() => setActiveTab(cat.id)}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -425,7 +431,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
                           flexShrink: 0
                         }}
                       >
-                        <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+                        <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
                           {cat.icon}
                         </span>
                       </div>
@@ -464,7 +470,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
                     </div>
 
                     <span
-                      className="material-symbols-rounded"
+                      className="material-symbols-rounded" aria-hidden="true"
                       style={{
                         fontSize: '18px',
                         color: isSelected
@@ -661,7 +667,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
                         return (
                           <div
                             key={chan.id}
-                            onClick={() => handleSelectChannel(chan)}
+                            {...PRESSABLE} onClick={() => handleSelectChannel(chan)}
                             style={{
                               display: 'flex',
                               alignItems: 'center',
@@ -716,7 +722,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
                             </div>
 
                             {isCurrent && (
-                              <span className="material-symbols-rounded" style={{ fontSize: '20px', color: 'var(--md-sys-color-primary)' }}>
+                              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px', color: 'var(--md-sys-color-primary)' }}>
                                 check_circle
                               </span>
                             )}
@@ -764,7 +770,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
                 <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                      <span className="material-symbols-rounded" style={{ fontSize: '24px', color: 'var(--md-sys-color-primary)' }}>
+                      <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '24px', color: 'var(--md-sys-color-primary)' }}>
                         palette
                       </span>
                       <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -795,7 +801,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
                       }}
                     >
                       Themes, shapes & motion
-                      <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
+                      <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>
                         chevron_right
                       </span>
                     </button>
@@ -817,7 +823,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
                       return (
                         <div
                           key={pal.id}
-                          onClick={() => settings.setSelectedPaletteId(pal.id)}
+                          {...PRESSABLE} onClick={() => settings.setSelectedPaletteId(pal.id)}
                           style={{
                             display: 'flex',
                             alignItems: 'center',
@@ -1091,7 +1097,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
                             gap: '10px'
                           }}
                         >
-                          <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+                          <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
                             extension_off
                           </span>
                           No extensions configured yet. Paste a manifest URL above (such as your
@@ -1215,7 +1221,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
                                   }}
                                 >
                                   <span
-                                    className="material-symbols-rounded"
+                                    className="material-symbols-rounded" aria-hidden="true"
                                     style={{ fontSize: '18px' }}
                                   >
                                     delete
@@ -1235,7 +1241,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
                 <>
                   <SettingsSectionHeader
                     title="Desktop App"
-                    subtitle="Tray, mini player and window behaviour"
+                    subtitle="Startup, tray, title bar, hotkeys and sound"
                   />
                   <SettingsCard>
                     <SettingsToggleRow
@@ -1246,8 +1252,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
                       onChange={settings.setCloseToTray}
                     />
                     <SettingsDivider />
+                    <DesktopStartupRows />
+                    <SettingsDivider />
+                    <HotkeyRows />
+                    <SettingsDivider />
                     <div style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', gap: '14px' }}>
-                      <span className="material-symbols-rounded" style={{ fontSize: '24px', color: 'var(--md-sys-color-primary)' }}>
+                      <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '24px', color: 'var(--md-sys-color-primary)' }}>
                         graphic_eq
                       </span>
                       <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
@@ -1555,7 +1565,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
                           flexShrink: 0
                         }}
                       >
-                        <span className="material-symbols-rounded" style={{ fontSize: '24px' }}>
+                        <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '24px' }}>
                           {settings.discordConnected ? 'verified_user' : 'forum'}
                         </span>
                       </div>
@@ -1627,7 +1637,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
                       transition: 'all 180ms ease'
                     }}
                   >
-                    <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+                    <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
                       {isDiscordBusy
                         ? 'progress_activity'
                         : settings.discordConnected
@@ -1717,7 +1727,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
                         <span
-                          className="material-symbols-rounded"
+                          className="material-symbols-rounded" aria-hidden="true"
                           style={{ fontSize: '20px', color: 'var(--md-sys-color-primary)' }}
                         >
                           badge
@@ -2012,7 +2022,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, initialTab =
                           gap: '6px'
                         }}
                       >
-                        <span className="material-symbols-rounded" style={{ fontSize: '15px' }}>
+                        <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '15px' }}>
                           download
                         </span>
                         Download Zip

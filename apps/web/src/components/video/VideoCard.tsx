@@ -4,6 +4,7 @@ import { VideoActionMenu } from './VideoActionMenu';
 import { usePlayerStore } from '../../store/playerStore';
 import { useTasteStore } from '../../store/tasteStore';
 import { prefetchVideoStream } from '../../api/streamResolver';
+import { PRESSABLE } from '../../design-system/pressable';
 
 interface VideoCardProps {
   video: VideoItem;
@@ -218,7 +219,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({ video, onClick, className 
                 e.currentTarget.style.transform = 'scale(1)';
               }}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '17px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '17px' }}>
                 headphones
               </span>
             </button>
@@ -303,7 +304,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({ video, onClick, className 
                 'transform 220ms var(--m3-spring-spatial-fast), border-radius 260ms var(--m3-spring-spatial-fast)'
             }}
           >
-            <span className="material-symbols-rounded filled" style={{ fontSize: '26px' }}>
+            <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '26px' }}>
               {isCurrentlyPlaying && isPlaying ? 'equalizer' : 'play_arrow'}
             </span>
           </div>
@@ -376,7 +377,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({ video, onClick, className 
       >
         {/* Interactive Channel Avatar Circle */}
         <div
-          onClick={handleOpenChannel}
+          {...PRESSABLE} onClick={handleOpenChannel}
           title={`View ${video.channelName}`}
           style={{
             width: '36px',
@@ -437,7 +438,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({ video, onClick, className 
 
           {/* Line 1: Full Channel Name + Verified Badge */}
           <div
-            onClick={handleOpenChannel}
+            {...PRESSABLE} onClick={handleOpenChannel}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -469,7 +470,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({ video, onClick, className 
 
             {video.isVerified && (
               <span
-                className="material-symbols-rounded filled"
+                className="material-symbols-rounded filled" aria-hidden="true"
                 title="Verified Creator"
                 style={{
                   fontSize: '14px',
@@ -532,7 +533,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({ video, onClick, className 
             }
             onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
               more_vert
             </span>
           </button>

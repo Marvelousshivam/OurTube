@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { useModalFocus } from '../../hooks/useModalFocus';
 
 interface KeyboardShortcutsModalProps {
   onClose: () => void;
@@ -16,11 +17,14 @@ const SHORTCUTS = [
   { key: 'S / R', desc: 'Toggle shuffle / repeat' },
   { key: 'H', desc: 'Like / favorite track' },
   { key: 'F', desc: 'Toggle fullscreen stage mode' },
+  { key: 'Ctrl + K', desc: 'Search songs, settings and actions' },
+  { key: 'Alt + ← / →', desc: 'Go back / forward (or the mouse side buttons)' },
   { key: '?', desc: 'View keyboard shortcuts cheat sheet' },
   { key: 'Esc', desc: 'Collapse player / Close modal' }
 ];
 
 export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({ onClose }) => {
+  const dialogRef = useModalFocus<HTMLDivElement>();
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -48,6 +52,10 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({ 
       }}
     >
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Keyboard shortcuts"
         onClick={(e) => e.stopPropagation()}
         style={{
           width: '100%',
@@ -66,7 +74,7 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({ 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <span
-              className="material-symbols-rounded"
+              className="material-symbols-rounded" aria-hidden="true"
               style={{ color: 'var(--md-sys-color-primary)', fontSize: '24px' }}
             >
               keyboard
@@ -88,7 +96,7 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({ 
               borderRadius: '50%'
             }}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
               close
             </span>
           </button>

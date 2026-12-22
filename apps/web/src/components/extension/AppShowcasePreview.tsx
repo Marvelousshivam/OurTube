@@ -49,7 +49,7 @@ export const AppShowcasePreview: React.FC<AppShowcasePreviewProps> = ({ onStartS
               letterSpacing: '0.06em'
             }}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '15px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '15px' }}>
               visibility
             </span>
             <span>Interactive App Preview</span>
@@ -77,7 +77,7 @@ export const AppShowcasePreview: React.FC<AppShowcasePreviewProps> = ({ onStartS
             onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
           >
             <span>Ready to Play? Start 60s Setup</span>
-            <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
               arrow_forward
             </span>
           </button>
@@ -152,7 +152,7 @@ export const AppShowcasePreview: React.FC<AppShowcasePreviewProps> = ({ onStartS
                   whiteSpace: 'nowrap'
                 }}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>
                   {tab.icon}
                 </span>
                 <span>{tab.label}</span>
@@ -223,7 +223,7 @@ export const AppShowcasePreview: React.FC<AppShowcasePreviewProps> = ({ onStartS
             <span style={{ fontSize: '13px', fontWeight: 600, color: '#e2e2e6' }}>
               Good afternoon
             </span>
-            <span className="material-symbols-rounded" style={{ fontSize: '16px', color: '#91909a' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px', color: '#91909a' }}>
               expand_more
             </span>
           </div>
@@ -242,7 +242,7 @@ export const AppShowcasePreview: React.FC<AppShowcasePreviewProps> = ({ onStartS
                 color: '#c4c6cf'
               }}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
                 palette
               </span>
             </div>
@@ -258,7 +258,7 @@ export const AppShowcasePreview: React.FC<AppShowcasePreviewProps> = ({ onStartS
                 color: '#c4c6cf'
               }}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
                 settings
               </span>
             </div>
@@ -429,7 +429,7 @@ export const AppShowcasePreview: React.FC<AppShowcasePreviewProps> = ({ onStartS
                     animation: 'm3SatelliteOrbit1 8s ease-in-out infinite alternate'
                   }}
                 >
-                  <span className="material-symbols-rounded" style={{ fontSize: '36px', color: '#ff8a80' }}>
+                  <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '36px', color: '#ff8a80' }}>
                     local_florist
                   </span>
                 </div>
@@ -454,7 +454,7 @@ export const AppShowcasePreview: React.FC<AppShowcasePreviewProps> = ({ onStartS
                     animation: 'm3SatelliteOrbit2 9s ease-in-out infinite alternate'
                   }}
                 >
-                  <span className="material-symbols-rounded" style={{ fontSize: '32px' }}>
+                  <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '32px' }}>
                     music_note
                   </span>
                 </div>
@@ -485,7 +485,7 @@ export const AppShowcasePreview: React.FC<AppShowcasePreviewProps> = ({ onStartS
                   onMouseEnter={(e) => (e.currentTarget.style.transform = 'scale(1.12)')}
                   onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
                 >
-                  <span className="material-symbols-rounded" style={{ fontSize: '32px', marginLeft: isPlayingDemo ? '0' : '2px' }}>
+                  <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '32px', marginLeft: isPlayingDemo ? '0' : '2px' }}>
                     {isPlayingDemo ? 'pause' : 'play_arrow'}
                   </span>
                 </button>
@@ -522,7 +522,7 @@ export const AppShowcasePreview: React.FC<AppShowcasePreviewProps> = ({ onStartS
                   flexShrink: 0
                 }}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '20px', color: '#cfd8dc' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px', color: '#cfd8dc' }}>
                   person
                 </span>
               </div>
@@ -551,7 +551,7 @@ export const AppShowcasePreview: React.FC<AppShowcasePreviewProps> = ({ onStartS
                     alignItems: 'center'
                   }}
                 >
-                  <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+                  <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
                     {isLikedDemo ? 'favorite' : 'favorite_border'}
                   </span>
                 </button>
@@ -572,15 +572,15 @@ export const AppShowcasePreview: React.FC<AppShowcasePreviewProps> = ({ onStartS
                     cursor: 'pointer'
                   }}
                 >
-                  <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+                  <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
                     {isPlayingDemo ? 'pause' : 'play_arrow'}
                   </span>
                 </button>
 
-                <span className="material-symbols-rounded" style={{ fontSize: '20px', color: '#91909a' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px', color: '#91909a' }}>
                   skip_next
                 </span>
-                <span className="material-symbols-rounded" style={{ fontSize: '18px', color: '#91909a' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px', color: '#91909a' }}>
                   volume_up
                 </span>
               </div>
@@ -612,7 +612,7 @@ export const AppShowcasePreview: React.FC<AppShowcasePreviewProps> = ({ onStartS
                   fontWeight: 600
                 }}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>home</span>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>home</span>
                 <span>Home</span>
               </div>
               <div
@@ -626,7 +626,7 @@ export const AppShowcasePreview: React.FC<AppShowcasePreviewProps> = ({ onStartS
                   fontWeight: 500
                 }}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>search</span>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>search</span>
                 <span>Search</span>
               </div>
               <div
@@ -640,7 +640,7 @@ export const AppShowcasePreview: React.FC<AppShowcasePreviewProps> = ({ onStartS
                   fontWeight: 500
                 }}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>video_library</span>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>video_library</span>
                 <span>Library</span>
               </div>
             </div>
@@ -714,7 +714,7 @@ export const AppShowcasePreview: React.FC<AppShowcasePreviewProps> = ({ onStartS
                       boxShadow: '0 12px 32px rgba(229, 115, 115, 0.4)'
                     }}
                   >
-                    <span className="material-symbols-rounded" style={{ fontSize: '40px' }}>music_note</span>
+                    <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '40px' }}>music_note</span>
                   </div>
                   <div style={{ fontSize: '14px', fontWeight: 700, color: '#ffffff' }}>12-Lobed Scallop Cookie Morph</div>
                   <div style={{ fontSize: '12px', color: '#91909a' }}>Morphs live into 5 organic shapes matching each album&apos;s mood</div>
@@ -724,15 +724,15 @@ export const AppShowcasePreview: React.FC<AppShowcasePreviewProps> = ({ onStartS
               {activeStyleDemo === 'bento' && (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 100px)', gap: '10px' }}>
                   <div style={{ backgroundColor: '#21242d', borderRadius: '12px', padding: '12px', textAlign: 'center' }}>
-                    <span className="material-symbols-rounded" style={{ color: '#80cbc4' }}>graphic_eq</span>
+                    <span className="material-symbols-rounded" aria-hidden="true" style={{ color: '#80cbc4' }}>graphic_eq</span>
                     <div style={{ fontSize: '10px', color: '#91909a', marginTop: '4px' }}>Waveform</div>
                   </div>
                   <div style={{ backgroundColor: '#21242d', borderRadius: '12px', padding: '12px', textAlign: 'center' }}>
-                    <span className="material-symbols-rounded" style={{ color: '#a8c7fa' }}>analytics</span>
+                    <span className="material-symbols-rounded" aria-hidden="true" style={{ color: '#a8c7fa' }}>analytics</span>
                     <div style={{ fontSize: '10px', color: '#91909a', marginTop: '4px' }}>Bitrate</div>
                   </div>
                   <div style={{ backgroundColor: '#21242d', borderRadius: '12px', padding: '12px', textAlign: 'center' }}>
-                    <span className="material-symbols-rounded" style={{ color: '#ff8a80' }}>queue_music</span>
+                    <span className="material-symbols-rounded" aria-hidden="true" style={{ color: '#ff8a80' }}>queue_music</span>
                     <div style={{ fontSize: '10px', color: '#91909a', marginTop: '4px' }}>Queue</div>
                   </div>
                 </div>
@@ -753,7 +753,7 @@ export const AppShowcasePreview: React.FC<AppShowcasePreviewProps> = ({ onStartS
                       transform: 'rotate(45deg)'
                     }}
                   >
-                    <span className="material-symbols-rounded" style={{ transform: 'rotate(-45deg)', color: '#ffffff' }}>
+                    <span className="material-symbols-rounded" aria-hidden="true" style={{ transform: 'rotate(-45deg)', color: '#ffffff' }}>
                       rotate_right
                     </span>
                   </div>

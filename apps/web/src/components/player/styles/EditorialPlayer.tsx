@@ -3,31 +3,10 @@ import { TrackMetadata, RepeatMode } from '../../../types';
 import { SonicWaveformScrubber } from '../SonicWaveformScrubber';
 import { sizedArtwork, handleArtworkError } from '../../../api/artworkService';
 import { usePlayerStore } from '../../../store/playerStore';
+import { PRESSABLE, PRESSABLE_ROW } from '../../../design-system/pressable';
+import { ArtistLink } from '../base/ArtistLink';
+import type { PlayerStyleProps } from '../base/types';
 
-interface EditorialPlayerProps {
-  track: TrackMetadata;
-  isPlaying: boolean;
-  currentTime: number;
-  duration: number;
-  isLiked: boolean;
-  repeatMode?: RepeatMode;
-  isShuffled?: boolean;
-  stageMode?: boolean;
-  isWideScreen?: boolean;
-  showLyrics?: boolean;
-  currentLyricLine?: string | null;
-  queueCount?: number;
-  onTogglePlay: () => void;
-  onSeek: (time: number) => void;
-  onNext: () => void;
-  onPrev: () => void;
-  onToggleLike: () => void;
-  onToggleRepeat?: () => void;
-  onToggleShuffle?: () => void;
-  onToggleLyrics: () => void;
-  onOpenQueue: () => void;
-  onOpenSpecs?: () => void;
-}
 
 const SHAPE_NAMES = ['Cookie', 'Arch', 'Gem', 'Octagon', 'Squircle'];
 
@@ -45,7 +24,7 @@ const SHAPES = [
   'polygon(18% 0%, 82% 0%, 100% 18%, 100% 82%, 82% 100%, 18% 100%, 0% 82%, 0% 18%)'
 ];
 
-export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
+export const EditorialPlayer: React.FC<PlayerStyleProps> = ({
   track,
   isPlaying,
   currentTime,
@@ -65,7 +44,7 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
   onToggleLike,
   onToggleRepeat,
   onToggleShuffle,
-  onToggleLyrics,
+  onOpenLyrics,
   onOpenQueue,
   onOpenSpecs
 }) => {
@@ -131,7 +110,7 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
   const LiveLyricPill =
     currentLyricLine && !showLyrics ? (
       <button
-        onClick={onToggleLyrics}
+        onClick={onOpenLyrics}
         style={{
           display: 'inline-flex',
           alignItems: 'center',
@@ -158,7 +137,7 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
         }}
       >
         <span
-          className="material-symbols-rounded"
+          className="material-symbols-rounded" aria-hidden="true"
           style={{
             fontSize: '16px',
             color: 'var(--md-sys-color-primary)',
@@ -246,7 +225,7 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
             <div
               onMouseMove={handleArtworkMouseMove}
               onMouseLeave={handleArtworkMouseLeave}
-              onClick={cycleArtworkShape}
+              {...PRESSABLE_ROW} onClick={cycleArtworkShape}
               style={{
                 position: 'relative',
                 width: '100%',
@@ -335,7 +314,7 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
                 title="Cycle M3 Die-Cut Frame Shape"
               >
                 <span
-                  className="material-symbols-rounded"
+                  className="material-symbols-rounded" aria-hidden="true"
                   style={{ fontSize: '13px', color: 'var(--md-sys-color-primary)' }}
                 >
                   shapes
@@ -386,7 +365,7 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
                     margin: 0
                   }}
                 >
-                  {track.artist}
+                  <ArtistLink track={track} />
                 </p>
 
                 {/* Interactive Audio Quality / Nerd Specs Badge with Live Equalizer */}
@@ -492,7 +471,7 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
                     onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
                   >
                     <span
-                      className="material-symbols-rounded filled"
+                      className="material-symbols-rounded filled" aria-hidden="true"
                       style={{
                         fontSize: '26px',
                         fontVariationSettings: "'FILL' 1",
@@ -539,7 +518,7 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
                   }}
                   title="Next track"
                 >
-                  <span className="material-symbols-rounded" style={{ fontSize: '32px' }}>
+                  <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '32px' }}>
                     skip_next
                   </span>
                 </button>
@@ -568,7 +547,7 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
                   }}
                   title="Previous track"
                 >
-                  <span className="material-symbols-rounded" style={{ fontSize: '32px' }}>
+                  <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '32px' }}>
                     skip_previous
                   </span>
                 </button>
@@ -637,7 +616,7 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
                   title={isLiked ? 'Liked' : 'Like'}
                 >
                   <span
-                    className="material-symbols-rounded"
+                    className="material-symbols-rounded" aria-hidden="true"
                     style={{
                       fontSize: '22px',
                       fontVariationSettings: isLiked ? "'FILL' 1" : "'FILL' 0"
@@ -696,7 +675,7 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
                 }}
                 title="Playback Queue"
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '22px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '22px' }}>
                   playlist_play
                 </span>
                 {queueCount > 0 && (
@@ -737,7 +716,7 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
                 }}
                 title={isShuffled ? 'Shuffle on' : 'Shuffle off'}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '22px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '22px' }}>
                   shuffle
                 </span>
               </button>
@@ -769,14 +748,14 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
                 }}
                 title={`Repeat: ${repeatMode}`}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '22px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '22px' }}>
                   {repeatMode === 'one' ? 'repeat_one' : 'repeat'}
                 </span>
               </button>
 
               {/* Morphing Lyrics Toggle Chip */}
               <button
-                onClick={onToggleLyrics}
+                onClick={onOpenLyrics}
                 style={{
                   height: '48px',
                   padding: '0 16px',
@@ -802,7 +781,7 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
                 }}
                 title={showLyrics ? 'Hide synced lyrics' : 'Show synced lyrics'}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
                   lyrics
                 </span>
                 <span>Lyrics</span>
@@ -842,7 +821,7 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
 
           {/* Centered Die-Cut Scalloped Organic Artwork */}
           <div
-            onClick={cycleArtworkShape}
+            {...PRESSABLE} onClick={cycleArtworkShape}
             style={{
               position: 'relative',
               width: '100%',
@@ -907,7 +886,7 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
                 textOverflow: 'ellipsis'
               }}
             >
-              {track.artist}
+              <ArtistLink track={track} />
             </p>
           </div>
 
@@ -940,7 +919,7 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
                 onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.97)')}
                 onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
               >
-                <span className="material-symbols-rounded filled" style={{ fontSize: '22px' }}>
+                <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '22px' }}>
                   {isPlaying ? 'pause' : 'play_arrow'}
                 </span>
                 <span>{isPlaying ? 'PAUSE' : 'PLAY'}</span>
@@ -966,7 +945,7 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
                 }}
                 title="Next track"
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '26px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '26px' }}>
                   skip_next
                 </span>
               </button>
@@ -994,7 +973,7 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
                 }}
                 title="Previous track"
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '26px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '26px' }}>
                   skip_previous
                 </span>
               </button>
@@ -1055,7 +1034,7 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
               title={isLiked ? 'Liked' : 'Like'}
             >
               <span
-                className="material-symbols-rounded"
+                className="material-symbols-rounded" aria-hidden="true"
                 style={{
                   fontSize: '20px',
                   fontVariationSettings: isLiked ? "'FILL' 1" : "'FILL' 0"
@@ -1082,7 +1061,7 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
               }}
               title="Playback Queue"
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
                 playlist_play
               </span>
             </button>
@@ -1110,7 +1089,7 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
               }}
               title={isShuffled ? 'Shuffle on' : 'Shuffle off'}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
                 shuffle
               </span>
             </button>
@@ -1141,13 +1120,13 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
               }}
               title={`Repeat: ${repeatMode}`}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
                 {repeatMode === 'one' ? 'repeat_one' : 'repeat'}
               </span>
             </button>
 
             <button
-              onClick={onToggleLyrics}
+              onClick={onOpenLyrics}
               style={{
                 width: '42px',
                 height: '42px',
@@ -1170,7 +1149,7 @@ export const EditorialPlayer: React.FC<EditorialPlayerProps> = ({
               }}
               title={showLyrics ? 'Hide synced lyrics' : 'Show synced lyrics'}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
                 lyrics
               </span>
             </button>

@@ -225,13 +225,13 @@ export const AlbumPage: React.FC<AlbumPageProps> = ({ album, onOpenAlbum, onOpen
               >
                 <span className="ota-num">
                   {current ? (
-                    <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+                    <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
                       {isPlaying ? 'equalizer' : 'play_arrow'}
                     </span>
                   ) : (
                     <>
                       <span className="ota-num-text">{i + 1}</span>
-                      <span className="material-symbols-rounded ota-play" style={{ fontSize: '20px' }}>
+                      <span className="material-symbols-rounded ota-play" aria-hidden="true" style={{ fontSize: '20px' }}>
                         play_arrow
                       </span>
                     </>
@@ -259,7 +259,7 @@ export const AlbumPage: React.FC<AlbumPageProps> = ({ album, onOpenAlbum, onOpen
                     toggleLikeTrack(t);
                   }}
                 >
-                  <span className="material-symbols-rounded" style={{ fontSize: '20px', fontVariationSettings: `'FILL' ${isLiked(t.id) ? 1 : 0}` }}>
+                  <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px', fontVariationSettings: `'FILL' ${isLiked(t.id) ? 1 : 0}` }}>
                     favorite
                   </span>
                 </button>

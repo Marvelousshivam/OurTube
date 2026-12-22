@@ -17,6 +17,7 @@ import { useTasteStore } from '../store/tasteStore';
 import { isDesktopApp } from './desktop';
 import { startAudioBands } from '../audio/audioBands';
 import { startSoundSync } from '../audio/soundSync';
+import { startHotkeys } from './hotkeys';
 import { currentThemeTokens } from '../theme/themeEngine';
 
 export interface MiniPlayerSnapshot {
@@ -114,6 +115,9 @@ function runCommand({ action, value }: PlayerCommand): void {
     case 'volume':
       if (typeof value === 'number') store.setVolume(Math.max(0, Math.min(1, value)));
       break;
+    case 'volumeBy':
+      if (typeof value === 'number') store.setVolume(Math.max(0, Math.min(1, store.volume + value)));
+      break;
     case 'like':
       if (store.currentTrack) useTasteStore.getState().toggleLikeTrack(store.currentTrack);
       break;
@@ -130,6 +134,7 @@ export function startDesktopShell(): () => void {
   started = true;
   startAudioBands();
   startSoundSync();
+  const stopHotkeys = startHotkeys();
 
   const unlisteners: Promise<UnlistenFn>[] = [];
   unlisteners.push(listen<PlayerCommand>('player-command', (e) => runCommand(e.payload)));
@@ -221,6 +226,7 @@ export function startDesktopShell(): () => void {
 
   return () => {
     started = false;
+    stopHotkeys();
     unsubscribePlayer();
     unsubscribeTaste();
     unsubscribeSettings();

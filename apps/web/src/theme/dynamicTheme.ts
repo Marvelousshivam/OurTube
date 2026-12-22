@@ -6,7 +6,7 @@ import {
   hexFromArgb
 } from '@material/material-color-utilities';
 import { sizedArtwork } from '../api/artworkService';
-import { applyArtworkTheme } from './themeEngine';
+import { applyArtworkTheme, currentThemeTokens } from './themeEngine';
 
 export interface ExtractedAlbumColors {
   dominant: string;
@@ -16,18 +16,47 @@ export interface ExtractedAlbumColors {
   surface: string;
 }
 
+const FALLBACK_DARK: ExtractedAlbumColors = {
+  dominant: '#23477c',
+  secondary: '#3f4759',
+  accent: '#a8c7fa',
+  tertiary: '#573e5e',
+  surface: '#111318'
+};
+const FALLBACK_LIGHT: ExtractedAlbumColors = {
+  dominant: '#d6e3ff',
+  secondary: '#dae2f9',
+  accent: '#415f91',
+  tertiary: '#fbd7fc',
+  surface: '#ffffff'
+};
+
 /**
- * Extracts 4 coordinated colors for Chromatic Mist and dynamic theming
+ * Colours to use when the artwork can't be read: the current theme's own,
+ * when they match the mode asked for, else a neutral blue set.
  */
-export async function extractPaletteFromImage(imageUrl: string): Promise<ExtractedAlbumColors> {
-  return new Promise((resolve) => {
-    const fallback: ExtractedAlbumColors = {
-      dominant: '#23477c',
-      secondary: '#3f4759',
-      accent: '#a8c7fa',
-      tertiary: '#573e5e',
-      surface: '#111318'
+export function fallbackAlbumColors(dark: boolean): ExtractedAlbumColors {
+  const t = currentThemeTokens();
+  const themeIsDark = typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'dark';
+  if (t['--md-sys-color-primary-container'] && themeIsDark === dark) {
+    return {
+      dominant: t['--md-sys-color-primary-container'],
+      secondary: t['--md-sys-color-secondary-container'],
+      accent: t['--md-sys-color-primary'],
+      tertiary: t['--md-sys-color-tertiary-container'],
+      surface: t['--md-sys-color-surface-container-lowest'] || (dark ? FALLBACK_DARK.surface : FALLBACK_LIGHT.surface)
     };
+  }
+  return dark ? FALLBACK_DARK : FALLBACK_LIGHT;
+}
+
+/**
+ * Extracts 4 coordinated colors for Chromatic Mist and dynamic theming, from
+ * the dark or the light version of the artwork's scheme.
+ */
+export async function extractPaletteFromImage(imageUrl: string, dark = true): Promise<ExtractedAlbumColors> {
+  return new Promise((resolve) => {
+    const fallback = fallbackAlbumColors(dark);
 
     try {
       const img = new Image();
@@ -44,7 +73,7 @@ export async function extractPaletteFromImage(imageUrl: string): Promise<Extract
           }
 
           const hct = Hct.fromInt(seedColor);
-          const scheme = new SchemeExpressive(hct, true, 0);
+          const scheme = new SchemeExpressive(hct, dark, 0);
 
           resolve({
             dominant: hexFromArgb(MaterialDynamicColors.primaryContainer.getArgb(scheme)),

@@ -9,6 +9,7 @@ import type { PlayerStyleProps } from '../base/types';
 import { formatTime } from '../base/types';
 import { ExpressiveButton } from '../base/ExpressiveButton';
 import { WavyBar } from '../base/WavyProgress';
+import { ArtistLink } from '../base/ArtistLink';
 import { ensureStyles } from '../base/ensureStyles';
 import { useLivePlayback } from '../base/useLivePlayback';
 import { sizedArtwork, handleArtworkError } from '../../../api/artworkService';
@@ -234,7 +235,7 @@ export const VinylPlayer: React.FC<PlayerStyleProps> = ({
       <div className="otv-side">
         <div>
           <h2 className="otv-title">{track.title}</h2>
-          <p className="otv-artist">{track.artist}</p>
+          <p className="otv-artist"><ArtistLink track={track} /></p>
         </div>
         <WavyBar
           isPlaying={isPlaying}

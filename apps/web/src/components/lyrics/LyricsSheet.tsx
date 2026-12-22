@@ -183,10 +183,10 @@ export const LyricsSheet: React.FC<LyricsSheetProps> = ({ isEmbedded = false }) 
 
   const stateIcon = (id: LyricsSourceId) => {
     const st = sourceStates[id];
-    if (st === 'pending') return <span className="material-symbols-rounded otls-spin">progress_activity</span>;
-    if (st === 'found') return <span className="material-symbols-rounded">check_circle</span>;
-    if (st === 'missing') return <span className="material-symbols-rounded" style={{ opacity: 0.5 }}>block</span>;
-    return <span className="material-symbols-rounded" style={{ opacity: 0.4 }}>radio_button_unchecked</span>;
+    if (st === 'pending') return <span className="material-symbols-rounded otls-spin" aria-hidden="true">progress_activity</span>;
+    if (st === 'found') return <span className="material-symbols-rounded" aria-hidden="true">check_circle</span>;
+    if (st === 'missing') return <span className="material-symbols-rounded" aria-hidden="true" style={{ opacity: 0.5 }}>block</span>;
+    return <span className="material-symbols-rounded" aria-hidden="true" style={{ opacity: 0.4 }}>radio_button_unchecked</span>;
   };
 
   return (
@@ -204,7 +204,7 @@ export const LyricsSheet: React.FC<LyricsSheetProps> = ({ isEmbedded = false }) 
             </div>
           </div>
           <button type="button" className="otls-btn" onClick={() => setLyricsOpen(false)} aria-label="Close lyrics">
-            <span className="material-symbols-rounded">close</span>
+            <span className="material-symbols-rounded" aria-hidden="true">close</span>
           </button>
         </div>
       )}
@@ -219,7 +219,7 @@ export const LyricsSheet: React.FC<LyricsSheetProps> = ({ isEmbedded = false }) 
             onClick={() => setExtras({ romanize: !romanizeOn })}
             title="Show how to pronounce each line"
           >
-            <span className="material-symbols-rounded">record_voice_over</span>
+            <span className="material-symbols-rounded" aria-hidden="true">record_voice_over</span>
             <span className="otls-label">Pronounce</span>
           </button>
         )}
@@ -231,7 +231,7 @@ export const LyricsSheet: React.FC<LyricsSheetProps> = ({ isEmbedded = false }) 
           onClick={() => setExtras({ translate: !translateOn })}
           title="Show a translation under each line"
         >
-          <span className="material-symbols-rounded">translate</span>
+          <span className="material-symbols-rounded" aria-hidden="true">translate</span>
           <span className="otls-label">Translate</span>
         </button>
         {translateOn && (
@@ -244,7 +244,7 @@ export const LyricsSheet: React.FC<LyricsSheetProps> = ({ isEmbedded = false }) 
             title="Translate into"
           >
             {TRANSLATION_LANGUAGES.find((l) => l.code === lang)?.name ?? lang}
-            <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>expand_more</span>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>expand_more</span>
           </button>
         )}
         <span className="otls-sep" />
@@ -256,7 +256,7 @@ export const LyricsSheet: React.FC<LyricsSheetProps> = ({ isEmbedded = false }) 
           title="Smaller text"
           aria-label="Smaller text"
         >
-          <span className="material-symbols-rounded">text_decrease</span>
+          <span className="material-symbols-rounded" aria-hidden="true">text_decrease</span>
         </button>
         <button
           type="button"
@@ -266,7 +266,7 @@ export const LyricsSheet: React.FC<LyricsSheetProps> = ({ isEmbedded = false }) 
           title="Larger text"
           aria-label="Larger text"
         >
-          <span className="material-symbols-rounded">text_increase</span>
+          <span className="material-symbols-rounded" aria-hidden="true">text_increase</span>
         </button>
         <div style={{ flex: '1 1 0', minWidth: 0 }} data-shrink />
         <button
@@ -281,7 +281,7 @@ export const LyricsSheet: React.FC<LyricsSheetProps> = ({ isEmbedded = false }) 
           title="Share lines as an image"
           aria-label="Share lines as an image"
         >
-          <span className="material-symbols-rounded">ios_share</span>
+          <span className="material-symbols-rounded" aria-hidden="true">ios_share</span>
         </button>
         <button
           type="button"
@@ -292,7 +292,7 @@ export const LyricsSheet: React.FC<LyricsSheetProps> = ({ isEmbedded = false }) 
           title={`Lyrics source: ${sourceLabel}`}
           data-shrink
         >
-          <span className="material-symbols-rounded">{isLyricsLoading ? 'progress_activity' : 'library_music'}</span>
+          <span className="material-symbols-rounded" aria-hidden="true">{isLyricsLoading ? 'progress_activity' : 'library_music'}</span>
           <span className="otls-source">{selectedSource ? sourceLabel : lyricsData?.provider ?? 'Auto'}</span>
         </button>
         <button
@@ -304,7 +304,7 @@ export const LyricsSheet: React.FC<LyricsSheetProps> = ({ isEmbedded = false }) 
           title="Timing and more"
           aria-label="Timing and more"
         >
-          <span className="material-symbols-rounded">more_vert</span>
+          <span className="material-symbols-rounded" aria-hidden="true">more_vert</span>
         </button>
       </div>
 
@@ -370,7 +370,7 @@ export const LyricsSheet: React.FC<LyricsSheetProps> = ({ isEmbedded = false }) 
                 setMenu(null);
               }}
             >
-              <span className="material-symbols-rounded">swap_horiz</span>
+              <span className="material-symbols-rounded" aria-hidden="true">swap_horiz</span>
               Wrong lyrics? Try the next source
             </button>
           )}
@@ -385,7 +385,7 @@ export const LyricsSheet: React.FC<LyricsSheetProps> = ({ isEmbedded = false }) 
               setMenu(null);
             }}
           >
-            <span className="material-symbols-rounded">auto_awesome</span>
+            <span className="material-symbols-rounded" aria-hidden="true">auto_awesome</span>
             Best available
           </button>
           {sources.map((id) => (
@@ -413,18 +413,18 @@ export const LyricsSheet: React.FC<LyricsSheetProps> = ({ isEmbedded = false }) 
           <h4>Timing for this song</h4>
           <div className="otls-timing">
             <button type="button" className="otls-btn" onClick={() => setLyricsTimingOffsetMs(offsetMs - 250)} aria-label="Lyrics earlier by a quarter second" title="Earlier">
-              <span className="material-symbols-rounded">remove</span>
+              <span className="material-symbols-rounded" aria-hidden="true">remove</span>
             </button>
             <span>{offsetText(offsetMs)}</span>
             <button type="button" className="otls-btn" onClick={() => setLyricsTimingOffsetMs(offsetMs + 250)} aria-label="Lyrics later by a quarter second" title="Later">
-              <span className="material-symbols-rounded">add</span>
+              <span className="material-symbols-rounded" aria-hidden="true">add</span>
             </button>
             <button type="button" className="otls-btn" onClick={() => setLyricsTimingOffsetMs(0)} disabled={!offsetMs} aria-label="Reset timing" title="Reset">
-              <span className="material-symbols-rounded">restart_alt</span>
+              <span className="material-symbols-rounded" aria-hidden="true">restart_alt</span>
             </button>
           </div>
           <button type="button" className="otls-item" onClick={download} disabled={!hasLyrics}>
-            <span className="material-symbols-rounded">download</span>
+            <span className="material-symbols-rounded" aria-hidden="true">download</span>
             Download lyrics
             <small>{lyricsData?.wordSynced ? '.ttml' : '.lrc'}</small>
           </button>
@@ -436,7 +436,7 @@ export const LyricsSheet: React.FC<LyricsSheetProps> = ({ isEmbedded = false }) 
               setSettingsOpen(true);
             }}
           >
-            <span className="material-symbols-rounded">tune</span>
+            <span className="material-symbols-rounded" aria-hidden="true">tune</span>
             Lyrics sources and order
           </button>
         </div>
@@ -459,12 +459,12 @@ export const LyricsSheet: React.FC<LyricsSheetProps> = ({ isEmbedded = false }) 
         <div className="otls-empty">
           {isLyricsLoading ? (
             <>
-              <span className="material-symbols-rounded otls-spin">progress_activity</span>
+              <span className="material-symbols-rounded otls-spin" aria-hidden="true">progress_activity</span>
               <div>Looking for lyrics…</div>
             </>
           ) : (
             <>
-              <span className="material-symbols-rounded">lyrics</span>
+              <span className="material-symbols-rounded" aria-hidden="true">lyrics</span>
               <div style={{ fontWeight: 700, color: 'var(--md-sys-color-on-surface)' }}>No lyrics found</div>
               <div style={{ fontSize: '13px' }}>
                 {selectedSource ? `${sourceById(selectedSource)?.label ?? selectedSource} doesn't have this song.` : 'None of your lyrics sources have this song.'}

@@ -3,6 +3,7 @@ import { VideoItem } from '../../types';
 import { usePlayerStore } from '../../store/playerStore';
 import { useTasteStore } from '../../store/tasteStore';
 import { prefetchVideoStream } from '../../api/streamResolver';
+import { PRESSABLE } from '../../design-system/pressable';
 
 interface VideoCinemaStageProps {
   lead: VideoItem;
@@ -254,7 +255,7 @@ export const VideoCinemaStage: React.FC<VideoCinemaStageProps> = ({
                 zIndex: 2
               }}
             >
-              <span className="material-symbols-rounded filled" style={{ fontSize: '32px' }}>
+              <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '32px' }}>
                 play_arrow
               </span>
             </div>
@@ -275,7 +276,7 @@ export const VideoCinemaStage: React.FC<VideoCinemaStageProps> = ({
             >
               {/* Creator Glass Pill */}
               <div
-                onClick={(e) => {
+                {...PRESSABLE} onClick={(e) => {
                   e.stopPropagation();
                   openChannel({
                     id: activeItem.channelId,
@@ -341,7 +342,7 @@ export const VideoCinemaStage: React.FC<VideoCinemaStageProps> = ({
 
                 {activeItem.isVerified && (
                   <span
-                    className="material-symbols-rounded filled"
+                    className="material-symbols-rounded filled" aria-hidden="true"
                     style={{
                       fontSize: '15px',
                       color: 'var(--md-sys-color-primary)',
@@ -404,7 +405,7 @@ export const VideoCinemaStage: React.FC<VideoCinemaStageProps> = ({
                   }}
                 >
                   <span
-                    className="material-symbols-rounded filled"
+                    className="material-symbols-rounded filled" aria-hidden="true"
                     style={{ fontSize: '14px', color: 'var(--md-sys-color-primary)' }}
                   >
                     auto_awesome
@@ -507,7 +508,7 @@ export const VideoCinemaStage: React.FC<VideoCinemaStageProps> = ({
                     'border-radius 300ms var(--m3-spring-spatial-fast), transform 180ms var(--m3-spring-spatial-fast), box-shadow 200ms ease'
                 }}
               >
-                <span className="material-symbols-rounded filled" style={{ fontSize: '22px' }}>
+                <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '22px' }}>
                   {isActivePlaying ? 'equalizer' : 'play_arrow'}
                 </span>
                 <span>
@@ -551,7 +552,7 @@ export const VideoCinemaStage: React.FC<VideoCinemaStageProps> = ({
                     'border-radius 300ms var(--m3-spring-spatial-fast), transform 180ms ease'
                 }}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '19px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '19px' }}>
                   headphones
                 </span>
                 <span>Listen</span>
@@ -594,7 +595,7 @@ export const VideoCinemaStage: React.FC<VideoCinemaStageProps> = ({
                 }}
               >
                 <span
-                  className={`material-symbols-rounded ${activeInWatchLater ? 'filled' : ''}`}
+                  className={`material-symbols-rounded ${activeInWatchLater ? 'filled' : ''}`} aria-hidden="true"
                   style={{ fontSize: '18px' }}
                 >
                   {activeInWatchLater ? 'task_alt' : 'schedule'}
@@ -667,7 +668,7 @@ export const VideoCinemaStage: React.FC<VideoCinemaStageProps> = ({
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span
-                className="material-symbols-rounded filled"
+                className="material-symbols-rounded filled" aria-hidden="true"
                 style={{ fontSize: '18px', color: 'var(--md-sys-color-primary)' }}
               >
                 {hasResumeInStack ? 'history' : 'bolt'}
@@ -877,7 +878,7 @@ export const VideoCinemaStage: React.FC<VideoCinemaStageProps> = ({
                         </span>
                         {video.isVerified && (
                           <span
-                            className="material-symbols-rounded filled"
+                            className="material-symbols-rounded filled" aria-hidden="true"
                             style={{
                               fontSize: '13px',
                               color: 'var(--md-sys-color-primary)',
@@ -931,7 +932,7 @@ export const VideoCinemaStage: React.FC<VideoCinemaStageProps> = ({
                       transition: 'all 220ms var(--m3-spring-spatial-fast)'
                     }}
                   >
-                    <span className="material-symbols-rounded filled" style={{ fontSize: '20px' }}>
+                    <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '20px' }}>
                       play_arrow
                     </span>
                   </div>

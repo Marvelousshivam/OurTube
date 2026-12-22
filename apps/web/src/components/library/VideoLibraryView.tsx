@@ -5,6 +5,7 @@ import { useTasteStore } from '../../store/tasteStore';
 import { VideoCard } from '../video/VideoCard';
 import { VideoCardSkeleton } from '../video/VideoCardSkeleton';
 import { bridgeClient } from '../../api/bridgeClient';
+import { PRESSABLE } from '../../design-system/pressable';
 
 export interface VideoLibraryViewProps {
   onPlayVideo: (video: VideoItem) => void;
@@ -333,7 +334,7 @@ export const VideoLibraryView: React.FC<VideoLibraryViewProps> = ({ onPlayVideo,
           }}
         >
           <span
-            className="material-symbols-rounded"
+            className="material-symbols-rounded" aria-hidden="true"
             style={{
               fontSize: '18px',
               animation: isRefreshing ? 'kodaSpin 1s linear infinite' : 'none'
@@ -371,7 +372,7 @@ export const VideoLibraryView: React.FC<VideoLibraryViewProps> = ({ onPlayVideo,
           onClick={() => setActiveTab('playlists')}
           style={filterPillStyle(activeTab === 'playlists')}
         >
-          <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
+          <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>
             playlist_play
           </span>
           <span>Playlists ({playlists.length})</span>
@@ -382,7 +383,7 @@ export const VideoLibraryView: React.FC<VideoLibraryViewProps> = ({ onPlayVideo,
           onClick={() => setActiveTab('history')}
           style={filterPillStyle(activeTab === 'history')}
         >
-          <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
+          <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>
             history
           </span>
           <span>History ({historyVideos.length})</span>
@@ -393,7 +394,7 @@ export const VideoLibraryView: React.FC<VideoLibraryViewProps> = ({ onPlayVideo,
           onClick={() => setActiveTab('watchLater')}
           style={filterPillStyle(activeTab === 'watchLater')}
         >
-          <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
+          <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>
             watch_later
           </span>
           <span>Watch Later ({watchLaterVideos.length})</span>
@@ -404,7 +405,7 @@ export const VideoLibraryView: React.FC<VideoLibraryViewProps> = ({ onPlayVideo,
           onClick={() => setActiveTab('liked')}
           style={filterPillStyle(activeTab === 'liked')}
         >
-          <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
+          <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>
             thumb_up
           </span>
           <span>Liked Videos ({likedVideos.length})</span>
@@ -431,7 +432,7 @@ export const VideoLibraryView: React.FC<VideoLibraryViewProps> = ({ onPlayVideo,
         >
           {/* Left: Thumbnail Preview with Red Progress Bar */}
           <div
-            onClick={() => onPlayVideo(continueWatchingVideo)}
+            {...PRESSABLE} onClick={() => onPlayVideo(continueWatchingVideo)}
             style={{
               position: 'relative',
               width: '260px',
@@ -477,7 +478,7 @@ export const VideoLibraryView: React.FC<VideoLibraryViewProps> = ({ onPlayVideo,
                   boxShadow: '0 4px 12px rgba(0,0,0,0.4)'
                 }}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '26px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '26px' }}>
                   play_arrow
                 </span>
               </div>
@@ -525,7 +526,7 @@ export const VideoLibraryView: React.FC<VideoLibraryViewProps> = ({ onPlayVideo,
                 marginBottom: '8px'
               }}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '14px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '14px' }}>
                 play_circle
               </span>
               <span>Continue Watching</span>
@@ -580,7 +581,7 @@ export const VideoLibraryView: React.FC<VideoLibraryViewProps> = ({ onPlayVideo,
               onMouseEnter={(e) => (e.currentTarget.style.transform = 'scale(1.04)')}
               onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
                 resume
               </span>
               <span>Resume Video</span>
@@ -610,7 +611,7 @@ export const VideoLibraryView: React.FC<VideoLibraryViewProps> = ({ onPlayVideo,
           }}
         >
           <span
-            className="material-symbols-rounded"
+            className="material-symbols-rounded" aria-hidden="true"
             style={{
               position: 'absolute',
               left: '12px',
@@ -682,7 +683,7 @@ export const VideoLibraryView: React.FC<VideoLibraryViewProps> = ({ onPlayVideo,
               borderRadius: '24px'
             }}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '48px', color: 'var(--md-sys-color-outline)' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '48px', color: 'var(--md-sys-color-outline)' }}>
               playlist_play
             </span>
             <p style={{ marginTop: '14px', fontSize: '16px', fontWeight: 600, color: 'var(--md-sys-color-on-surface)' }}>
@@ -778,7 +779,7 @@ export const VideoLibraryView: React.FC<VideoLibraryViewProps> = ({ onPlayVideo,
                         color: 'var(--md-sys-color-outline)'
                       }}
                     >
-                      <span className="material-symbols-rounded" style={{ fontSize: '40px' }}>
+                      <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '40px' }}>
                         playlist_play
                       </span>
                     </div>
@@ -801,7 +802,7 @@ export const VideoLibraryView: React.FC<VideoLibraryViewProps> = ({ onPlayVideo,
                       color: '#fff'
                     }}
                   >
-                    <span className="material-symbols-rounded" style={{ fontSize: '14px' }}>
+                    <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '14px' }}>
                       playlist_play
                     </span>
                     <span>{pl.videoCountText || 'Playlist'}</span>
@@ -848,7 +849,7 @@ export const VideoLibraryView: React.FC<VideoLibraryViewProps> = ({ onPlayVideo,
             borderRadius: '24px'
           }}
         >
-          <span className="material-symbols-rounded" style={{ fontSize: '48px', color: 'var(--md-sys-color-outline)' }}>
+          <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '48px', color: 'var(--md-sys-color-outline)' }}>
             history
           </span>
           <p style={{ marginTop: '14px', fontSize: '16px', fontWeight: 600, color: 'var(--md-sys-color-on-surface)' }}>

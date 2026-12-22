@@ -31,7 +31,7 @@ export const UpdateBanner: React.FC = () => {
       style={{
         position: 'fixed',
         right: 20,
-        top: 20,
+        top: 'calc(20px + var(--titlebar-h, 0px))',
         zIndex: 9998,
         width: 320,
         padding: '14px 16px',
@@ -47,7 +47,7 @@ export const UpdateBanner: React.FC = () => {
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <span
-          className="material-symbols-rounded"
+          className="material-symbols-rounded" aria-hidden="true"
           style={{ fontSize: 22, color: 'var(--md-sys-color-primary)' }}
         >
           system_update

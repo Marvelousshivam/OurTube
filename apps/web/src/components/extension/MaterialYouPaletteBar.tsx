@@ -55,7 +55,7 @@ export const MaterialYouPaletteBar: React.FC<MaterialYouPaletteBarProps> = ({ on
           whiteSpace: 'nowrap'
         }}
       >
-        <span className="material-symbols-rounded" style={{ fontSize: '15px' }}>
+        <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '15px' }}>
           palette
         </span>
         <span>Material You:</span>

@@ -6,6 +6,7 @@ import { getLivePlayheadSnapshot } from '../../hooks/useSmoothPlayhead';
 import { sizedArtwork, handleArtworkError } from '../../api/artworkService';
 import { SHAPES } from '../../design-system/tokens';
 import { M3LoadingIndicator } from '../common/M3LoadingIndicator';
+import { PRESSABLE, PRESSABLE_ROW } from '../../design-system/pressable';
 
 export interface MiniPlayerProps {
   isDockHidden?: boolean;
@@ -258,6 +259,8 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ isDockHidden = false, on
 
   return (
     <div
+      {...PRESSABLE_ROW}
+      aria-label={`Open the player. ${currentTrack?.title ?? ''}`}
       onClick={() => setExpanded(true)}
       onMouseDown={() => setIsPressingCard(true)}
       onMouseUp={() => setIsPressingCard(false)}
@@ -410,7 +413,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ isDockHidden = false, on
                   }}
                 >
                   <span
-                    className="material-symbols-rounded"
+                    className="material-symbols-rounded" aria-hidden="true"
                     style={{ fontSize: '20px', color: '#fff' }}
                   >
                     keyboard_arrow_up
@@ -477,7 +480,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ isDockHidden = false, on
                 {currentLyricLine ? (
                   <span
                     key={currentLyricLine}
-                    onClick={(e) => {
+                    {...PRESSABLE} onClick={(e) => {
                       e.stopPropagation();
                       setLyricsOpen(true);
                       setExpanded(true);
@@ -497,7 +500,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ isDockHidden = false, on
                     }}
                   >
                     <span
-                      className="material-symbols-rounded"
+                      className="material-symbols-rounded" aria-hidden="true"
                       style={{ fontSize: '13px', flexShrink: 0 }}
                     >
                       lyrics
@@ -514,7 +517,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ isDockHidden = false, on
                   </span>
                 ) : (
                   <span
-                    onClick={(e) => {
+                    {...PRESSABLE} onClick={(e) => {
                       if (onOpenArtist) {
                         e.stopPropagation();
                         onOpenArtist({ name: currentTrack.artist });
@@ -702,6 +705,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ isDockHidden = false, on
               }}
             >
               <button
+                aria-label="Like" aria-pressed={liked}
                 onClick={handleLikeToggle}
                 style={{
                   width: '36px',
@@ -736,7 +740,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ isDockHidden = false, on
                 }}
               >
                 <span
-                  className={`material-symbols-rounded ${liked ? 'filled' : ''}`}
+                  className={`material-symbols-rounded ${liked ? 'filled' : ''}`} aria-hidden="true"
                   style={{ fontSize: '20px' }}
                 >
                   favorite
@@ -783,6 +787,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ isDockHidden = false, on
             >
               {/* Skip Previous Button */}
               <button
+                aria-label="Previous song"
                 onClick={handlePrevTrack}
                 style={{
                   background: 'transparent',
@@ -807,7 +812,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ isDockHidden = false, on
                   e.currentTarget.style.backgroundColor = 'transparent';
                 }}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '21px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '21px' }}>
                   skip_previous
                 </span>
               </button>
@@ -822,7 +827,8 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ isDockHidden = false, on
                 }}
               >
                 <button
-                  onClick={handlePlayToggle}
+                  aria-label={isPlaying ? 'Pause' : 'Play'}
+                onClick={handlePlayToggle}
                   style={{
                     width: '40px',
                     height: '40px',
@@ -854,7 +860,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ isDockHidden = false, on
                     if (!isPlayPopping) e.currentTarget.style.transform = 'scale(1)';
                   }}
                 >
-                  <span className="material-symbols-rounded filled" style={{ fontSize: '23px' }}>
+                  <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '23px' }}>
                     {isPlaying ? 'pause' : 'play_arrow'}
                   </span>
                 </button>
@@ -874,6 +880,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ isDockHidden = false, on
 
               {/* Skip Next Button with Tactile Forward Spring Nudge */}
               <button
+                aria-label="Next song"
                 onClick={handleNextTrack}
                 style={{
                   background: 'transparent',
@@ -902,7 +909,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ isDockHidden = false, on
                   if (!isSkipping) e.currentTarget.style.transform = 'scale(1)';
                 }}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '21px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '21px' }}>
                   skip_next
                 </span>
               </button>
@@ -926,6 +933,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ isDockHidden = false, on
               }}
             >
               <button
+                aria-label={isMuted ? 'Unmute' : 'Mute'}
                 onClick={toggleMute}
                 style={{
                   background: 'transparent',
@@ -944,7 +952,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ isDockHidden = false, on
                 onMouseEnter={(e) => (e.currentTarget.style.transform = 'scale(1.1)')}
                 onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
                   {isMuted || volume === 0
                     ? 'volume_off'
                     : volume > 0.5
@@ -966,6 +974,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ isDockHidden = false, on
               >
                 <input
                   type="range"
+                  aria-label="Volume"
                   min="0"
                   max="1"
                   step="0.01"

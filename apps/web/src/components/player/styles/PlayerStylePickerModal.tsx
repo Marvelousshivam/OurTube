@@ -1,6 +1,8 @@
 import React from 'react';
 import { PlayerStyle } from '../../../types';
 import { PLAYER_STYLE_CATALOG } from './PlayerStyleCatalog';
+import { PRESSABLE } from '../../../design-system/pressable';
+import { useModalFocus } from '../../../hooks/useModalFocus';
 
 interface PlayerStylePickerModalProps {
   currentStyle: PlayerStyle;
@@ -9,13 +11,11 @@ interface PlayerStylePickerModalProps {
   onClose: () => void;
 }
 
-export const PlayerStylePickerModal: React.FC<PlayerStylePickerModalProps> = ({
-  currentStyle,
-  isOpen,
-  onSelectStyle,
-  onClose
-}) => {
-  if (!isOpen) return null;
+export const PlayerStylePickerModal: React.FC<PlayerStylePickerModalProps> = (props) =>
+  props.isOpen ? <PickerDialog {...props} /> : null;
+
+const PickerDialog: React.FC<PlayerStylePickerModalProps> = ({ currentStyle, onSelectStyle, onClose }) => {
+  const dialogRef = useModalFocus<HTMLDivElement>();
 
   return (
     <div
@@ -33,6 +33,10 @@ export const PlayerStylePickerModal: React.FC<PlayerStylePickerModalProps> = ({
       }}
     >
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Player styles"
         onClick={(e) => e.stopPropagation()}
         style={{
           width: '100%',
@@ -67,7 +71,7 @@ export const PlayerStylePickerModal: React.FC<PlayerStylePickerModalProps> = ({
               padding: '6px'
             }}
           >
-            <span className="material-symbols-rounded">close</span>
+            <span className="material-symbols-rounded" aria-hidden="true">close</span>
           </button>
         </div>
 
@@ -87,7 +91,7 @@ export const PlayerStylePickerModal: React.FC<PlayerStylePickerModalProps> = ({
             return (
               <div
                 key={item.style}
-                onClick={() => {
+                {...PRESSABLE} onClick={() => {
                   onSelectStyle(item.style);
                   onClose();
                 }}
@@ -126,7 +130,7 @@ export const PlayerStylePickerModal: React.FC<PlayerStylePickerModalProps> = ({
                     justifyContent: 'center'
                   }}
                 >
-                  <span className="material-symbols-rounded">{item.icon}</span>
+                  <span className="material-symbols-rounded" aria-hidden="true">{item.icon}</span>
                 </div>
 
                 <div style={{ flex: 1 }}>
@@ -162,7 +166,7 @@ export const PlayerStylePickerModal: React.FC<PlayerStylePickerModalProps> = ({
                 </div>
 
                 {isSelected && (
-                  <span className="material-symbols-rounded" style={{ color: 'var(--md-sys-color-primary)' }}>
+                  <span className="material-symbols-rounded" aria-hidden="true" style={{ color: 'var(--md-sys-color-primary)' }}>
                     check
                   </span>
                 )}

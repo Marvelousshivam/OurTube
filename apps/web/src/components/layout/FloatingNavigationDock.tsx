@@ -1,6 +1,8 @@
 import React from 'react';
 
-export type NavTab = 'home' | 'search' | 'subscriptions' | 'library' | 'settings';
+import type { NavTab } from '../../navigation/router';
+
+export type { NavTab };
 
 export interface FloatingNavigationDockProps {
   currentTab: NavTab;
@@ -124,7 +126,7 @@ export const FloatingNavigationDock: React.FC<FloatingNavigationDockProps> = ({
             title={item.label}
           >
             <span
-              className={`material-symbols-rounded ${isActive ? 'filled' : ''}`}
+              className={`material-symbols-rounded ${isActive ? 'filled' : ''}`} aria-hidden="true"
               style={{
                 fontSize: '20px',
                 transition: 'transform 240ms var(--m3-spring-spatial-fast)',

@@ -12,6 +12,7 @@ import type { PlayerStyleProps } from '../base/types';
 import { formatTime } from '../base/types';
 import { ExpressiveButton } from '../base/ExpressiveButton';
 import { WavyBar } from '../base/WavyProgress';
+import { ArtistLink } from '../base/ArtistLink';
 import { ensureStyles } from '../base/ensureStyles';
 import { useLivePlayback } from '../base/useLivePlayback';
 import { usePlayerStore } from '../../../store/playerStore';
@@ -141,7 +142,7 @@ export const StagePlayer: React.FC<StagePlayerProps> = ({
             <div className="ots-side">
               <img src={artUrl} alt="" referrerPolicy="no-referrer" draggable={false} />
               <div className="ots-side-title">{track.title}</div>
-              <div className="ots-side-artist">{track.artist}</div>
+              <div className="ots-side-artist"><ArtistLink track={track} /></div>
             </div>
             <div className="ots-lyrics">
               <LyricsView
@@ -158,7 +159,7 @@ export const StagePlayer: React.FC<StagePlayerProps> = ({
               {track.title}
             </div>
             <div className="ots-side-artist" style={{ fontSize: 18 }}>
-              {track.artist}
+              <ArtistLink track={track} />
             </div>
             {!showArt && (
               <div style={{ fontSize: 13, opacity: 0.6 }}>

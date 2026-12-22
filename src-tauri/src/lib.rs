@@ -1,8 +1,11 @@
 mod addon;
 mod auth;
+mod autostart;
 mod dac;
 mod discord;
 mod dsp;
+mod hotkeys;
+mod library;
 mod lyrics;
 mod scrobble;
 mod proxy;
@@ -30,7 +33,13 @@ pub fn run() {
         // Signed updates from GitHub Releases (see docs/releasing.md).
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        // Covers of local songs: a fixed address, unlike the stream server's port.
+        .register_asynchronous_uri_scheme_protocol("ourart", |_ctx, request, responder| {
+            std::thread::spawn(move || responder.respond(library::art_response(request.uri().path())));
+        })
         .setup(|app| {
+            library::init(app.handle());
             auth::init(app.handle());
             stream::start();
             shell::setup(app.handle())?;
@@ -91,6 +100,16 @@ pub fn run() {
             discord::discord_set_presence,
             shell::shell_set_close_to_tray,
             shell::shell_show_main,
+            shell::shell_ready,
+            shell::shell_set_custom_title_bar,
+            shell::shell_window,
+            hotkeys::hotkeys_set,
+            library::library_get,
+            library::library_add_folder,
+            library::library_remove_folder,
+            library::library_rescan,
+            autostart::autostart_get,
+            autostart::autostart_set,
             shell::mini_player_toggle,
             shell::mini_player_command,
             shell::media_update,

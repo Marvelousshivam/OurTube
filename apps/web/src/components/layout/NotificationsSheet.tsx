@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { VideoNotification, VideoItem } from '../../types';
 import { useTasteStore } from '../../store/tasteStore';
 import { innertubeService } from '../../api/innertubeService';
+import { PRESSABLE } from '../../design-system/pressable';
 
 interface NotificationsSheetProps {
   isOpen: boolean;
@@ -183,7 +184,7 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <span
-              className="material-symbols-rounded"
+              className="material-symbols-rounded" aria-hidden="true"
               style={{
                 fontSize: '24px',
                 color: 'var(--md-sys-color-primary, #d0bcff)'
@@ -237,7 +238,7 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
               }}
               title="Close"
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
                 close
               </span>
             </button>
@@ -267,7 +268,7 @@ export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({
             notifications.map((item) => (
               <div
                 key={item.id}
-                onClick={() => {
+                {...PRESSABLE} onClick={() => {
                   const readSet = getReadIds();
                   readSet.add(item.id);
                   saveReadIds(readSet);

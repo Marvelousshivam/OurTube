@@ -3,6 +3,7 @@ import { TrackMetadata } from '../../types';
 import { sizedArtwork, handleArtworkError } from '../../api/artworkService';
 import { usePlayerStore } from '../../store/playerStore';
 import { useTasteStore } from '../../store/tasteStore';
+import { PRESSABLE, PRESSABLE_ROW } from '../../design-system/pressable';
 
 interface YourMixHeroProps {
   tracks: TrackMetadata[];
@@ -151,7 +152,7 @@ export const YourMixHero: React.FC<YourMixHeroProps> = ({
 
       {/* 1. Center Piece: Large Tilted Organic Pebble Artwork with 3D Parallax */}
       <div
-        onClick={() => onTrackClick?.(primaryTrack)}
+        {...PRESSABLE} onClick={() => onTrackClick?.(primaryTrack)}
         style={{
           width: '78%',
           height: '78%',
@@ -218,7 +219,7 @@ export const YourMixHero: React.FC<YourMixHeroProps> = ({
             }}
           >
             <span
-              className="material-symbols-rounded filled"
+              className="material-symbols-rounded filled" aria-hidden="true"
               style={{ fontSize: '14px', color: 'var(--md-sys-color-primary)', flexShrink: 0 }}
             >
               {currentTrack?.id === primaryTrack.id && isPlaying ? 'graphic_eq' : 'play_circle'}
@@ -242,7 +243,7 @@ export const YourMixHero: React.FC<YourMixHeroProps> = ({
       {/* 2. Top-Left Floating Circular Satellite with Counter-Parallax */}
       <div
         onMouseEnter={() => setPreviewIndex(secondaryIdx)}
-        onClick={() => onTrackClick?.(secondaryTrack)}
+        {...PRESSABLE} onClick={() => onTrackClick?.(secondaryTrack)}
         style={{
           position: 'absolute',
           top: '2%',
@@ -273,7 +274,7 @@ export const YourMixHero: React.FC<YourMixHeroProps> = ({
       {/* 3. Bottom-Right Floating Circular Satellite with Counter-Parallax */}
       <div
         onMouseEnter={() => setPreviewIndex(tertiaryIdx)}
-        onClick={() => onTrackClick?.(tertiaryTrack)}
+        {...PRESSABLE} onClick={() => onTrackClick?.(tertiaryTrack)}
         style={{
           position: 'absolute',
           bottom: '3%',
@@ -381,7 +382,7 @@ export const YourMixHero: React.FC<YourMixHeroProps> = ({
                 textTransform: 'uppercase'
               }}
             >
-              <span className="material-symbols-rounded filled" style={{ fontSize: '14px' }}>
+              <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '14px' }}>
                 auto_awesome
               </span>
               {activeMoodLabel && activeMoodLabel !== 'All' ? `${activeMoodLabel} Mix` : 'Personalized Station'}
@@ -493,7 +494,7 @@ export const YourMixHero: React.FC<YourMixHeroProps> = ({
                   <span style={{ width: '3px', height: '100%', transformOrigin: 'bottom', backgroundColor: 'currentColor', borderRadius: '99px', animation: 'm3EqualizerBar3 0.8s ease-in-out infinite 0.2s' }} />
                 </div>
               ) : (
-                <span className="material-symbols-rounded filled" style={{ fontSize: '24px' }}>
+                <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '24px' }}>
                   play_arrow
                 </span>
               )}
@@ -525,7 +526,7 @@ export const YourMixHero: React.FC<YourMixHeroProps> = ({
               }}
               title="Shuffle Your Mix"
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
                 shuffle
               </span>
               <span>Shuffle</span>
@@ -556,7 +557,7 @@ export const YourMixHero: React.FC<YourMixHeroProps> = ({
               }}
               title="Add mix tracks to queue"
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
                 {queuedFeedback ? 'check' : 'queue_music'}
               </span>
               {queuedFeedback && <span>Queued</span>}
@@ -595,7 +596,7 @@ export const YourMixHero: React.FC<YourMixHeroProps> = ({
                   <div
                     key={t.id}
                     onMouseEnter={() => setPreviewIndex(idx)}
-                    onClick={() => onTrackClick?.(t)}
+                    {...PRESSABLE_ROW} onClick={() => onTrackClick?.(t)}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -697,7 +698,7 @@ export const YourMixHero: React.FC<YourMixHeroProps> = ({
                         title={liked ? 'Unlike' : 'Like'}
                       >
                         <span
-                          className={`material-symbols-rounded ${liked ? 'filled' : ''}`}
+                          className={`material-symbols-rounded ${liked ? 'filled' : ''}`} aria-hidden="true"
                           style={{ fontSize: '16px' }}
                         >
                           favorite

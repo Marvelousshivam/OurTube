@@ -1,14 +1,25 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { usePlayerStore } from '../store/playerStore';
 import { useTasteStore } from '../store/tasteStore';
 
 export interface KeyboardShortcutsOptions {
   onOpenShortcuts?: () => void;
+  onTogglePalette?: () => void;
 }
 
 export function useKeyboardShortcuts(options?: KeyboardShortcutsOptions) {
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // Ctrl+K works everywhere, text fields included
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        optionsRef.current?.onTogglePalette?.();
+        return;
+      }
+
       // 1. Guard: do not intercept keystrokes when the user is typing in an input or text field
       const target = e.target as HTMLElement;
       if (
@@ -23,6 +34,10 @@ export function useKeyboardShortcuts(options?: KeyboardShortcutsOptions) {
 
       // 2. Ignore shortcut if Meta or Ctrl is pressed (avoid overriding browser shortcuts like Ctrl+R, Cmd+W)
       if (e.metaKey || e.ctrlKey) {
+        return;
+      }
+      // Alt+Left / Alt+Right go back and forward (navigation/router.ts)
+      if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
         return;
       }
 
@@ -173,7 +188,7 @@ export function useKeyboardShortcuts(options?: KeyboardShortcutsOptions) {
         // Open Keyboard Shortcuts Cheat Sheet
         case '?': {
           e.preventDefault();
-          options?.onOpenShortcuts?.();
+          optionsRef.current?.onOpenShortcuts?.();
           break;
         }
 
@@ -197,5 +212,5 @@ export function useKeyboardShortcuts(options?: KeyboardShortcutsOptions) {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [options]);
+  }, []);
 }

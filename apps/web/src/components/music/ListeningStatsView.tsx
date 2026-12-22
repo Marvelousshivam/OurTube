@@ -3,6 +3,7 @@ import { PlayLogEntry } from '../../store/tasteStore';
 import { TasteEntry, TrackMetadata } from '../../types';
 import { SHAPES } from '../../design-system/tokens';
 import { sizedArtwork, handleArtworkError } from '../../api/artworkService';
+import { PRESSABLE } from '../../design-system/pressable';
 
 export interface SongPlayStats {
   songId: string;
@@ -341,7 +342,7 @@ export const ListeningStatsView: React.FC<ListeningStatsViewProps> = ({
             justifyContent: 'center'
           }}
         >
-          <span className="material-symbols-rounded" style={{ fontSize: '42px' }}>
+          <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '42px' }}>
             headphones
           </span>
         </div>
@@ -385,7 +386,7 @@ export const ListeningStatsView: React.FC<ListeningStatsViewProps> = ({
     >
       {/* 1. Hero Total Listening Time Card (temp_koda HeroListeningTimeCard) */}
       <div
-        onClick={onOpenHistory}
+        {...(onOpenHistory ? PRESSABLE : {})} onClick={onOpenHistory}
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -421,7 +422,7 @@ export const ListeningStatsView: React.FC<ListeningStatsViewProps> = ({
               flexShrink: 0
             }}
           >
-            <span className="material-symbols-rounded filled" style={{ fontSize: '30px' }}>
+            <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '30px' }}>
               headphones
             </span>
           </div>
@@ -464,7 +465,7 @@ export const ListeningStatsView: React.FC<ListeningStatsViewProps> = ({
               fontWeight: 700
             }}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
               history
             </span>
             <span>View play log</span>
@@ -703,7 +704,7 @@ export const ListeningStatsView: React.FC<ListeningStatsViewProps> = ({
                 justifyContent: 'center'
               }}
             >
-              <span className="material-symbols-rounded filled" style={{ fontSize: '20px' }}>
+              <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '20px' }}>
                 local_fire_department
               </span>
             </div>
@@ -760,7 +761,7 @@ export const ListeningStatsView: React.FC<ListeningStatsViewProps> = ({
                   justifyContent: 'center'
                 }}
               >
-                <span className="material-symbols-rounded filled" style={{ fontSize: '18px' }}>
+                <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '18px' }}>
                   emoji_events
                 </span>
               </div>
@@ -863,7 +864,7 @@ export const ListeningStatsView: React.FC<ListeningStatsViewProps> = ({
                 return (
                   <div
                     key={song.songId}
-                    onClick={() => onPlaySong?.(song)}
+                    {...PRESSABLE} onClick={() => onPlaySong?.(song)}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -978,7 +979,7 @@ export const ListeningStatsView: React.FC<ListeningStatsViewProps> = ({
                 return (
                   <div
                     key={artist.name}
-                    onClick={() =>
+                    {...PRESSABLE} onClick={() =>
                       onOpenArtist?.({ name: artist.name, imageUrl: artist.thumbnailUrl })
                     }
                     style={{
@@ -1024,7 +1025,7 @@ export const ListeningStatsView: React.FC<ListeningStatsViewProps> = ({
                         />
                       ) : (
                         <span
-                          className="material-symbols-rounded"
+                          className="material-symbols-rounded" aria-hidden="true"
                           style={{ fontSize: '24px', color: 'var(--md-sys-color-on-surface-variant)' }}
                         >
                           person
@@ -1102,7 +1103,7 @@ const ExpressiveStatTile: React.FC<{
 }) => {
   return (
     <div
-      onClick={onClick}
+      {...(onClick ? PRESSABLE : {})} onClick={onClick}
       style={{
         padding: '18px 20px',
         borderRadius: '24px',
@@ -1134,7 +1135,7 @@ const ExpressiveStatTile: React.FC<{
           justifyContent: 'center'
         }}
       >
-        <span className="material-symbols-rounded filled" style={{ fontSize: '20px' }}>
+        <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '20px' }}>
           {icon}
         </span>
       </div>

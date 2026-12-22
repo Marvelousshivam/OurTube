@@ -1,6 +1,7 @@
 import React from 'react';
 import { COLOR_TOKENS, SHAPES } from '../tokens';
 import { handleArtworkError } from '../../api/artworkService';
+import { PRESSABLE } from '../pressable';
 
 export interface DSAvatarProps {
   name: string;
@@ -52,7 +53,7 @@ export const DSAvatar: React.FC<DSAvatarProps> = ({
 
   return (
     <div
-      onClick={onClick}
+      {...(onClick ? PRESSABLE : {})} onClick={onClick}
       style={{
         display: 'flex',
         flexDirection: 'column',

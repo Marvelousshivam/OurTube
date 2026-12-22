@@ -276,7 +276,7 @@ export const SubscriptionsPage: React.FC<SubscriptionsPageProps> = ({ onPlayVide
                 transition: 'all 160ms var(--m3-spring-spatial-fast)'
               }}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '19px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '19px' }}>
                 grid_view
               </span>
             </button>
@@ -305,7 +305,7 @@ export const SubscriptionsPage: React.FC<SubscriptionsPageProps> = ({ onPlayVide
                 transition: 'all 160ms var(--m3-spring-spatial-fast)'
               }}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '19px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '19px' }}>
                 view_agenda
               </span>
             </button>
@@ -338,7 +338,7 @@ export const SubscriptionsPage: React.FC<SubscriptionsPageProps> = ({ onPlayVide
             }}
           >
             <span
-              className="material-symbols-rounded"
+              className="material-symbols-rounded" aria-hidden="true"
               style={{
                 fontSize: '20px',
                 animation: isRefreshing ? 'm3Spin 1s linear infinite' : 'none'
@@ -441,7 +441,7 @@ export const SubscriptionsPage: React.FC<SubscriptionsPageProps> = ({ onPlayVide
             }}
           >
             <span>Clear Creator Filter</span>
-            <span className="material-symbols-rounded" style={{ fontSize: '15px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '15px' }}>
               close
             </span>
           </button>
@@ -500,7 +500,7 @@ export const SubscriptionsPage: React.FC<SubscriptionsPageProps> = ({ onPlayVide
               justifyContent: 'center'
             }}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '28px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '28px' }}>
               error_outline
             </span>
           </div>
@@ -544,7 +544,7 @@ export const SubscriptionsPage: React.FC<SubscriptionsPageProps> = ({ onPlayVide
               justifyContent: 'center'
             }}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '32px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '32px' }}>
               subscriptions
             </span>
           </div>

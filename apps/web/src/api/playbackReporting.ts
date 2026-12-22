@@ -45,7 +45,7 @@ class PlaybackReportingManager {
         this.clearPending();
       }
 
-      if (!videoId || !state.isPlaying) {
+      if (!videoId || !state.isPlaying || videoId.startsWith('local_')) {
         this.clearPending();
         return;
       }

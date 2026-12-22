@@ -55,7 +55,7 @@ export const NotificationBellButton: React.FC<NotificationBellButtonProps> = ({
       }}
     >
       <span
-        className="material-symbols-rounded"
+        className="material-symbols-rounded" aria-hidden="true"
         style={{
           fontSize: '20px',
           fontVariationSettings: hasUnread ? "'FILL' 1" : "'FILL' 0"

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { SupportedBrowser, BROWSER_CONFIGS } from './BrowserSelectorPills';
 import { OurTubeLogo } from '../common/OurTubeLogo';
+import { PRESSABLE } from '../../design-system/pressable';
 
 interface BrowserExtensionMockupProps {
   currentStep: number; // 1, 2, 3, or 4
@@ -97,7 +98,7 @@ export const BrowserExtensionMockup: React.FC<BrowserExtensionMockupProps> = ({
           }}
         >
           <span
-            className="material-symbols-rounded"
+            className="material-symbols-rounded" aria-hidden="true"
             style={{ fontSize: '15px', color: 'var(--md-sys-color-primary, #a8c7fa)' }}
           >
             extension
@@ -125,9 +126,9 @@ export const BrowserExtensionMockup: React.FC<BrowserExtensionMockupProps> = ({
       >
         {/* Nav arrows */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#686a73' }}>
-          <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>arrow_back</span>
-          <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>arrow_forward</span>
-          <span className="material-symbols-rounded" style={{ fontSize: '17px' }}>refresh</span>
+          <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>arrow_back</span>
+          <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>arrow_forward</span>
+          <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '17px' }}>refresh</span>
         </div>
 
         {/* URL Bar */}
@@ -148,7 +149,7 @@ export const BrowserExtensionMockup: React.FC<BrowserExtensionMockupProps> = ({
           }}
         >
           <span
-            className="material-symbols-rounded"
+            className="material-symbols-rounded" aria-hidden="true"
             style={{ fontSize: '14px', color: '#8e9099' }}
           >
             tune
@@ -189,7 +190,7 @@ export const BrowserExtensionMockup: React.FC<BrowserExtensionMockupProps> = ({
               transition: 'all 180ms ease'
             }}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '12px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '12px' }}>
               {(copiedUrl || copiedPill) ? 'check' : 'content_copy'}
             </span>
             {(copiedUrl || copiedPill) ? 'Copied' : 'Copy'}
@@ -212,7 +213,7 @@ export const BrowserExtensionMockup: React.FC<BrowserExtensionMockupProps> = ({
       >
         {/* Left: Extension branding & actions */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <span className="material-symbols-rounded" style={{ fontSize: '20px', color: '#91909a' }}>
+          <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px', color: '#91909a' }}>
             menu
           </span>
           <div style={{ fontSize: '14px', fontWeight: 600, color: '#ffffff' }}>
@@ -254,7 +255,7 @@ export const BrowserExtensionMockup: React.FC<BrowserExtensionMockupProps> = ({
                 transition: 'all 250ms cubic-bezier(0.16, 1, 0.3, 1)'
               }}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '15px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '15px' }}>
                 folder_open
               </span>
               Load unpacked
@@ -276,7 +277,7 @@ export const BrowserExtensionMockup: React.FC<BrowserExtensionMockupProps> = ({
 
         {/* Right: Developer Mode Switch (Interactive!) */}
         <div
-          onClick={handleToggle}
+          {...PRESSABLE} onClick={handleToggle}
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -418,7 +419,7 @@ export const BrowserExtensionMockup: React.FC<BrowserExtensionMockupProps> = ({
                     color: '#f28b82'
                   }}
                 >
-                  <span className="material-symbols-rounded" style={{ fontSize: '24px' }}>
+                  <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '24px' }}>
                     folder_zip
                   </span>
                 </div>
@@ -442,7 +443,7 @@ export const BrowserExtensionMockup: React.FC<BrowserExtensionMockupProps> = ({
                   gap: '4px'
                 }}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '22px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '22px' }}>
                   arrow_forward
                 </span>
                 <span style={{ fontSize: '10px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
@@ -476,7 +477,7 @@ export const BrowserExtensionMockup: React.FC<BrowserExtensionMockupProps> = ({
                     color: 'var(--md-sys-color-on-primary, #083063)'
                   }}
                 >
-                  <span className="material-symbols-rounded" style={{ fontSize: '24px' }}>
+                  <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '24px' }}>
                     folder
                   </span>
                 </div>
@@ -507,7 +508,7 @@ export const BrowserExtensionMockup: React.FC<BrowserExtensionMockupProps> = ({
             >
               <span>Contains: <code>manifest.json</code>, <code>bridge.js</code>, <code>serviceWorker.js</code></span>
               <span style={{ color: '#80cbc4', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                <span className="material-symbols-rounded" style={{ fontSize: '14px' }}>verified</span>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '14px' }}>verified</span>
                 Ready to load
               </span>
             </div>
@@ -546,7 +547,7 @@ export const BrowserExtensionMockup: React.FC<BrowserExtensionMockupProps> = ({
                 transition: 'all 300ms ease'
               }}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '32px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '32px' }}>
                 {devModeEnabled ? 'check_circle' : 'toggle_on'}
               </span>
             </div>
@@ -585,7 +586,7 @@ export const BrowserExtensionMockup: React.FC<BrowserExtensionMockupProps> = ({
                 transition: 'all 200ms ease'
               }}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>
                 {devModeEnabled ? 'done_all' : 'touch_app'}
               </span>
               {devModeEnabled ? 'Simulation: Toggled ON' : 'Try Clicking the Switch Above'}
@@ -626,7 +627,7 @@ export const BrowserExtensionMockup: React.FC<BrowserExtensionMockupProps> = ({
                 }}
               >
                 <div style={{ fontSize: '12px', fontWeight: 600, color: '#ffffff', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span className="material-symbols-rounded" style={{ fontSize: '16px', color: '#a8c7fa' }}>
+                  <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px', color: '#a8c7fa' }}>
                     file_open
                   </span>
                   Select Extension Directory
@@ -646,7 +647,7 @@ export const BrowserExtensionMockup: React.FC<BrowserExtensionMockupProps> = ({
                   gap: '10px'
                 }}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '24px', color: 'var(--md-sys-color-primary, #a8c7fa)' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '24px', color: 'var(--md-sys-color-primary, #a8c7fa)' }}>
                   folder
                 </span>
                 <div style={{ flex: 1 }}>
@@ -778,7 +779,7 @@ export const BrowserExtensionMockup: React.FC<BrowserExtensionMockupProps> = ({
               }}
             >
               <span
-                className="material-symbols-rounded"
+                className="material-symbols-rounded" aria-hidden="true"
                 style={{
                   fontSize: '16px',
                   animation: isConnected ? 'none' : 'm3RadarSpin 2s linear infinite'

@@ -93,7 +93,7 @@ export const BrowserSelectorPills: React.FC<BrowserSelectorPillsProps> = ({
             }}
           >
             <span
-              className="material-symbols-rounded"
+              className="material-symbols-rounded" aria-hidden="true"
               style={{ fontSize: '15px' }}
             >
               {config.iconName}

@@ -112,7 +112,7 @@ export const ExpressiveButton: React.FC<ExpressiveButtonProps> = ({
         } as React.CSSProperties
       }
     >
-      <span className="material-symbols-rounded" style={iconSize ? { fontSize: `${iconSize}px` } : undefined}>
+      <span className="material-symbols-rounded" aria-hidden="true" style={iconSize ? { fontSize: `${iconSize}px` } : undefined}>
         {icon}
       </span>
       {text && <span style={{ fontSize: '14px' }}>{text}</span>}

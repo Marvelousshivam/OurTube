@@ -228,7 +228,7 @@ export const PlaylistPage: React.FC<PlaylistPageProps> = ({ playlist, onBack, on
               color: COLOR_TOKENS.onSurfaceVariant
             }}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '36px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '36px' }}>
               queue_music
             </span>
             <span>No tracks found in this playlist.</span>

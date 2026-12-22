@@ -75,7 +75,7 @@ export const NerdStatsCard: React.FC<NerdStatsCardProps> = ({ track }) => {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <span
-            className="material-symbols-rounded"
+            className="material-symbols-rounded" aria-hidden="true"
             style={{
               fontSize: '20px',
               color: activeStreamSpec?.isLossless ? '#facc15' : 'var(--md-sys-color-primary)'
@@ -380,7 +380,7 @@ export const NerdStatsCard: React.FC<NerdStatsCardProps> = ({ track }) => {
               (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(255, 255, 255, 0.06)';
             }}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
               {copied ? 'check' : 'content_copy'}
             </span>
             <span>
@@ -401,7 +401,7 @@ export const NerdStatsCard: React.FC<NerdStatsCardProps> = ({ track }) => {
           lineHeight: '1.4'
         }}
       >
-        <span className="material-symbols-rounded" style={{ fontSize: '15px' }}>
+        <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '15px' }}>
           info
         </span>
         {activeStreamSpec?.isLossless

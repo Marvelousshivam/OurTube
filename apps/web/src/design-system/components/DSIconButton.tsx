@@ -109,7 +109,7 @@ export const DSIconButton: React.FC<DSIconButtonProps> = ({
       {...props}
     >
       <span
-        className={`material-symbols-rounded ${filledIcon ? 'filled' : ''}`}
+        className={`material-symbols-rounded ${filledIcon ? 'filled' : ''}`} aria-hidden="true"
         style={{ fontSize: getIconSize() }}
       >
         {icon}

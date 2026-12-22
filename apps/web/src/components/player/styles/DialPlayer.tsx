@@ -4,27 +4,12 @@ import { sizedArtwork } from '../../../api/artworkService';
 import { BottomEqualizerWave } from '../BottomEqualizerWave';
 import { getLivePlayheadSnapshot } from '../../../hooks/useSmoothPlayhead';
 import { useSettingsStore } from '../../../store/settingsStore';
+import { PRESSABLE } from '../../../design-system/pressable';
+import { ArtistLink } from '../base/ArtistLink';
+import { formatTime, type PlayerStyleProps } from '../base/types';
 
-interface DialPlayerProps {
-  track: TrackMetadata;
-  isPlaying: boolean;
-  currentTime: number;
-  duration: number;
-  isLiked: boolean;
-  repeatMode?: RepeatMode;
-  isShuffled?: boolean;
-  onTogglePlay: () => void;
-  onSeek: (time: number) => void;
-  onNext: () => void;
-  onPrev: () => void;
-  onToggleLike: () => void;
-  onToggleRepeat?: () => void;
-  onToggleShuffle?: () => void;
-  onOpenLyrics: () => void;
-  onOpenQueue: () => void;
-}
 
-export const DialPlayer: React.FC<DialPlayerProps> = ({
+export const DialPlayer: React.FC<PlayerStyleProps> = ({
   track,
   isPlaying,
   currentTime,
@@ -49,12 +34,6 @@ export const DialPlayer: React.FC<DialPlayerProps> = ({
   const dialTimeRef = useRef<HTMLSpanElement | null>(null);
   const reduceMotion = useSettingsStore((s) => s.reduceMotion);
 
-  const formatTime = (secs: number) => {
-    if (isNaN(secs) || secs < 0) return '0:00';
-    const m = Math.floor(secs / 60);
-    const s = Math.floor(secs % 60);
-    return `${m}:${s.toString().padStart(2, '0')}`;
-  };
 
   const progress = duration > 0 ? Math.min(1, Math.max(0, currentTime / duration)) : 0;
   const currentAngleDeg = progress * 360;
@@ -336,6 +315,8 @@ export const DialPlayer: React.FC<DialPlayerProps> = ({
               transformOrigin: '150px 150px',
               cursor: 'pointer'
             }}
+            {...PRESSABLE}
+            aria-label={isPlaying ? 'Pause' : 'Play'}
             onClick={onTogglePlay}
           >
             <g
@@ -431,7 +412,7 @@ export const DialPlayer: React.FC<DialPlayerProps> = ({
               whiteSpace: 'nowrap'
             }}
           >
-            {track.artist}
+            <ArtistLink track={track} />
           </p>
         </div>
 
@@ -456,7 +437,7 @@ export const DialPlayer: React.FC<DialPlayerProps> = ({
             }}
             title="Previous track"
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '28px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '28px' }}>
               skip_previous
             </span>
           </button>
@@ -474,7 +455,7 @@ export const DialPlayer: React.FC<DialPlayerProps> = ({
             title={isLiked ? 'Liked' : 'Like'}
           >
             <span
-              className="material-symbols-rounded"
+              className="material-symbols-rounded" aria-hidden="true"
               style={{
                 fontSize: '22px',
                 fontVariationSettings: isLiked ? "'FILL' 1" : "'FILL' 0"
@@ -506,7 +487,7 @@ export const DialPlayer: React.FC<DialPlayerProps> = ({
             title={isPlaying ? 'Pause' : 'Play'}
           >
             <span
-              className="material-symbols-rounded"
+              className="material-symbols-rounded" aria-hidden="true"
               style={{
                 fontSize: '30px',
                 fontVariationSettings: "'FILL' 1"
@@ -528,7 +509,7 @@ export const DialPlayer: React.FC<DialPlayerProps> = ({
             }}
             title="Shuffle"
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
               shuffle
             </span>
           </button>
@@ -545,7 +526,7 @@ export const DialPlayer: React.FC<DialPlayerProps> = ({
             }}
             title={`Repeat: ${repeatMode}`}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
               {repeatMode === 'one' ? 'repeat_one' : 'repeat'}
             </span>
           </button>
@@ -562,7 +543,7 @@ export const DialPlayer: React.FC<DialPlayerProps> = ({
             }}
             title="Next track"
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '28px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '28px' }}>
               skip_next
             </span>
           </button>
@@ -579,7 +560,7 @@ export const DialPlayer: React.FC<DialPlayerProps> = ({
             }}
             title="Lyrics"
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
               lyrics
             </span>
           </button>
@@ -596,7 +577,7 @@ export const DialPlayer: React.FC<DialPlayerProps> = ({
             }}
             title="Up Next Queue"
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
               queue_music
             </span>
           </button>

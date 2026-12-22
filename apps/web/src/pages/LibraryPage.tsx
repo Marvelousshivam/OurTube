@@ -19,6 +19,12 @@ import {
   M3_EXPRESSIVE_SHAPES
 } from '../components/music/ListeningStatsView';
 import { ListeningHistoryView } from '../components/music/ListeningHistoryView';
+import { PRESSABLE, PRESSABLE_ROW } from '../design-system/pressable';
+import { isDesktopApp } from '../api/desktop';
+import { LocalFilesView } from '../components/library/LocalFilesView';
+import { isReviewSeason, reviewYear } from '../components/stats/YearInReview';
+import { useLocalLibrary } from '../library/localLibrary';
+import { openOverlay, useOverlays } from '../store/overlayStore';
 
 export interface LibraryPageProps {
   onOpenPlaylist?: (playlist: {
@@ -33,7 +39,39 @@ export interface LibraryPageProps {
   onPlayVideo?: (video: VideoItem) => void;
 }
 
-type LibraryTab = 'all' | 'playlists' | 'albums' | 'artists' | 'liked' | 'history' | 'insights';
+const YearBanner: React.FC = () => (
+  <button
+    type="button"
+    onClick={() => openOverlay('year')}
+    style={{
+      display: 'flex',
+      alignItems: 'center',
+      gap: '18px',
+      width: '100%',
+      padding: '20px 26px',
+      border: 0,
+      borderRadius: '28px',
+      textAlign: 'left',
+      font: 'inherit',
+      cursor: 'pointer',
+      background: 'var(--md-sys-color-tertiary-container)',
+      color: 'var(--md-sys-color-on-tertiary-container)'
+    }}
+  >
+    <span style={{ fontFamily: 'var(--font-display)', fontWeight: 900, fontSize: '40px', letterSpacing: '-0.04em', lineHeight: 1 }}>
+      {reviewYear()}
+    </span>
+    <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '2px' }}>
+      <strong style={{ fontSize: '17px' }}>Your year in music</strong>
+      <span style={{ fontSize: '13.5px', opacity: 0.8 }}>Top songs, artists and the days you listened most</span>
+    </span>
+    <span className="material-symbols-rounded" aria-hidden="true">
+      play_circle
+    </span>
+  </button>
+);
+
+type LibraryTab = 'all' | 'playlists' | 'albums' | 'artists' | 'files' | 'liked' | 'history' | 'insights';
 type PlaylistSortOption = 'default' | 'az' | 'tracks';
 type TrackSortOption = 'title' | 'artist' | 'album' | 'most_played' | 'recently_added';
 type GroupSortOption = 'most_played' | 'name' | 'count';
@@ -68,7 +106,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
     const saved = localStorage.getItem('koda_library_tab') as LibraryTab | null;
     if (
       saved &&
-      ['all', 'playlists', 'albums', 'artists', 'liked', 'history', 'insights'].includes(saved)
+      ['all', 'playlists', 'albums', 'artists', 'liked', 'history', 'insights', ...(isDesktopApp() ? ['files'] : [])].includes(saved)
     ) {
       return saved;
     }
@@ -81,6 +119,15 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
     setSelectedAlbumName(null);
     setSelectedLocalPlaylistId(null);
   };
+
+  // A tab asked for from elsewhere (command palette, playlist import).
+  const wantedTab = useOverlays((s) => s.libraryTab);
+  const localSongCount = useLocalLibrary((s) => s.songs.length);
+  useEffect(() => {
+    if (!wantedTab) return;
+    setActiveTab(wantedTab as LibraryTab);
+    useOverlays.setState({ libraryTab: null });
+  }, [wantedTab]);
 
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [searchQuery, setSearchQuery] = useState('');
@@ -623,6 +670,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
     { id: 'playlists', label: 'Playlists', count: deduplicatedPlaylists.length, icon: 'queue_music' },
     { id: 'albums', label: 'Albums', count: libraryAlbums.length, icon: 'album' },
     { id: 'artists', label: 'Artists', count: libraryArtists.length, icon: 'person' },
+    ...(isDesktopApp() ? [{ id: 'files' as const, label: 'On this PC', count: localSongCount || undefined, icon: 'hard_drive' }] : []),
     { id: 'liked', label: 'Liked', count: likedTracks.length, icon: 'favorite' },
     { id: 'history', label: 'History', count: listeningStats.totalPlays || undefined, icon: 'history' },
     { id: 'insights', label: 'Insights', icon: 'insights' }
@@ -717,10 +765,35 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
             onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
             title="Create new local playlist"
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
               playlist_add
             </span>
             <span>New playlist</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openOverlay('import')}
+            title="Import a playlist from Spotify, a CSV file or a list"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              height: '44px',
+              padding: '0 18px',
+              borderRadius: '9999px',
+              backgroundColor: 'var(--md-sys-color-surface-container-high)',
+              color: 'var(--md-sys-color-on-surface)',
+              border: 'none',
+              fontSize: '13px',
+              fontWeight: 750,
+              cursor: 'pointer'
+            }}
+          >
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
+              download
+            </span>
+            <span>Import</span>
           </button>
 
           {/* Listening Insights Button (temp_koda top-right Insights button in 05-library-music.png) */}
@@ -751,7 +824,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
             onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
             title="Listening statistics & summary"
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
               insights
             </span>
             <span>Listening Summary</span>
@@ -782,7 +855,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
             title="Refresh library from YouTube Music"
           >
             <span
-              className={`material-symbols-rounded ${loadingPlaylists || loadingHistory ? 'spin' : ''}`}
+              className={`material-symbols-rounded ${loadingPlaylists || loadingHistory ? 'spin' : ''}`} aria-hidden="true"
               style={{ fontSize: '18px', color: 'var(--md-sys-color-primary)' }}
             >
               sync
@@ -822,7 +895,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                 }}
                 title="Grid View"
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
                   grid_view
                 </span>
               </button>
@@ -846,7 +919,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                 }}
                 title="List View"
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
                   format_list_bulleted
                 </span>
               </button>
@@ -917,7 +990,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                 }}
               >
                 <span
-                  className={`material-symbols-rounded ${isActive ? 'filled' : ''}`}
+                  className={`material-symbols-rounded ${isActive ? 'filled' : ''}`} aria-hidden="true"
                   style={{ fontSize: '18px' }}
                 >
                   {tab.icon}
@@ -946,14 +1019,14 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
             }}
           >
             <span
-              className="material-symbols-rounded"
+              className="material-symbols-rounded" aria-hidden="true"
               style={{ fontSize: '18px', color: 'var(--md-sys-color-outline)' }}
             >
               search
             </span>
             <input
               type="text"
-              placeholder={`Search ${activeTab === 'all' ? 'library' : activeTab}...`}
+              placeholder={`Search ${activeTab === 'all' ? 'library' : activeTab === 'files' ? 'this PC' : activeTab}...`}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{
@@ -978,7 +1051,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                   display: 'flex'
                 }}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>
                   close
                 </span>
               </button>
@@ -990,6 +1063,9 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
       {/* =========================================================================
           TAB CONTENT: ALL (Matching temp_koda AllSongsList & 05-library-music.png)
           ========================================================================= */}
+      {activeTab === 'files' && <LocalFilesView query={searchQuery} />}
+      {(activeTab === 'insights' || (activeTab === 'all' && isReviewSeason())) && <YearBanner />}
+
       {activeTab === 'all' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
           {/* Top Bento Grid: Liked Songs Hero Card + Listening Summary & History Shortcuts */}
@@ -1002,7 +1078,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
           >
             {/* 1. Expressive Liked Songs Hero Card */}
             <div
-              onClick={handleOpenLikedSongs}
+              {...PRESSABLE_ROW} onClick={handleOpenLikedSongs}
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -1036,7 +1112,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                     flexShrink: 0
                   }}
                 >
-                  <span className="material-symbols-rounded filled" style={{ fontSize: '30px' }}>
+                  <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '30px' }}>
                     favorite
                   </span>
                 </div>
@@ -1096,7 +1172,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                     cursor: likedTracks.length > 0 ? 'pointer' : 'default'
                   }}
                 >
-                  <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+                  <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
                     shuffle
                   </span>
                   <span>Shuffle</span>
@@ -1119,7 +1195,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                     cursor: likedTracks.length > 0 ? 'pointer' : 'default'
                   }}
                 >
-                  <span className="material-symbols-rounded filled" style={{ fontSize: '18px' }}>
+                  <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '18px' }}>
                     play_arrow
                   </span>
                   <span>Play</span>
@@ -1131,7 +1207,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
               {/* Top Segmented Row: Listening Summary & Insights */}
               <div
-                onClick={() => setActiveTab('insights')}
+                {...PRESSABLE} onClick={() => setActiveTab('insights')}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -1161,7 +1237,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                       flexShrink: 0
                     }}
                   >
-                    <span className="material-symbols-rounded" style={{ fontSize: '22px' }}>
+                    <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '22px' }}>
                       insights
                     </span>
                   </div>
@@ -1191,14 +1267,14 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                     </div>
                   </div>
                 </div>
-                <span className="material-symbols-rounded" style={{ fontSize: '22px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '22px' }}>
                   chevron_right
                 </span>
               </div>
 
               {/* Bottom Segmented Row: Listening History (05-library-music.png purple/tertiary card) */}
               <div
-                onClick={() => setActiveTab('history')}
+                {...PRESSABLE} onClick={() => setActiveTab('history')}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -1228,7 +1304,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                       flexShrink: 0
                     }}
                   >
-                    <span className="material-symbols-rounded" style={{ fontSize: '22px' }}>
+                    <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '22px' }}>
                       history
                     </span>
                   </div>
@@ -1245,7 +1321,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                     </div>
                   </div>
                 </div>
-                <span className="material-symbols-rounded" style={{ fontSize: '22px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '22px' }}>
                   chevron_right
                 </span>
               </div>
@@ -1287,7 +1363,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                   }}
                 >
                   <span>See all</span>
-                  <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
+                  <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>
                     arrow_forward
                   </span>
                 </button>
@@ -1304,7 +1380,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                 {recentlyPlayedRail.map((song) => (
                   <div
                     key={`recent_${song.id}`}
-                    onClick={() => playTrack(song, recentlyPlayedRail)}
+                    {...PRESSABLE} onClick={() => playTrack(song, recentlyPlayedRail)}
                     style={{
                       width: '132px',
                       flexShrink: 0,
@@ -1413,7 +1489,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                     }}
                     title="Shuffle all library tracks"
                   >
-                    <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+                    <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
                       shuffle
                     </span>
                     <span>Shuffle all</span>
@@ -1465,7 +1541,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                 }}
               >
                 <span
-                  className="material-symbols-rounded"
+                  className="material-symbols-rounded" aria-hidden="true"
                   style={{ fontSize: '48px', color: 'var(--md-sys-color-outline)' }}
                 >
                   music_note
@@ -1530,7 +1606,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                         }}
                         title="Add to local playlist"
                       >
-                        <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+                        <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
                           playlist_add
                         </span>
                       </button>
@@ -1580,7 +1656,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                       cursor: 'pointer'
                     }}
                   >
-                    <span className="material-symbols-rounded">arrow_back</span>
+                    <span className="material-symbols-rounded" aria-hidden="true">arrow_back</span>
                   </button>
                   <div>
                     <span
@@ -1669,7 +1745,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                         cursor: 'pointer'
                       }}
                     >
-                      <span className="material-symbols-rounded filled" style={{ fontSize: '18px' }}>
+                      <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '18px' }}>
                         play_arrow
                       </span>
                       <span>Play</span>
@@ -1729,7 +1805,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                         }}
                         title="Remove from playlist"
                       >
-                        <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+                        <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
                           remove_circle_outline
                         </span>
                       </button>
@@ -1778,7 +1854,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                         cursor: 'pointer'
                       }}
                     >
-                      <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
+                      <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>
                         visibility_off
                       </span>
                       <span>{hiddenPlaylists.length} hidden</span>
@@ -1837,7 +1913,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                         cursor: 'pointer'
                       }}
                     >
-                      <span className="material-symbols-rounded">close</span>
+                      <span className="material-symbols-rounded" aria-hidden="true">close</span>
                     </button>
                   </div>
                   {hiddenPlaylists.map((hp) => (
@@ -1968,7 +2044,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                         }}
                         title={pl.isSaved ? 'Remove saved playlist' : 'Hide playlist from library'}
                       >
-                        <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
+                        <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>
                           {pl.isSaved ? 'bookmark_remove' : 'visibility_off'}
                         </span>
                       </button>
@@ -1983,7 +2059,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                   {filteredPlaylists.map((pl) => (
                     <div
                       key={pl.id}
-                      onClick={() => {
+                      {...PRESSABLE} onClick={() => {
                         if (pl.isLocal) {
                           setSelectedLocalPlaylistId(pl.id);
                         } else if (onOpenPlaylist) {
@@ -2033,7 +2109,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                               justifyContent: 'center'
                             }}
                           >
-                            <span className="material-symbols-rounded">queue_music</span>
+                            <span className="material-symbols-rounded" aria-hidden="true">queue_music</span>
                           </div>
                         )}
                         <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
@@ -2103,7 +2179,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                       cursor: 'pointer'
                     }}
                   >
-                    <span className="material-symbols-rounded">arrow_back</span>
+                    <span className="material-symbols-rounded" aria-hidden="true">arrow_back</span>
                   </button>
                   {selectedAlbum.thumbnailUrl && (
                     <img
@@ -2166,7 +2242,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                       cursor: 'pointer'
                     }}
                   >
-                    <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+                    <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
                       shuffle
                     </span>
                     <span>Shuffle</span>
@@ -2191,7 +2267,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                       cursor: 'pointer'
                     }}
                   >
-                    <span className="material-symbols-rounded filled" style={{ fontSize: '18px' }}>
+                    <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '18px' }}>
                       play_arrow
                     </span>
                     <span>Play</span>
@@ -2271,7 +2347,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                   }}
                 >
                   <span
-                    className="material-symbols-rounded"
+                    className="material-symbols-rounded" aria-hidden="true"
                     style={{ fontSize: '48px', color: 'var(--md-sys-color-outline)' }}
                   >
                     album
@@ -2369,7 +2445,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                   cursor: 'pointer'
                 }}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
                   shuffle
                 </span>
                 <span>Shuffle</span>
@@ -2392,7 +2468,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                   cursor: 'pointer'
                 }}
               >
-                <span className="material-symbols-rounded filled" style={{ fontSize: '18px' }}>
+                <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '18px' }}>
                   play_arrow
                 </span>
                 <span>Play</span>
@@ -2413,7 +2489,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
               }}
             >
               <span
-                className="material-symbols-rounded"
+                className="material-symbols-rounded" aria-hidden="true"
                 style={{ fontSize: '48px', color: 'var(--md-sys-color-outline)' }}
               >
                 favorite_border
@@ -2506,7 +2582,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
             {libraryArtists.map((artist, idx) => (
               <div
                 key={idx}
-                onClick={() => onOpenArtist?.({ name: artist.name, imageUrl: artist.imageUrl })}
+                {...PRESSABLE} onClick={() => onOpenArtist?.({ name: artist.name, imageUrl: artist.imageUrl })}
                 style={{
                   display: 'flex',
                   flexDirection: 'column',
@@ -2555,7 +2631,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                     />
                   ) : (
                     <span
-                      className="material-symbols-rounded"
+                      className="material-symbols-rounded" aria-hidden="true"
                       style={{ fontSize: '40px', color: 'var(--md-sys-color-primary)' }}
                     >
                       person
@@ -2611,7 +2687,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
               }}
             >
               <span
-                className="material-symbols-rounded"
+                className="material-symbols-rounded" aria-hidden="true"
                 style={{ fontSize: '48px', color: 'var(--md-sys-color-outline)' }}
               >
                 person
@@ -2725,7 +2801,7 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
                   justifyContent: 'center'
                 }}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '26px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '26px' }}>
                   {editingPlaylist ? 'edit' : 'playlist_add'}
                 </span>
               </div>

@@ -16,6 +16,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { isDesktopApp } from '../api/desktop';
 import { usePlayerStore } from '../store/playerStore';
 import { isPlaceholderDuration } from '../playback/durations';
+import { isLocalTrack } from '../library/localLibrary';
 import { md5 } from './md5';
 import type { TrackMetadata } from '../types';
 
@@ -229,8 +230,9 @@ function lbMetadata(e: Pick<OutboxEntry, 'artist' | 'track' | 'album' | 'duratio
       ...(e.duration ? { duration_ms: Math.round(e.duration * 1000) } : {}),
       media_player: CLIENT,
       submission_client: CLIENT,
-      music_service: 'music.youtube.com',
-      origin_url: `https://music.youtube.com/watch?v=${e.videoId}`
+      ...(isLocalTrack(e.videoId)
+        ? {}
+        : { music_service: 'music.youtube.com', origin_url: `https://music.youtube.com/watch?v=${e.videoId}` })
     }
   };
 }

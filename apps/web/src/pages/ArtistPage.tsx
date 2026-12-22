@@ -164,7 +164,7 @@ export const ArtistPage: React.FC<ArtistPageProps> = ({
                     gap: '6px'
                   }}
                 >
-                  <span className="material-symbols-rounded filled" style={{ fontSize: '16px' }}>
+                  <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '16px' }}>
                     verified
                   </span>
                   OFFICIAL ARTIST
@@ -215,7 +215,7 @@ export const ArtistPage: React.FC<ArtistPageProps> = ({
                   onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
                   title={`Play top songs by ${details?.name || artist.name}`}
                 >
-                  <span className="material-symbols-rounded filled" style={{ fontSize: '32px' }}>
+                  <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '32px' }}>
                     play_arrow
                   </span>
                 </button>

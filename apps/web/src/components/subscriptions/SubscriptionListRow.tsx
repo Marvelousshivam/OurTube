@@ -123,7 +123,7 @@ export const SubscriptionListRow: React.FC<SubscriptionListRowProps> = ({
               transition: 'transform 180ms var(--m3-spring-spatial-fast)'
             }}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '22px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '22px' }}>
               play_arrow
             </span>
           </div>
@@ -272,7 +272,7 @@ export const SubscriptionListRow: React.FC<SubscriptionListRowProps> = ({
 
           {video.isVerified && (
             <span
-              className="material-symbols-rounded"
+              className="material-symbols-rounded" aria-hidden="true"
               style={{
                 fontSize: '14px',
                 color: 'var(--md-sys-color-on-surface-variant, #cac4d0)',
@@ -367,7 +367,7 @@ export const SubscriptionListRow: React.FC<SubscriptionListRowProps> = ({
             e.currentTarget.style.color = 'var(--md-sys-color-on-surface-variant, #cac4d0)';
           }}
         >
-          <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+          <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
             more_vert
           </span>
         </button>

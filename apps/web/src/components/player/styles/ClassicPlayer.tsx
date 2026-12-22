@@ -2,30 +2,11 @@ import React, { useState } from 'react';
 import { TrackMetadata, RepeatMode } from '../../../types';
 import { ExpressiveScrubber } from '../ExpressiveScrubber';
 import { sizedArtwork, handleArtworkError } from '../../../api/artworkService';
+import { ArtistLink } from '../base/ArtistLink';
+import type { PlayerStyleProps } from '../base/types';
 
-interface ClassicPlayerProps {
-  track: TrackMetadata;
-  isPlaying: boolean;
-  currentTime: number;
-  duration: number;
-  isLiked: boolean;
-  repeatMode: RepeatMode;
-  isShuffled: boolean;
-  stageMode?: boolean;
-  isWideScreen?: boolean;
-  currentLyricLine?: string | null;
-  onTogglePlay: () => void;
-  onSeek: (time: number) => void;
-  onNext: () => void;
-  onPrev: () => void;
-  onToggleLike: () => void;
-  onToggleRepeat: () => void;
-  onToggleShuffle: () => void;
-  onOpenLyrics: () => void;
-  onOpenQueue: () => void;
-}
 
-export const ClassicPlayer: React.FC<ClassicPlayerProps> = ({
+export const ClassicPlayer: React.FC<PlayerStyleProps> = ({
   track,
   isPlaying,
   currentTime,
@@ -99,7 +80,7 @@ export const ClassicPlayer: React.FC<ClassicPlayerProps> = ({
             whiteSpace: 'nowrap'
           }}
         >
-          {track.artist}
+          <ArtistLink track={track} />
         </p>
 
         {/* Live Synced Lyrics Peek Pill */}
@@ -125,7 +106,7 @@ export const ClassicPlayer: React.FC<ClassicPlayerProps> = ({
             title="Open synced lyrics"
           >
             <span
-              className="material-symbols-rounded"
+              className="material-symbols-rounded" aria-hidden="true"
               style={{ fontSize: '15px', color: 'var(--md-sys-color-primary)', flexShrink: 0 }}
             >
               lyrics
@@ -182,7 +163,7 @@ export const ClassicPlayer: React.FC<ClassicPlayerProps> = ({
           }}
           title="Shuffle"
         >
-          <span className="material-symbols-rounded">shuffle</span>
+          <span className="material-symbols-rounded" aria-hidden="true">shuffle</span>
         </button>
 
         <button
@@ -204,7 +185,7 @@ export const ClassicPlayer: React.FC<ClassicPlayerProps> = ({
           onMouseDown={(e) => (e.currentTarget.style.transform = 'translateX(-3px) scale(0.92)')}
           onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
         >
-          <span className="material-symbols-rounded" style={{ fontSize: '28px' }}>
+          <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '28px' }}>
             skip_previous
           </span>
         </button>
@@ -231,7 +212,7 @@ export const ClassicPlayer: React.FC<ClassicPlayerProps> = ({
           onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
         >
           <span
-            className="material-symbols-rounded"
+            className="material-symbols-rounded" aria-hidden="true"
             style={{ fontSize: '36px', fontVariationSettings: "'FILL' 1" }}
           >
             {isPlaying ? 'pause' : 'play_arrow'}
@@ -257,7 +238,7 @@ export const ClassicPlayer: React.FC<ClassicPlayerProps> = ({
           onMouseDown={(e) => (e.currentTarget.style.transform = 'translateX(3px) scale(0.92)')}
           onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
         >
-          <span className="material-symbols-rounded" style={{ fontSize: '28px' }}>
+          <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '28px' }}>
             skip_next
           </span>
         </button>
@@ -282,7 +263,7 @@ export const ClassicPlayer: React.FC<ClassicPlayerProps> = ({
           }}
           title={`Repeat: ${repeatMode}`}
         >
-          <span className="material-symbols-rounded">
+          <span className="material-symbols-rounded" aria-hidden="true">
             {repeatMode === 'one' ? 'repeat_one' : 'repeat'}
           </span>
         </button>
@@ -318,7 +299,7 @@ export const ClassicPlayer: React.FC<ClassicPlayerProps> = ({
           }}
         >
           <span
-            className="material-symbols-rounded"
+            className="material-symbols-rounded" aria-hidden="true"
             style={{ fontSize: '18px', fontVariationSettings: isLiked ? "'FILL' 1" : "'FILL' 0" }}
           >
             favorite
@@ -343,7 +324,7 @@ export const ClassicPlayer: React.FC<ClassicPlayerProps> = ({
             fontWeight: 700
           }}
         >
-          <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+          <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
             lyrics
           </span>
           <span>Lyrics</span>
@@ -366,7 +347,7 @@ export const ClassicPlayer: React.FC<ClassicPlayerProps> = ({
             fontWeight: 700
           }}
         >
-          <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+          <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
             queue_music
           </span>
           <span>Queue</span>

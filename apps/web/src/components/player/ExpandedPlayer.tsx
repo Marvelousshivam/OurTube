@@ -1,3 +1,4 @@
+import { FULL_BLEED, PLAYER_STYLES } from './styles/registry';
 import React, { useState, useEffect, useMemo } from 'react';
 import { isDesktopApp } from '../../api/desktop';
 import { toggleMiniPlayer } from '../../api/desktopShell';
@@ -10,21 +11,9 @@ import { QueueSheet } from '../queue/QueueSheet';
 import { ChromaticMistCanvas } from './ChromaticMistCanvas';
 import { NerdStatsCard } from './NerdStatsCard';
 import { PlayerStylePickerModal } from './styles/PlayerStylePickerModal';
-import { EditorialPlayer } from './styles/EditorialPlayer';
-import { ClassicPlayer } from './styles/ClassicPlayer';
-import { BentoPlayer } from './styles/BentoPlayer';
-import { CanvasPlayer } from './styles/CanvasPlayer';
-import { GesturePlayer } from './styles/GesturePlayer';
-import { HeroPlayer } from './styles/HeroPlayer';
-import { MorphPlayer } from './styles/MorphPlayer';
-import { DialPlayer } from './styles/DialPlayer';
-import { ExpressivePlayer } from './styles/ExpressivePlayer';
-import { StagePlayer } from './styles/StagePlayer';
-import { CompactPlayer } from './styles/CompactPlayer';
-import { VinylPlayer } from './styles/VinylPlayer';
-import { SpectrumPlayer } from './styles/SpectrumPlayer';
 import type { PlayerStyleProps } from './base/types';
 import { SoundSheet } from './SoundSheet';
+import { PRESSABLE } from '../../design-system/pressable';
 
 const SPEED_STEPS = [0.8, 1.0, 1.25, 1.5, 2.0];
 const SLEEP_STEPS: (number | null)[] = [null, 15, 30, 60, SLEEP_END_OF_TRACK];
@@ -260,7 +249,7 @@ export const ExpandedPlayer: React.FC = () => {
       stageMode,
       isWideScreen,
       showLyrics: isLyricsVisible,
-      currentLyricLine,
+      currentLyricLine: isLyricsVisible ? null : currentLyricLine,
       queueCount: queue.length,
       onTogglePlay: togglePlay,
       onSeek: seek,
@@ -270,218 +259,18 @@ export const ExpandedPlayer: React.FC = () => {
       onToggleRepeat: toggleRepeat,
       onToggleShuffle: toggleShuffle,
       onOpenLyrics: openLyricsTab,
-      onOpenQueue: openQueueTab
+      onOpenQueue: openQueueTab,
+      onOpenSpecs: openSpecsTab
     };
 
-    switch (playerStyle) {
-      case 'EXPRESSIVE':
-        return <ExpressivePlayer {...common} />;
-      case 'STAGE':
-        return (
-          <StagePlayer
-            {...common}
-            aside={isWideScreen && showCompanion && desktopSideTab !== 'lyrics' ? companionPanel : null}
-          />
-        );
-      case 'COMPACT':
-        return <CompactPlayer {...common} />;
-      case 'VINYL':
-        return <VinylPlayer {...common} />;
-      case 'SPECTRUM':
-        return <SpectrumPlayer {...common} />;
-      case 'EDITORIAL':
-        return (
-          <EditorialPlayer
-            track={currentTrack}
-            isPlaying={isPlaying}
-            currentTime={currentTime}
-            duration={duration}
-            isLiked={liked}
-            repeatMode={repeatMode}
-            isShuffled={isShuffled}
-            stageMode={stageMode}
-            isWideScreen={isWideScreen}
-            showLyrics={isLyricsVisible}
-            currentLyricLine={currentLyricLine}
-            queueCount={queue.length}
-            onTogglePlay={togglePlay}
-            onSeek={seek}
-            onNext={nextTrack}
-            onPrev={prevTrack}
-            onToggleLike={() => toggleLikeTrack(currentTrack)}
-            onToggleRepeat={toggleRepeat}
-            onToggleShuffle={toggleShuffle}
-            onToggleLyrics={openLyricsTab}
-            onOpenQueue={openQueueTab}
-            onOpenSpecs={openSpecsTab}
-          />
-        );
-      case 'CLASSIC':
-        return (
-          <ClassicPlayer
-            track={currentTrack}
-            isPlaying={isPlaying}
-            currentTime={currentTime}
-            duration={duration}
-            isLiked={liked}
-            repeatMode={repeatMode}
-            isShuffled={isShuffled}
-            stageMode={stageMode}
-            isWideScreen={isWideScreen}
-            currentLyricLine={isLyricsVisible ? null : currentLyricLine}
-            onTogglePlay={togglePlay}
-            onSeek={seek}
-            onNext={nextTrack}
-            onPrev={prevTrack}
-            onToggleLike={() => toggleLikeTrack(currentTrack)}
-            onToggleRepeat={toggleRepeat}
-            onToggleShuffle={toggleShuffle}
-            onOpenLyrics={openLyricsTab}
-            onOpenQueue={openQueueTab}
-          />
-        );
-      case 'BENTO':
-        return (
-          <BentoPlayer
-            track={currentTrack}
-            isPlaying={isPlaying}
-            currentTime={currentTime}
-            duration={duration}
-            isLiked={liked}
-            repeatMode={repeatMode}
-            isShuffled={isShuffled}
-            stageMode={stageMode}
-            isWideScreen={isWideScreen}
-            showLyrics={isLyricsVisible}
-            currentLyricPreview={currentLyricLine}
-            onTogglePlay={togglePlay}
-            onSeek={seek}
-            onNext={nextTrack}
-            onPrev={prevTrack}
-            onToggleLike={() => toggleLikeTrack(currentTrack)}
-            onToggleRepeat={toggleRepeat}
-            onToggleShuffle={toggleShuffle}
-            onToggleLyrics={isWideScreen ? toggleCompanion : () => setLyricsOpen(!isLyricsOpen)}
-            onOpenQueue={openQueueTab}
-          />
-        );
-      case 'HERO':
-        return (
-          <HeroPlayer
-            track={currentTrack}
-            isPlaying={isPlaying}
-            currentTime={currentTime}
-            duration={duration}
-            isLiked={liked}
-            repeatMode={repeatMode}
-            isShuffled={isShuffled}
-            stageMode={stageMode}
-            isWideScreen={isWideScreen}
-            showLyrics={isLyricsVisible}
-            currentLyricLine={currentLyricLine}
-            onTogglePlay={togglePlay}
-            onSeek={seek}
-            onNext={nextTrack}
-            onPrev={prevTrack}
-            onToggleLike={() => toggleLikeTrack(currentTrack)}
-            onToggleRepeat={toggleRepeat}
-            onToggleShuffle={toggleShuffle}
-            onToggleLyrics={isWideScreen ? toggleCompanion : () => setLyricsOpen(!isLyricsOpen)}
-            onOpenLyrics={openLyricsTab}
-            onOpenQueue={openQueueTab}
-          />
-        );
-      case 'CANVAS':
-        return (
-          <CanvasPlayer
-            track={currentTrack}
-            isPlaying={isPlaying}
-            currentTime={currentTime}
-            duration={duration}
-            isLiked={liked}
-            repeatMode={repeatMode}
-            isShuffled={isShuffled}
-            onTogglePlay={togglePlay}
-            onSeek={seek}
-            onNext={nextTrack}
-            onPrev={prevTrack}
-            onToggleLike={() => toggleLikeTrack(currentTrack)}
-            onToggleRepeat={toggleRepeat}
-            onToggleShuffle={toggleShuffle}
-            onOpenLyrics={openLyricsTab}
-            onOpenQueue={openQueueTab}
-          />
-        );
-      case 'MORPH':
-        return (
-          <MorphPlayer
-            track={currentTrack}
-            isPlaying={isPlaying}
-            currentTime={currentTime}
-            duration={duration}
-            isLiked={liked}
-            repeatMode={repeatMode}
-            isShuffled={isShuffled}
-            currentLyricLine={isLyricsVisible ? null : currentLyricLine}
-            onTogglePlay={togglePlay}
-            onSeek={seek}
-            onNext={nextTrack}
-            onPrev={prevTrack}
-            onToggleLike={() => toggleLikeTrack(currentTrack)}
-            onToggleRepeat={toggleRepeat}
-            onToggleShuffle={toggleShuffle}
-            onOpenLyrics={openLyricsTab}
-            onOpenQueue={openQueueTab}
-          />
-        );
-      case 'DIAL':
-        return (
-          <DialPlayer
-            track={currentTrack}
-            isPlaying={isPlaying}
-            currentTime={currentTime}
-            duration={duration}
-            isLiked={liked}
-            repeatMode={repeatMode}
-            isShuffled={isShuffled}
-            onTogglePlay={togglePlay}
-            onSeek={seek}
-            onNext={nextTrack}
-            onPrev={prevTrack}
-            onToggleLike={() => toggleLikeTrack(currentTrack)}
-            onToggleRepeat={toggleRepeat}
-            onToggleShuffle={toggleShuffle}
-            onOpenLyrics={openLyricsTab}
-            onOpenQueue={openQueueTab}
-          />
-        );
-      case 'GESTURE':
-      default:
-        return (
-          <GesturePlayer
-            track={currentTrack}
-            isPlaying={isPlaying}
-            currentTime={currentTime}
-            duration={duration}
-            isLiked={liked}
-            repeatMode={repeatMode}
-            isShuffled={isShuffled}
-            onTogglePlay={togglePlay}
-            onSeek={seek}
-            onNext={nextTrack}
-            onPrev={prevTrack}
-            onToggleLike={() => toggleLikeTrack(currentTrack)}
-            onToggleRepeat={toggleRepeat}
-            onToggleShuffle={toggleShuffle}
-            onOpenLyrics={openLyricsTab}
-            onOpenQueue={openQueueTab}
-          />
-        );
-    }
+    const Style = PLAYER_STYLES[playerStyle] ?? PLAYER_STYLES.EXPRESSIVE;
+    // Stage is the lyrics view itself, so it never shows them again beside it.
+    const panelOpen = isWideScreen && showCompanion && !(playerStyle === 'STAGE' && desktopSideTab === 'lyrics');
+    return <Style {...common} aside={isFullBleed && panelOpen ? companionPanel : null} />;
   };
 
-  // Stage is full bleed and is the lyrics view itself.
   const isStage = playerStyle === 'STAGE' && playbackMode !== 'video';
+  const isFullBleed = FULL_BLEED.has(playerStyle) && playbackMode !== 'video';
 
   // The side panel (queue, lyrics, specs). Stage shows it as a column of its own.
   const companionPanel = (
@@ -536,7 +325,7 @@ export const ExpandedPlayer: React.FC = () => {
               transition: 'all 220ms var(--m3-spring-spatial-fast)'
             }}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>
               queue_music
             </span>
             Up next ({queue.length})
@@ -571,7 +360,7 @@ export const ExpandedPlayer: React.FC = () => {
               transition: 'all 220ms var(--m3-spring-spatial-fast)'
             }}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>
               lyrics
             </span>
             Lyrics
@@ -605,7 +394,7 @@ export const ExpandedPlayer: React.FC = () => {
               transition: 'all 220ms var(--m3-spring-spatial-fast)'
             }}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>
               query_stats
             </span>
             Specs
@@ -642,7 +431,7 @@ export const ExpandedPlayer: React.FC = () => {
               'var(--md-sys-color-surface-container)';
           }}
         >
-          <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+          <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
             close
           </span>
         </button>
@@ -675,6 +464,7 @@ export const ExpandedPlayer: React.FC = () => {
         inset: 0,
         height: '100vh',
         maxHeight: '100vh',
+        paddingTop: 'var(--titlebar-h, 0px)',
         width: '100vw',
         zIndex: 100,
         backgroundColor: 'var(--md-sys-color-background)',
@@ -726,7 +516,8 @@ export const ExpandedPlayer: React.FC = () => {
           padding: '0 24px',
           gap: '12px',
           zIndex: 50,
-          backdropFilter: 'blur(20px)',
+          // Over a full-window picture the blur would show as a band.
+          backdropFilter: isFullBleed ? 'none' : 'blur(20px)',
           backgroundColor: 'transparent'
         }}
       >
@@ -763,21 +554,22 @@ export const ExpandedPlayer: React.FC = () => {
                 'var(--md-sys-color-surface-container)';
             }}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '26px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '26px' }}>
               expand_more
             </span>
           </button>
 
           {isWideScreen && (
             <div
-              onClick={openQueueTab}
+              {...PRESSABLE} onClick={openQueueTab}
               style={{
                 display: 'flex',
                 flexDirection: 'column',
                 cursor: 'pointer',
                 padding: '4px 12px',
                 borderRadius: '14px',
-                backgroundColor: 'rgba(255, 255, 255, 0.04)',
+                // A solid surface, so the chip reads over any backdrop (Stage's dark one in light mode too).
+                backgroundColor: 'var(--md-sys-color-surface-container)',
                 border: '1px solid var(--md-sys-color-outline-variant)',
                 maxWidth: '200px'
               }}
@@ -863,7 +655,7 @@ export const ExpandedPlayer: React.FC = () => {
                 transition: 'all 200ms ease'
               }}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
                 picture_in_picture_alt
               </span>
             </button>
@@ -900,7 +692,7 @@ export const ExpandedPlayer: React.FC = () => {
                   : 'Set sleep timer (15m / 30m / 60m / end of track)'
               }
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
                 bedtime
               </span>
               {sleepTimerMinutes && <span>{sleepLabel(sleepTimerMinutes)}</span>}
@@ -941,7 +733,7 @@ export const ExpandedPlayer: React.FC = () => {
                 }}
                 title={isMuted ? 'Unmute (M)' : 'Mute (M)'}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '19px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '19px' }}>
                   {isMuted || volume === 0
                     ? 'volume_off'
                     : volume > 0.5
@@ -995,7 +787,7 @@ export const ExpandedPlayer: React.FC = () => {
             title="Sound: output and equalizer"
             aria-label="Sound: output and equalizer"
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
               graphic_eq
             </span>
           </button>
@@ -1026,7 +818,7 @@ export const ExpandedPlayer: React.FC = () => {
                 'var(--md-sys-color-surface-container)';
             }}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
               palette
             </span>
           </button>
@@ -1057,7 +849,7 @@ export const ExpandedPlayer: React.FC = () => {
                 'var(--md-sys-color-surface-container)';
             }}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
               {isFullScreen ? 'fullscreen_exit' : 'fullscreen'}
             </span>
           </button>
@@ -1065,7 +857,7 @@ export const ExpandedPlayer: React.FC = () => {
       </header>
 
       {/* Main Viewport */}
-      {isStage && (isWideScreen || !isQueueOpen) ? (
+      {isFullBleed && (isWideScreen || (!isQueueOpen && (isStage || !isLyricsOpen))) ? (
         renderActivePlayerStyle(false)
       ) : isWideScreen ? (
         /* ================= WIDESCREEN ADAPTIVE DESKTOP LAYOUT ================= */

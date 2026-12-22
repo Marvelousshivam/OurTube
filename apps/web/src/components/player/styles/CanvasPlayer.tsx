@@ -1,27 +1,12 @@
 import React from 'react';
 import { TrackMetadata, RepeatMode } from '../../../types';
 import { sizedArtwork, handleArtworkError } from '../../../api/artworkService';
+import { ArtistLink } from '../base/ArtistLink';
+import { formatTime, type PlayerStyleProps } from '../base/types';
+import { seekProps } from '../base/PlayerRows';
 
-interface CanvasPlayerProps {
-  track: TrackMetadata;
-  isPlaying: boolean;
-  currentTime: number;
-  duration: number;
-  isLiked: boolean;
-  repeatMode?: RepeatMode;
-  isShuffled?: boolean;
-  onTogglePlay: () => void;
-  onSeek: (time: number) => void;
-  onNext: () => void;
-  onPrev: () => void;
-  onToggleLike: () => void;
-  onToggleRepeat?: () => void;
-  onToggleShuffle?: () => void;
-  onOpenLyrics: () => void;
-  onOpenQueue: () => void;
-}
 
-export const CanvasPlayer: React.FC<CanvasPlayerProps> = ({
+export const CanvasPlayer: React.FC<PlayerStyleProps> = ({
   track,
   isPlaying,
   currentTime,
@@ -39,12 +24,6 @@ export const CanvasPlayer: React.FC<CanvasPlayerProps> = ({
   onOpenLyrics,
   onOpenQueue
 }) => {
-  const formatTime = (secs: number) => {
-    if (isNaN(secs) || secs < 0) return '0:00';
-    const m = Math.floor(secs / 60);
-    const s = Math.floor(secs % 60);
-    return `${m}:${s.toString().padStart(2, '0')}`;
-  };
 
   const progressPercent = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
 
@@ -151,7 +130,7 @@ export const CanvasPlayer: React.FC<CanvasPlayerProps> = ({
                 whiteSpace: 'nowrap'
               }}
             >
-              {track.artist}
+              <ArtistLink track={track} />
             </p>
           </div>
 
@@ -177,7 +156,7 @@ export const CanvasPlayer: React.FC<CanvasPlayerProps> = ({
               title={isLiked ? 'Liked' : 'Like'}
             >
               <span
-                className="material-symbols-rounded"
+                className="material-symbols-rounded" aria-hidden="true"
                 style={{
                   fontSize: '22px',
                   fontVariationSettings: isLiked ? "'FILL' 1" : "'FILL' 0"
@@ -206,7 +185,7 @@ export const CanvasPlayer: React.FC<CanvasPlayerProps> = ({
               }}
               title="View Lyrics"
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
                 lyrics
               </span>
             </button>
@@ -230,7 +209,7 @@ export const CanvasPlayer: React.FC<CanvasPlayerProps> = ({
               }}
               title="Up Next Queue"
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
                 queue_music
               </span>
             </button>
@@ -240,6 +219,7 @@ export const CanvasPlayer: React.FC<CanvasPlayerProps> = ({
         {/* Sleek M3 Scrubber & Timestamps */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <div
+            {...seekProps(currentTime, duration, onSeek)}
             onClick={(e) => {
               const rect = e.currentTarget.getBoundingClientRect();
               const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
@@ -342,7 +322,7 @@ export const CanvasPlayer: React.FC<CanvasPlayerProps> = ({
             }}
             title="Shuffle"
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '22px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '22px' }}>
               shuffle
             </span>
           </button>
@@ -363,7 +343,7 @@ export const CanvasPlayer: React.FC<CanvasPlayerProps> = ({
             }}
             title="Previous track"
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '28px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '28px' }}>
               skip_previous
             </span>
           </button>
@@ -390,7 +370,7 @@ export const CanvasPlayer: React.FC<CanvasPlayerProps> = ({
             title={isPlaying ? 'Pause' : 'Play'}
           >
             <span
-              className="material-symbols-rounded"
+              className="material-symbols-rounded" aria-hidden="true"
               style={{
                 fontSize: '32px',
                 fontVariationSettings: "'FILL' 1"
@@ -416,7 +396,7 @@ export const CanvasPlayer: React.FC<CanvasPlayerProps> = ({
             }}
             title="Next track"
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '28px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '28px' }}>
               skip_next
             </span>
           </button>
@@ -437,7 +417,7 @@ export const CanvasPlayer: React.FC<CanvasPlayerProps> = ({
             }}
             title={`Repeat: ${repeatMode}`}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '22px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '22px' }}>
               {repeatMode === 'one' ? 'repeat_one' : 'repeat'}
             </span>
           </button>

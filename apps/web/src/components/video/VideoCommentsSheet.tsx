@@ -173,7 +173,7 @@ export const VideoCommentsSheet: React.FC<VideoCommentsSheetProps> = ({
               transition: 'background-color 150ms ease'
             }}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
               close
             </span>
           </button>
@@ -243,7 +243,7 @@ export const VideoCommentsSheet: React.FC<VideoCommentsSheetProps> = ({
                 color: 'var(--md-sys-color-on-surface-variant, #cac4d0)'
               }}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '36px', opacity: 0.6, marginBottom: '8px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '36px', opacity: 0.6, marginBottom: '8px' }}>
                 forum
               </span>
               <p style={{ margin: '8px 0 0', fontSize: '14px' }}>{error}</p>
@@ -256,7 +256,7 @@ export const VideoCommentsSheet: React.FC<VideoCommentsSheetProps> = ({
                 color: 'var(--md-sys-color-on-surface-variant, #cac4d0)'
               }}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '40px', opacity: 0.5, marginBottom: '10px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '40px', opacity: 0.5, marginBottom: '10px' }}>
                 chat_bubble_outline
               </span>
               <p style={{ margin: 0, fontSize: '15px', fontWeight: 600 }}>No comments to display</p>
@@ -363,7 +363,7 @@ export const VideoCommentsSheet: React.FC<VideoCommentsSheetProps> = ({
                         fontWeight: 600
                       }}
                     >
-                      <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
+                      <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>
                         thumb_up
                       </span>
                       {comment.likeCount && <span>{comment.likeCount}</span>}
@@ -381,7 +381,7 @@ export const VideoCommentsSheet: React.FC<VideoCommentsSheetProps> = ({
                           cursor: 'pointer'
                         }}
                       >
-                        <span className="material-symbols-rounded" style={{ fontSize: '15px' }}>
+                        <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '15px' }}>
                           forum
                         </span>
                         <span>{comment.replyCount} {comment.replyCount === 1 ? 'reply' : 'replies'}</span>

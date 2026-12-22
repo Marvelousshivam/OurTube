@@ -118,7 +118,7 @@ export const VideoPlayerView: React.FC = () => {
             />
           )}
           <span
-            className="material-symbols-rounded"
+            className="material-symbols-rounded" aria-hidden="true"
             style={{ fontSize: '36px', position: 'relative', zIndex: 1, opacity: 0.85 }}
           >
             smart_display
@@ -176,7 +176,7 @@ export const VideoPlayerView: React.FC = () => {
                 alignItems: 'center'
               }}
             >
-              <span className="material-symbols-rounded filled" style={{ fontSize: '28px' }}>
+              <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '28px' }}>
                 {isPlaying ? 'pause' : 'play_arrow'}
               </span>
             </button>
@@ -258,7 +258,7 @@ export const VideoPlayerView: React.FC = () => {
               }}
               title={`Aspect Ratio: ${fitMode}`}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
                 aspect_ratio
               </span>
             </button>
@@ -276,7 +276,7 @@ export const VideoPlayerView: React.FC = () => {
               }}
               title="Picture in Picture"
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
                 picture_in_picture_alt
               </span>
             </button>
@@ -294,7 +294,7 @@ export const VideoPlayerView: React.FC = () => {
               }}
               title="Toggle Fullscreen"
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
                 fullscreen
               </span>
             </button>

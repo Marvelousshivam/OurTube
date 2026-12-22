@@ -123,13 +123,13 @@ export const DSButton: React.FC<DSButtonProps> = ({
       {...props}
     >
       {icon && (
-        <span className="material-symbols-rounded" style={{ fontSize: size === 'sm' ? '16px' : '19px' }}>
+        <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: size === 'sm' ? '16px' : '19px' }}>
           {icon}
         </span>
       )}
       {children && <span>{children}</span>}
       {trailingIcon && (
-        <span className="material-symbols-rounded" style={{ fontSize: size === 'sm' ? '16px' : '19px' }}>
+        <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: size === 'sm' ? '16px' : '19px' }}>
           {trailingIcon}
         </span>
       )}

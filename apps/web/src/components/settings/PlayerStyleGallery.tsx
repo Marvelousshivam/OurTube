@@ -3,6 +3,7 @@ import { PlayerStyle } from '../../types';
 import { useSettingsStore } from '../../store/settingsStore';
 import { usePlayerStore } from '../../store/playerStore';
 import { PLAYER_STYLE_CATALOG } from '../player/styles/PlayerStyleCatalog';
+import { PRESSABLE } from '../../design-system/pressable';
 
 interface StyleItem {
   id: PlayerStyle;
@@ -41,7 +42,7 @@ export const PlayerStyleGallery: React.FC = () => {
           return (
             <div
               key={style.id}
-              onClick={() => handleSelect(style.id)}
+              {...PRESSABLE} onClick={() => handleSelect(style.id)}
               style={{
                 backgroundColor: isSelected
                   ? 'var(--md-sys-color-primary-container)'
@@ -157,7 +158,7 @@ export const PlayerStyleGallery: React.FC = () => {
                       justifyContent: 'center'
                     }}
                   >
-                    <span className="material-symbols-rounded" style={{ fontSize: '14px', fontWeight: 900 }}>
+                    <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '14px', fontWeight: 900 }}>
                       check
                     </span>
                   </div>

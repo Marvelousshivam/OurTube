@@ -205,6 +205,7 @@ function applyColors(): void {
   const root = document.documentElement;
   for (const [name, value] of Object.entries(tokens)) root.style.setProperty(name, value);
   root.setAttribute('data-theme', dark ? 'dark' : 'light');
+  root.classList.remove('ot-boot-light'); // index.html's first-frame colour; the tokens take over now
   root.classList.toggle('dark-mode', dark);
   root.classList.toggle('light-mode', !dark);
   root.classList.toggle('amoled-mode', state.mode === 'amoled');

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTasteStore } from '../../store/tasteStore';
 import { artistPhotoService } from '../../api/artistPhotoService';
+import { PRESSABLE } from '../../design-system/pressable';
 
 type TasteStep = 'ARTISTS' | 'GENRES' | 'DECK' | 'DONE';
 
@@ -140,6 +141,7 @@ export const TasteSetupFlow: React.FC<TasteSetupFlowProps> = ({ onClose }) => {
       style={{
         position: 'fixed',
         inset: 0,
+        paddingTop: 'var(--titlebar-h, 0px)',
         zIndex: 200,
         backgroundColor: 'var(--md-sys-color-background)',
         display: 'flex',
@@ -174,7 +176,7 @@ export const TasteSetupFlow: React.FC<TasteSetupFlowProps> = ({ onClose }) => {
                 alignItems: 'center'
               }}
             >
-              <span className="material-symbols-rounded">arrow_back</span>
+              <span className="material-symbols-rounded" aria-hidden="true">arrow_back</span>
             </button>
           )}
           <div>
@@ -229,7 +231,7 @@ export const TasteSetupFlow: React.FC<TasteSetupFlowProps> = ({ onClose }) => {
                 border: '1px solid var(--md-sys-color-outline-variant)'
               }}
             >
-              <span className="material-symbols-rounded" style={{ color: 'var(--md-sys-color-outline)' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ color: 'var(--md-sys-color-outline)' }}>
                 search
               </span>
               <input
@@ -262,7 +264,7 @@ export const TasteSetupFlow: React.FC<TasteSetupFlowProps> = ({ onClose }) => {
                 return (
                   <div
                     key={artist.id}
-                    onClick={() => togglePickedArtist(artist.name)}
+                    {...PRESSABLE} onClick={() => togglePickedArtist(artist.name)}
                     style={{
                       display: 'flex',
                       flexDirection: 'column',
@@ -336,7 +338,7 @@ export const TasteSetupFlow: React.FC<TasteSetupFlowProps> = ({ onClose }) => {
                             justifyContent: 'center'
                           }}
                         >
-                          <span className="material-symbols-rounded" style={{ color: '#ffffff', fontSize: '32px' }}>
+                          <span className="material-symbols-rounded" aria-hidden="true" style={{ color: '#ffffff', fontSize: '32px' }}>
                             check
                           </span>
                         </div>
@@ -392,7 +394,7 @@ export const TasteSetupFlow: React.FC<TasteSetupFlowProps> = ({ onClose }) => {
                     }}
                   >
                     {isSelected && (
-                      <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+                      <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
                         check
                       </span>
                     )}
@@ -487,7 +489,7 @@ export const TasteSetupFlow: React.FC<TasteSetupFlowProps> = ({ onClose }) => {
                       }}
                       title="Skip / Dislike"
                     >
-                      <span className="material-symbols-rounded" style={{ fontSize: '28px' }}>close</span>
+                      <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '28px' }}>close</span>
                     </button>
 
                     <button
@@ -506,7 +508,7 @@ export const TasteSetupFlow: React.FC<TasteSetupFlowProps> = ({ onClose }) => {
                       }}
                       title="Love this track"
                     >
-                      <span className="material-symbols-rounded filled" style={{ fontSize: '28px' }}>favorite</span>
+                      <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '28px' }}>favorite</span>
                     </button>
 
                     <button
@@ -525,7 +527,7 @@ export const TasteSetupFlow: React.FC<TasteSetupFlowProps> = ({ onClose }) => {
                       }}
                       title="Add to Liked"
                     >
-                      <span className="material-symbols-rounded" style={{ fontSize: '28px' }}>check</span>
+                      <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '28px' }}>check</span>
                     </button>
                   </div>
                 </div>
@@ -549,7 +551,7 @@ export const TasteSetupFlow: React.FC<TasteSetupFlowProps> = ({ onClose }) => {
                 justifyContent: 'center'
               }}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '48px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '48px' }}>
                 verified
               </span>
             </div>

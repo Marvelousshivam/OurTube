@@ -286,7 +286,7 @@ export const ExtensionRequiredGate: React.FC = () => {
                     transition: 'all 200ms cubic-bezier(0.16, 1, 0.3, 1)'
                   }}
                 >
-                  <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
+                  <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>
                     {mode.icon}
                   </span>
                   <span>{mode.label}</span>
@@ -337,7 +337,7 @@ export const ExtensionRequiredGate: React.FC = () => {
                   gap: '6px'
                 }}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '15px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '15px' }}>
                   flash_on
                 </span>
                 60-Second Companion Setup
@@ -417,7 +417,7 @@ export const ExtensionRequiredGate: React.FC = () => {
                 >
                   <span>Use &larr; / &rarr; keys to switch steps</span>
                   <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <span className="material-symbols-rounded" style={{ fontSize: '13px' }}>
+                    <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '13px' }}>
                       verified_user
                     </span>
                     100% Client-Side Private Bridge

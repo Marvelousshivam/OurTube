@@ -1,6 +1,7 @@
 import React from 'react';
 import { COLOR_TOKENS, SHAPES } from '../tokens';
 import { sizedArtwork, handleArtworkError } from '../../api/artworkService';
+import { PRESSABLE, PRESSABLE_ROW } from '../pressable';
 
 export interface MediaCardProps {
   id: string;
@@ -41,7 +42,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
 
   return (
     <div
-      onClick={onClick}
+      {...(onClick ? PRESSABLE_ROW : {})} onClick={onClick}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       style={{
@@ -137,7 +138,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
                 }}
                 title="Add to queue"
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '17px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '17px' }}>
                   {queuedFeedback ? 'check' : 'queue_music'}
                 </span>
               </button>
@@ -167,7 +168,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
                 title={isLiked ? 'Remove from Liked Songs' : 'Save to Liked Songs'}
               >
                 <span
-                  className={`material-symbols-rounded ${isLiked ? 'filled' : ''}`}
+                  className={`material-symbols-rounded ${isLiked ? 'filled' : ''}`} aria-hidden="true"
                   style={{
                     fontSize: '17px',
                     animation: isLiked ? 'm3HeartBurst 380ms var(--m3-spring-spatial-fast)' : 'none'
@@ -237,7 +238,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
           }}
           title={isPlaylist ? 'Play Playlist' : 'Play Song'}
         >
-          <span className="material-symbols-rounded filled" style={{ fontSize: '22px' }}>
+          <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '22px' }}>
             {isPlaying ? 'graphic_eq' : isPlaylist ? 'playlist_play' : 'play_arrow'}
           </span>
         </button>
@@ -284,7 +285,7 @@ export interface LikedSongsTileProps {
 export const LikedSongsTile: React.FC<LikedSongsTileProps> = ({ count, onClick, style }) => {
   return (
     <div
-      onClick={onClick}
+      {...PRESSABLE} onClick={onClick}
       style={{
         display: 'flex',
         alignItems: 'center',
@@ -318,7 +319,7 @@ export const LikedSongsTile: React.FC<LikedSongsTileProps> = ({ count, onClick, 
           flexShrink: 0
         }}
       >
-        <span className="material-symbols-rounded filled" style={{ fontSize: '26px' }}>
+        <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '26px' }}>
           favorite
         </span>
       </div>
@@ -330,7 +331,7 @@ export const LikedSongsTile: React.FC<LikedSongsTileProps> = ({ count, onClick, 
         </div>
       </div>
 
-      <span className="material-symbols-rounded" style={{ fontSize: '24px', opacity: 0.7 }}>
+      <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '24px', opacity: 0.7 }}>
         arrow_forward
       </span>
     </div>
@@ -358,7 +359,7 @@ export const ShortcutTile: React.FC<ShortcutTileProps> = ({
 }) => {
   return (
     <div
-      onClick={onClick}
+      {...PRESSABLE_ROW} onClick={onClick}
       style={{
         display: 'flex',
         alignItems: 'center',
@@ -397,7 +398,7 @@ export const ShortcutTile: React.FC<ShortcutTileProps> = ({
             onError={(e) => handleArtworkError(e, imageUrl)}
           />
         ) : (
-          <span className="material-symbols-rounded" style={{ color: COLOR_TOKENS.primary, fontSize: '24px' }}>
+          <span className="material-symbols-rounded" aria-hidden="true" style={{ color: COLOR_TOKENS.primary, fontSize: '24px' }}>
             {icon || 'music_note'}
           </span>
         )}
@@ -447,7 +448,7 @@ export const ShortcutTile: React.FC<ShortcutTileProps> = ({
             alignItems: 'center'
           }}
         >
-          <span className="material-symbols-rounded filled" style={{ fontSize: '24px' }}>
+          <span className="material-symbols-rounded filled" aria-hidden="true" style={{ fontSize: '24px' }}>
             play_circle
           </span>
         </button>

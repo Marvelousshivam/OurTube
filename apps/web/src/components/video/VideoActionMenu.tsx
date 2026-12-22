@@ -179,7 +179,7 @@ export const VideoActionMenu: React.FC<VideoActionMenuProps> = ({
         onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.08)')}
         onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
       >
-        <span className="material-symbols-rounded" style={{ fontSize: '18px', color: '#A8C7FA' }}>
+        <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px', color: '#A8C7FA' }}>
           smart_display
         </span>
         <span>Play Video</span>
@@ -193,7 +193,7 @@ export const VideoActionMenu: React.FC<VideoActionMenuProps> = ({
         onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.08)')}
         onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
       >
-        <span className="material-symbols-rounded" style={{ fontSize: '18px', color: '#D0BCFF' }}>
+        <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px', color: '#D0BCFF' }}>
           headphones
         </span>
         <span>Listen as Music</span>
@@ -208,7 +208,7 @@ export const VideoActionMenu: React.FC<VideoActionMenuProps> = ({
         onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
       >
         <span
-          className="material-symbols-rounded"
+          className="material-symbols-rounded" aria-hidden="true"
           style={{
             fontSize: '18px',
             color: inWatchLater ? '#81C995' : '#E3E3E3',
@@ -229,7 +229,7 @@ export const VideoActionMenu: React.FC<VideoActionMenuProps> = ({
         onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
       >
         <span
-          className="material-symbols-rounded"
+          className="material-symbols-rounded" aria-hidden="true"
           style={{
             fontSize: '18px',
             color: isLiked ? '#A8C7FA' : '#E3E3E3',
@@ -249,7 +249,7 @@ export const VideoActionMenu: React.FC<VideoActionMenuProps> = ({
         onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.08)')}
         onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
       >
-        <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+        <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
           playlist_add
         </span>
         <span>Add to Queue</span>
@@ -263,7 +263,7 @@ export const VideoActionMenu: React.FC<VideoActionMenuProps> = ({
         onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.08)')}
         onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
       >
-        <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+        <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
           person
         </span>
         <span>View Channel</span>
@@ -279,7 +279,7 @@ export const VideoActionMenu: React.FC<VideoActionMenuProps> = ({
         onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.08)')}
         onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
       >
-        <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+        <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
           {copied ? 'check' : 'link'}
         </span>
         <span>{copied ? 'Link Copied!' : 'Copy Link'}</span>
@@ -293,7 +293,7 @@ export const VideoActionMenu: React.FC<VideoActionMenuProps> = ({
         onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.08)')}
         onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
       >
-        <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>
+        <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>
           open_in_new
         </span>
         <span>Open on YouTube</span>

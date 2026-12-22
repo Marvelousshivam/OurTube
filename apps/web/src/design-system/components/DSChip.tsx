@@ -48,7 +48,7 @@ export const DSChip: React.FC<DSChipProps> = ({
     >
       {icon && (
         <span
-          className="material-symbols-rounded"
+          className="material-symbols-rounded" aria-hidden="true"
           style={{ fontSize: '18px', color: selected ? COLOR_TOKENS.primary : 'inherit' }}
         >
           {icon}
@@ -56,7 +56,7 @@ export const DSChip: React.FC<DSChipProps> = ({
       )}
       <span>{label}</span>
       {selected && (
-        <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
+        <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>
           check
         </span>
       )}
@@ -120,7 +120,7 @@ export function DSSegmentedGroup<T extends string = string>({
             }}
           >
             {opt.icon && (
-              <span className="material-symbols-rounded" style={{ fontSize: '17px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '17px' }}>
                 {opt.icon}
               </span>
             )}

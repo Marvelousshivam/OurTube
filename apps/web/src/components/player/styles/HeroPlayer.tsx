@@ -2,32 +2,11 @@ import React, { useState } from 'react';
 import { TrackMetadata, RepeatMode } from '../../../types';
 import { sizedArtwork, handleArtworkError } from '../../../api/artworkService';
 import { SonicWaveformScrubber } from '../SonicWaveformScrubber';
+import { ArtistLink } from '../base/ArtistLink';
+import type { PlayerStyleProps } from '../base/types';
 
-interface HeroPlayerProps {
-  track: TrackMetadata;
-  isPlaying: boolean;
-  currentTime: number;
-  duration: number;
-  isLiked: boolean;
-  repeatMode?: RepeatMode;
-  isShuffled?: boolean;
-  stageMode?: boolean;
-  isWideScreen?: boolean;
-  showLyrics?: boolean;
-  currentLyricLine?: string | null;
-  onTogglePlay: () => void;
-  onSeek: (time: number) => void;
-  onNext: () => void;
-  onPrev: () => void;
-  onToggleLike: () => void;
-  onToggleRepeat?: () => void;
-  onToggleShuffle?: () => void;
-  onToggleLyrics?: () => void;
-  onOpenLyrics?: () => void;
-  onOpenQueue?: () => void;
-}
 
-export const HeroPlayer: React.FC<HeroPlayerProps> = ({
+export const HeroPlayer: React.FC<PlayerStyleProps> = ({
   track,
   isPlaying,
   currentTime,
@@ -46,7 +25,7 @@ export const HeroPlayer: React.FC<HeroPlayerProps> = ({
   onToggleLike,
   onToggleRepeat,
   onToggleShuffle,
-  onToggleLyrics,
+  onOpenLyrics,
   onOpenQueue
 }) => {
   const [tilt, setTilt] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -108,7 +87,7 @@ export const HeroPlayer: React.FC<HeroPlayerProps> = ({
               textOverflow: 'ellipsis'
             }}
           >
-            {track.artist}
+            <ArtistLink track={track} />
           </span>
         </div>
 
@@ -131,7 +110,7 @@ export const HeroPlayer: React.FC<HeroPlayerProps> = ({
           title={isLiked ? 'Remove from liked' : 'Like track'}
         >
           <span
-            className="material-symbols-rounded"
+            className="material-symbols-rounded" aria-hidden="true"
             style={{
               fontSize: '22px',
               fontVariationSettings: isLiked ? "'FILL' 1" : "'FILL' 0"
@@ -145,7 +124,7 @@ export const HeroPlayer: React.FC<HeroPlayerProps> = ({
       {/* Live Synced Lyric Peek */}
       {currentLyricLine && !showLyrics && (
         <button
-          onClick={onToggleLyrics}
+          onClick={onOpenLyrics}
           style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -163,7 +142,7 @@ export const HeroPlayer: React.FC<HeroPlayerProps> = ({
           }}
         >
           <span
-            className="material-symbols-rounded"
+            className="material-symbols-rounded" aria-hidden="true"
             style={{ fontSize: '15px', color: 'var(--md-sys-color-primary)', flexShrink: 0 }}
           >
             lyrics
@@ -223,7 +202,7 @@ export const HeroPlayer: React.FC<HeroPlayerProps> = ({
           onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
         >
           <span
-            className="material-symbols-rounded"
+            className="material-symbols-rounded" aria-hidden="true"
             style={{ fontSize: '46px', fontVariationSettings: "'FILL' 1" }}
           >
             {isPlaying ? 'pause' : 'play_arrow'}
@@ -254,7 +233,7 @@ export const HeroPlayer: React.FC<HeroPlayerProps> = ({
               onMouseDown={(e) => (e.currentTarget.style.transform = 'translateX(-3px) scale(0.92)')}
               onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '28px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '28px' }}>
                 skip_previous
               </span>
             </button>
@@ -279,7 +258,7 @@ export const HeroPlayer: React.FC<HeroPlayerProps> = ({
               onMouseDown={(e) => (e.currentTarget.style.transform = 'translateX(3px) scale(0.92)')}
               onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '28px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '28px' }}>
                 skip_next
               </span>
             </button>
@@ -304,7 +283,7 @@ export const HeroPlayer: React.FC<HeroPlayerProps> = ({
               }}
               title="Shuffle"
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '19px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '19px' }}>
                 shuffle
               </span>
             </button>
@@ -326,13 +305,13 @@ export const HeroPlayer: React.FC<HeroPlayerProps> = ({
               }}
               title={`Repeat: ${repeatMode}`}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '19px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '19px' }}>
                 {repeatMode === 'one' ? 'repeat_one' : 'repeat'}
               </span>
             </button>
 
             <button
-              onClick={onToggleLyrics}
+              onClick={onOpenLyrics}
               style={{
                 flex: 1,
                 height: '42px',
@@ -348,7 +327,7 @@ export const HeroPlayer: React.FC<HeroPlayerProps> = ({
               }}
               title={showLyrics ? 'Hide lyrics' : 'Show lyrics'}
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '19px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '19px' }}>
                 lyrics
               </span>
             </button>
@@ -370,7 +349,7 @@ export const HeroPlayer: React.FC<HeroPlayerProps> = ({
               }}
               title="Queue"
             >
-              <span className="material-symbols-rounded" style={{ fontSize: '19px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '19px' }}>
                 playlist_play
               </span>
             </button>

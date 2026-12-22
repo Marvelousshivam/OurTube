@@ -9,6 +9,7 @@ import { currentDeviceMode, currentEqProfile, useSettingsStore } from '../../sto
 import { EQ_LABELS, EQ_MAX_DB, EQ_PRESETS, autoPreampDb, isActive, type EqGains } from '../../audio/eq';
 import { listOutputDevices, type OutputDevice } from '../../audio/soundSync';
 import { ensureStyles } from './base/ensureStyles';
+import { useModalFocus } from '../../hooks/useModalFocus';
 
 const CSS = `
 .otsd-scrim { position: fixed; inset: 0; z-index: 10000; background: rgba(0,0,0,0.55); backdrop-filter: blur(12px); display: flex; align-items: center; justify-content: center; padding: 24px; animation: m3BackdropFade 200ms ease both; }
@@ -91,6 +92,7 @@ const Curve: React.FC<{ gains: readonly number[] }> = ({ gains }) => {
 };
 
 export const SoundSheet: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+  const dialogRef = useModalFocus<HTMLDivElement>();
   ensureStyles('otsd-sound', CSS);
   const desktop = isDesktopApp();
   const outputDeviceId = useSettingsStore((s) => s.outputDeviceId);
@@ -126,14 +128,14 @@ export const SoundSheet: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
   return createPortal(
     <div className="otsd-scrim" onClick={onClose}>
-      <div className="otsd" role="dialog" aria-label="Sound" onClick={(e) => e.stopPropagation()}>
+      <div ref={dialogRef} className="otsd" role="dialog" aria-modal="true" aria-label="Sound" onClick={(e) => e.stopPropagation()}>
         <div className="otsd-row">
           <div style={{ flex: 1 }}>
             <h2 style={{ margin: 0, fontSize: '24px', fontWeight: 800 }}>Sound</h2>
             <div className="otsd-hint">Output, equalizer and how songs join</div>
           </div>
           <button type="button" className="otsd-icon" onClick={onClose} aria-label="Close">
-            <span className="material-symbols-rounded">close</span>
+            <span className="material-symbols-rounded" aria-hidden="true">close</span>
           </button>
         </div>
 
@@ -143,12 +145,12 @@ export const SoundSheet: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               <div className="otsd-row">
                 <h3 style={{ flex: 1 }}>Output</h3>
                 <button type="button" className="otsd-icon" onClick={refresh} aria-label="Refresh devices" title="Refresh devices">
-                  <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>refresh</span>
+                  <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>refresh</span>
                 </button>
               </div>
               <div role="radiogroup" aria-label="Output device" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 <button type="button" role="radio" aria-checked={outputDeviceId === null} className="otsd-dev" onClick={() => setOutputDevice(null)}>
-                  <span className="material-symbols-rounded">settings_suggest</span>
+                  <span className="material-symbols-rounded" aria-hidden="true">settings_suggest</span>
                   <span className="name">Windows default</span>
                   {defaultDevice && <small>{defaultDevice.name}</small>}
                 </button>
@@ -162,7 +164,7 @@ export const SoundSheet: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                     className="otsd-dev"
                     onClick={() => setOutputDevice(d.id)}
                   >
-                    <span className="material-symbols-rounded">{/head|ear|airpod|bud/i.test(d.name) ? 'headphones' : 'speaker'}</span>
+                    <span className="material-symbols-rounded" aria-hidden="true">{/head|ear|airpod|bud/i.test(d.name) ? 'headphones' : 'speaker'}</span>
                     <span className="name">{d.name}</span>
                     {d.isDefault && <small>default</small>}
                   </button>

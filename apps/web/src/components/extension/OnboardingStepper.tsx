@@ -198,7 +198,7 @@ export const OnboardingStepper: React.FC<OnboardingStepperProps> = ({
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <span className="material-symbols-rounded" style={{ fontSize: '26px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '26px' }}>
                   download
                 </span>
                 <div>
@@ -208,7 +208,7 @@ export const OnboardingStepper: React.FC<OnboardingStepperProps> = ({
                   </div>
                 </div>
               </div>
-              <span className="material-symbols-rounded" style={{ fontSize: '22px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '22px' }}>
                 arrow_forward
               </span>
             </a>
@@ -228,7 +228,7 @@ export const OnboardingStepper: React.FC<OnboardingStepperProps> = ({
               }}
             >
               <span
-                className="material-symbols-rounded"
+                className="material-symbols-rounded" aria-hidden="true"
                 style={{ fontSize: '18px', color: '#80cbc4', flexShrink: 0, marginTop: '1px' }}
               >
                 info
@@ -326,7 +326,7 @@ export const OnboardingStepper: React.FC<OnboardingStepperProps> = ({
                     cursor: 'pointer'
                   }}
                 >
-                  <span className="material-symbols-rounded" style={{ fontSize: '13px' }}>
+                  <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '13px' }}>
                     {copiedUrl ? 'check' : 'content_copy'}
                   </span>
                   {copiedUrl ? 'Copied!' : 'Copy'}
@@ -510,7 +510,7 @@ export const OnboardingStepper: React.FC<OnboardingStepperProps> = ({
                 }}
               >
                 <span
-                  className="material-symbols-rounded"
+                  className="material-symbols-rounded" aria-hidden="true"
                   style={{
                     fontSize: '16px',
                     animation: isChecking ? 'm3RadarSpin 1s linear infinite' : 'none'
@@ -553,7 +553,7 @@ export const OnboardingStepper: React.FC<OnboardingStepperProps> = ({
               cursor: currentStep === 1 ? 'not-allowed' : 'pointer'
             }}
           >
-            <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>
               arrow_back
             </span>
             Previous
@@ -586,7 +586,7 @@ export const OnboardingStepper: React.FC<OnboardingStepperProps> = ({
             }}
           >
             Next
-            <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>
+            <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '16px' }}>
               arrow_forward
             </span>
           </button>

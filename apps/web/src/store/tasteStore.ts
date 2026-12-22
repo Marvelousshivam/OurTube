@@ -3,6 +3,10 @@ import { create } from 'zustand';
 import { TrackMetadata, TasteEntry } from '../types';
 import { artistPhotoService } from '../api/artistPhotoService';
 import { isLikelyNonMusicVideo } from '../api/innertubeService';
+import { archivePlays, forgetPlays, putPlays, takePlays, type ArchivedPlay } from '../stats/playArchive';
+
+/** What the last "clear history" removed from the archive, for its undo. */
+let clearedPlays: ArchivedPlay[] = [];
 
 interface KodaDB extends DBSchema {
   history: {
@@ -350,6 +354,7 @@ export const useTasteStore = create<TasteStoreState>((set, get) => ({
         isTasteSetupCompleted: localStorage.getItem(`koda_taste_setup_done_${targetId}`) === 'true',
         isLoading: false
       });
+      void archivePlays(targetId, hydratedPlayLog);
     } catch (err) {
       console.warn(`[Koda TasteStore] Failed to load data for account ${targetId}:`, err);
       set({ isLoading: false });
@@ -365,7 +370,7 @@ export const useTasteStore = create<TasteStoreState>((set, get) => ({
       }
 
       // Never record non-music YouTube videos into Music Mode history
-      if (isLikelyNonMusicVideo(track)) {
+      if (!track.id.startsWith('local_') && isLikelyNonMusicVideo(track)) {
         return;
       }
 
@@ -403,6 +408,7 @@ export const useTasteStore = create<TasteStoreState>((set, get) => ({
         duration: track.duration && track.duration > 0 ? track.duration : 210,
         timestamp: now
       };
+      void archivePlays(currentId, [logEntry]);
       const nextLog = [logEntry, ...get().playLog].slice(0, 2000);
       localStorage.setItem(`koda_play_log_${currentId}`, JSON.stringify(nextLog));
 
@@ -462,6 +468,10 @@ export const useTasteStore = create<TasteStoreState>((set, get) => ({
         }
       }
       localStorage.setItem(`koda_play_log_${currentId}`, JSON.stringify(nextLog));
+      const kept = new Set(nextLog.map((p) => p.id));
+      const removed = new Set(snapshot.playLog.filter((p) => !kept.has(p.id)).map((p) => p.id));
+      const everyPlay = allPlaysOfSong || timestamp === undefined;
+      void forgetPlays(currentId, (p) => removed.has(p.id) || (everyPlay && p.trackId === trackId));
       const hist = await db.getAllFromIndex('history', 'by-playedAt');
       set({ history: hist.reverse(), playLog: nextLog });
     } catch (err) {
@@ -480,6 +490,7 @@ export const useTasteStore = create<TasteStoreState>((set, get) => ({
       const db = await getDB(currentId);
       await db.clear('history');
       localStorage.setItem(`koda_play_log_${currentId}`, '[]');
+      clearedPlays = await takePlays(currentId);
       set({ history: [], playLog: [] });
     } catch (err) {
       console.warn('[Koda TasteStore] Failed to clear history:', err);
@@ -496,6 +507,9 @@ export const useTasteStore = create<TasteStoreState>((set, get) => ({
         await db.put('history', entry);
       }
       localStorage.setItem(`koda_play_log_${currentId}`, JSON.stringify(snapshot.playLog));
+      await archivePlays(currentId, snapshot.playLog);
+      if (!get().playLog.length) await putPlays(currentId, clearedPlays);
+      clearedPlays = [];
       set({
         history: [...snapshot.history],
         playLog: [...snapshot.playLog]

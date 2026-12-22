@@ -19,6 +19,7 @@
         "minHeight": 600,
         "label": "main",
         "transparent": true,
+        "visible": false,
         "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,HardwareMediaKeyHandling"
       }
     ],

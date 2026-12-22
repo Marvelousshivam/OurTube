@@ -130,7 +130,7 @@ export const ChannelSheet: React.FC = () => {
       onClick={closeChannel}
       style={{
         position: 'fixed',
-        inset: 0,
+        inset: 'var(--titlebar-h, 0px) 0 0 0',
         zIndex: 130,
         backgroundColor: 'rgba(6, 7, 10, 0.72)',
         backdropFilter: 'blur(12px)',
@@ -223,7 +223,7 @@ export const ChannelSheet: React.FC = () => {
                     {displayName}
                   </h2>
                   <span
-                    className="material-symbols-rounded"
+                    className="material-symbols-rounded" aria-hidden="true"
                     style={{
                       fontSize: '18px',
                       color: '#A8C7FA',
@@ -283,7 +283,7 @@ export const ChannelSheet: React.FC = () => {
                 }}
               >
                 <span
-                  className="material-symbols-rounded"
+                  className="material-symbols-rounded" aria-hidden="true"
                   style={{
                     fontSize: '18px',
                     fontVariationSettings: isSubscribed ? "'FILL' 1" : "'FILL' 0"
@@ -311,7 +311,7 @@ export const ChannelSheet: React.FC = () => {
                   cursor: 'pointer'
                 }}
               >
-                <span className="material-symbols-rounded" style={{ fontSize: '20px' }}>
+                <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '20px' }}>
                   close
                 </span>
               </button>

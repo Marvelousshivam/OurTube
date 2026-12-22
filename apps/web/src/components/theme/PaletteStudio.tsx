@@ -22,6 +22,7 @@ import {
 } from '../../theme/themeBundle';
 import { accentAvailable, isDarkMode, previewSwatches, windowMaterialAvailable } from '../../theme/themeEngine';
 import { M3_SPRINGS, springToLinear, springDurationMs, type SpringSpec } from '../../theme/motion';
+import { useModalFocus } from '../../hooks/useModalFocus';
 
 interface PaletteStudioProps {
   onClose: () => void;
@@ -133,7 +134,7 @@ function Segmented<T extends string>({
             }}
           >
             {o.icon && (
-              <span className="material-symbols-rounded" style={{ fontSize: '17px' }}>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '17px' }}>
                 {o.icon}
               </span>
             )}
@@ -203,6 +204,7 @@ const MotionDemo: React.FC<{ spec: SpringSpec; play: number }> = ({ spec, play }
 };
 
 export const PaletteStudio: React.FC<PaletteStudioProps> = ({ onClose }) => {
+  const dialogRef = useModalFocus<HTMLDivElement>();
   const {
     themeBundle: bundle,
     themeMode,
@@ -270,7 +272,9 @@ export const PaletteStudio: React.FC<PaletteStudioProps> = ({ onClose }) => {
     >
       <div
         onClick={(e) => e.stopPropagation()}
+        ref={dialogRef}
         role="dialog"
+        aria-modal="true"
         aria-label="Theme Studio"
         style={{
           width: '100%',
@@ -298,11 +302,11 @@ export const PaletteStudio: React.FC<PaletteStudioProps> = ({ onClose }) => {
           </div>
           <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
             <button type="button" onClick={() => fileRef.current?.click()} style={smallButton} title="Import a theme file">
-              <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>file_open</span>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>file_open</span>
               Import
             </button>
             <button type="button" onClick={onExport} style={smallButton} title="Save this theme as a file">
-              <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>ios_share</span>
+              <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: '18px' }}>ios_share</span>
               Export
             </button>
             <input
@@ -321,7 +325,7 @@ export const PaletteStudio: React.FC<PaletteStudioProps> = ({ onClose }) => {
               aria-label="Close"
               style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'inherit', padding: '6px' }}
             >
-              <span className="material-symbols-rounded">close</span>
+              <span className="material-symbols-rounded" aria-hidden="true">close</span>
             </button>
           </div>
         </div>

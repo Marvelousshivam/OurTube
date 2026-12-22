@@ -11,7 +11,16 @@
     <title>OurTube &mdash; Personal Music &amp; Video</title>
     <!-- Fonts: Inter + Material Symbols Outlined & Rounded -->
     <!-- Paint the window dark before the stylesheet arrives (the desktop window is transparent). -->
-    <style>html { background-color: #111318; }</style>
+    <style>html { background-color: #111318; } html.ot-boot-light { background-color: #fdf8fd; }</style>
+    <script>
+      // Paint the saved mode's background before the app loads (no dark flash in light mode).
+      try {
+        var m = JSON.parse(localStorage.getItem('koda_theme_mode') || '"dark"');
+        if (m === 'light' || (m === 'system' && !window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('ot-boot-light');
+        }
+      } catch (e) {}
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,800;1,400;1,600;1,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,300..1000&family=Figtree:wght@300..900&display=swap" rel="stylesheet">
